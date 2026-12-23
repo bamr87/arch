@@ -1,0 +1,55 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # The fleet's one shared gate, running this repo's one check script. The gate
+  # skips a change that is only documentation; the library is Markdown that the
+  # tests read, so it does not count as documentation here.
+  ci:
+    uses: bamr87/bamr87/.github/workflows/standard-ci.yml@v2
+    with:
+      test-command: tools/check.sh
+      docs-paths: "*.md docs/adr/** LICENSE .github/ISSUE_TEMPLATE/**"
+    secrets: inherit
+
+  # The studio as a person uses it, in a real browser.
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - run: tools/check.sh setup
+      - run: npx playwright install --with-deps chromium
+        working-directory: frontend
+      - run: npm run build && npm run e2e
+        working-directory: frontend
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: browser-tests
+          path: frontend/test-results
+
+  # The image people run: it builds, starts healthy as an unprivileged user on
+  # a read-only filesystem, and answers.
+  image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build and start
+        run: ARCH_UID=$(id -u) ARCH_GID=$(id -g) docker compose up -d --build --wait --wait-timeout 120
+      - run: python3 tools/smoke.py
+      - name: Logs
+        if: always()
+        run: docker compose logs --no-color

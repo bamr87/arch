@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="320" viewBox="-32 -64 960 320" role="img" aria-label="arch: Context">
+<style>.box{stroke-width:1.5}.grp{fill-opacity:.07;stroke-width:1.25}.name{font:600 14px 'IBM Plex Sans',system-ui,sans-serif}.sub{font:12px 'IBM Plex Sans',system-ui,sans-serif}.line{fill:none;stroke-width:1.4}.async{stroke-dasharray:6 4}.ext{stroke-dasharray:4 3}.bg,.tag{fill:#eef1f5}.box{fill:#ffffff}.name{fill:#13202e}.sub{fill:#4c5e70}.line{stroke:#51657a}.tip{fill:#51657a}.grp{fill:#5b6470;stroke:#5b6470}.people{stroke:#51606f}.t-people{fill:#51606f}.compute{stroke:#1b5aa3}.t-compute{fill:#1b5aa3}.edge{stroke:#a04a10}.t-edge{fill:#a04a10}.store{stroke:#1c6b56}.t-store{fill:#1c6b56}.message{stroke:#6a3fa0}.t-message{fill:#6a3fa0}@media (prefers-color-scheme:dark){.bg,.tag{fill:#0b1a29}.box{fill:#12263a}.name{fill:#e6eef6}.sub{fill:#a7bacc}.line{stroke:#9fb2c5}.tip{fill:#9fb2c5}.grp{fill:#a9b8c6;stroke:#a9b8c6}.people{stroke:#b3c0cd}.t-people{fill:#b3c0cd}.compute{stroke:#8dbdf2}.t-compute{fill:#8dbdf2}.edge{stroke:#f3ab72}.t-edge{fill:#f3ab72}.store{stroke:#6fd3b4}.t-store{fill:#6fd3b4}.message{stroke:#c5a6f3}.t-message{fill:#c5a6f3}}</style>
+<defs><marker id="tip" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" orient="auto"><path class="tip" d="M0 0L8 4L0 8z"/></marker></defs>
+<rect class="bg" x="-32" y="-64" width="960" height="320"/>
+<text class="name" x="0" y="-30">arch: Context</text>
+<path class="line" d="M552 112C620 112 620 46 688 46" marker-end="url(#tip)"/>
+<path class="line" d="M208 46C276 46 276 112 344 112" marker-end="url(#tip)"/>
+<path class="line" d="M208 178C276 178 276 112 344 112" marker-end="url(#tip)"/>
+<path class="line" d="M552 112C620 112 620 178 688 178" marker-end="url(#tip)"/>
+<rect class="box people" x="0" y="0" width="208" height="92" rx="6"/>
+<text class="name" x="14" y="26">Architect or developer</text>
+<text class="sub t-people" x="14" y="44">person</text>
+<text class="sub" x="14" y="60">Designs a system, or needs to</text>
+<text class="sub" x="14" y="76">understand one.</text>
+<rect class="box compute ext" x="0" y="132" width="208" height="92" rx="6"/>
+<text class="name" x="14" y="158">AI agent</text>
+<text class="sub t-compute" x="14" y="176">system</text>
+<text class="sub" x="14" y="192">Reads and judges designs over</text>
+<text class="sub" x="14" y="208">MCP. Proposes YAML and never …</text>
+<rect class="box compute" x="344" y="66" width="208" height="92" rx="6"/>
+<text class="name" x="358" y="92">arch</text>
+<text class="sub t-compute" x="358" y="110">system</text>
+<text class="sub" x="358" y="126">Keeps designs as text files next</text>
+<text class="sub" x="358" y="142">to the code they describe, and …</text>
+<rect class="box compute ext" x="688" y="0" width="208" height="92" rx="6"/>
+<text class="name" x="702" y="26">bamr87/bamr87</text>
+<text class="sub t-compute" x="702" y="44">system</text>
+<text class="sub" x="702" y="60">The fleet&#x27;s hub. Owns the shared</text>
+<text class="sub" x="702" y="76">CI gate and the standards this …</text>
+<rect class="box compute ext" x="688" y="132" width="208" height="92" rx="6"/>
+<text class="name" x="702" y="158">Code repositories</text>
+<text class="sub t-compute" x="702" y="176">system</text>
+<text class="sub" x="702" y="192">The systems being designed.</text>
+<text class="sub" x="702" y="208">Read, never executed.</text>
+<rect class="tag" x="570" y="70" width="101" height="17" rx="3"/>
+<text class="sub" x="620" y="83" text-anchor="middle">standard-ci.yml</text>
+<rect class="tag" x="213" y="70" width="126" height="17" rx="3"/>
+<text class="sub" x="276" y="83" text-anchor="middle">draws and checks d…</text>
+<rect class="tag" x="213" y="136" width="126" height="17" rx="3"/>
+<text class="sub" x="276" y="149" text-anchor="middle">reads and checks d…</text>
+<rect class="tag" x="557" y="136" width="126" height="17" rx="3"/>
+<text class="sub" x="620" y="149" text-anchor="middle">text files, by kind</text>
+</svg>

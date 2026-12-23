@@ -1,0 +1,107 @@
+# Reference
+
+> What the model can say, and everything that reads, judges and writes it. Printed by `archstudio reference`.
+
+## The model
+
+A model is one YAML file, `<name>.arch.yml`, that starts with `schema: arch-model/v1`. [`schema/arch-model.schema.json`](../schema/arch-model.schema.json) is the full contract. These are its words:
+
+| Where | Words |
+| --- | --- |
+| Element `kind`: its level | `person`, `system`, `container`, `component`, `node` |
+| Element `type`: its role | `user`, `system`, `service`, `webapp`, `mobile`, `cli`, `worker`, `job`, `function`, `gateway`, `pipeline`, `model`, `database`, `cache`, `queue`, `storage`, `search`, `module`, `region`, `network`, `cluster`, `host`, `namespace` |
+| Relation `kind` | `calls`, `reads`, `writes`, `publishes`, `subscribes`, `uses`, `depends` |
+| Trust `zone`, from outside to inside | `public`, `dmz`, `private`, `restricted` |
+| `data` class | `public`, `internal`, `confidential`, `regulated` |
+| Field `type` | `string`, `text`, `integer`, `bigint`, `float`, `decimal`, `boolean`, `date`, `datetime`, `uuid`, `json`, `bytes` |
+| View `kind` | `landscape`, `context`, `container`, `component`, `deployment`, `custom` |
+
+## Extractors: code to model
+
+| Id | Reads | Finds |
+| --- | --- | --- |
+| `compose` | docker-compose*.yml, compose*.yml | containers, ports, settings, and who depends on whom |
+| `kubernetes` | manifests with apiVersion and kind | workloads, replicas, namespaces and ingress routes |
+| `terraform` | *.tf | AWS, Google Cloud and Azure resources, networks and references |
+| `python` | packages | modules and imports, FastAPI and Flask routes, Django and SQLAlchemy models |
+| `javascript` | package.json and src/ | apps, their framework, modules and imports |
+| `sql` | *.sql with CREATE TABLE | entities, keys and foreign keys |
+| `openapi` | openapi and swagger files | operations and schemas |
+| `workflows` | .github/workflows/ | pipelines and the shared workflows they call |
+| `mermaid` | *.mmd flowcharts | boxes, groups and arrows |
+| `fleet` | _data/projects.yml and each repo's manifests | every repo, and what it takes from the others |
+
+## Generators: model to files
+
+| Id | Group | Makes | Needs | Options |
+| --- | --- | --- | --- | --- |
+| `svg` | Diagrams | Standalone pictures that follow the reader's light or dark theme |  | `view` |
+| `mermaid` | Diagrams | Views, the entity diagram and the flows, ready for GitHub Markdown |  | `view` |
+| `plantuml` | Diagrams | C4-PlantUML, one file per view |  | `view` |
+| `structurizr` | Diagrams | One workspace with every C4 level |  |  |
+| `d2` | Diagrams | D2 source, one file per view |  | `view` |
+| `sql` | Code | CREATE TABLE statements in dependency order, one file per database | entities | `dialect` |
+| `openapi` | Code | An OpenAPI 3.1 document per service | operations | `element` |
+| `fastapi` | Code | A service that runs: models, routes, tests and a Dockerfile | operations | `element` |
+| `typescript` | Code | Types and a typed fetch client per service | operations | `element` |
+| `compose` | Infrastructure | A stack for one machine, on loopback ports | containers |  |
+| `kubernetes` | Infrastructure | Workloads, services, volumes and an ingress | containers |  |
+| `tofu` | Infrastructure | Managed services on AWS, Google Cloud or Azure behind the same variables | containers | `cloud` |
+| `arc42` | Documents | The twelve sections, with diagrams, threats and risks filled in |  |  |
+| `adr` | Documents | One Markdown file per decision | decisions |  |
+
+## Rules
+
+`archstudio check` runs these and the model's own `constraints`. A finding you accept goes into `accepted` with a reason.
+
+| Rule | Severity | Finds | Why |
+| --- | --- | --- | --- |
+| `dependency-cycle` | error | Dependency cycle | Parts that need each other cannot be built, released or understood one at a time. |
+| `shared-database` | warning | Database shared between services | Two services on one database share its schema, so neither can change it alone. |
+| `orphan` | warning | Nothing connects to it | A part with no relations is either unused or not modelled yet. |
+| `hub` | info | Everything goes through it | A part most others depend on is where change is slowest and an outage is widest. |
+| `single-instance` | warning | One instance in a request path | When the only instance stops, everything that calls it stops too. |
+| `deprecated-in-use` | warning | Deprecated part still in use | New work keeps landing on something that is meant to go away. |
+| `sync-chain` | info | Long chain of synchronous calls | Latency adds up along the chain and availability multiplies down it. |
+| `exposed-store` | error | Datastore in a public zone | A store the internet can reach is one leaked credential away from a breach. |
+| `zone-skip` | warning | Relation that jumps a trust zone | Traffic from the public zone straight to a restricted one skips the layer meant to check it. |
+| `plaintext` | error | Sensitive data in the clear | Confidential data on an unencrypted connection can be read by anyone on the path. |
+| `literal-secret` | error | Secret written in the model | The model is committed and shared. A value in it is a leaked value. |
+| `no-owner` | info | No owner | When it breaks, nobody knows whose job it is. |
+| `undescribed` | info | No description | A box with only a name makes every reader ask the same question. |
+| `no-primary-key` | warning | Entity without a primary key | Rows that cannot be told apart cannot be updated, joined or replicated safely. |
+
+## MCP tools
+
+All of them read. None saves a file.
+
+| Tool | What it does |
+| --- | --- |
+| `list_models` | Every saved architecture model: id, name, description and size. |
+| `get_model` | The whole model as YAML. |
+| `model_schema` | The JSON Schema of arch-model/v1. Read it before writing a model. |
+| `check_model` | Problems in a design, each with its fix. With threats=true, also the STRIDE threats per trust boundary. |
+| `generate_files` | Diagrams, code, infrastructure or documents, as path to content. An unknown generator lists the known ones. |
+| `extract_model` | Read a model out of a folder of code, given as root-name/sub/folder under a configured source root. |
+| `find_drift` | Where a design and the code it describes disagree. An empty list means they match. |
+| `search_library` | Architecture frameworks, patterns, templates and reference architectures. No query lists everything. |
+| `read_library` | One library page: Markdown, or the YAML of a reference architecture to start from. |
+
+## Commands
+
+`archstudio <command> --help` has the options. Exit codes: 0 fine, 1 the answer is no, 2 the request made no sense.
+
+| Command | What it does |
+| --- | --- |
+| `version` | Print the version. |
+| `extract` | Read a model out of code. |
+| `generate` | Turn a model into diagrams, code, infrastructure or documents. |
+| `check` | Judge a model. Exits 1 on an error that nobody accepted. |
+| `threats` | List the STRIDE threats on every trust boundary. |
+| `drift` | Compare a model with the code it describes. Exits 1 when they disagree. |
+| `format` | Rewrite model files in the standard layout, keeping comments. |
+| `schema` | Print the JSON Schema of arch-model/v1. |
+| `reference` | Print the reference: the model's words, extractors, generators, rules, MCP tools and commands. |
+| `openapi` | Print the OpenAPI document of the studio's API. |
+| `serve` | Run the studio. |
+| `mcp` | Run the MCP server on standard input and output, for AI agents. |

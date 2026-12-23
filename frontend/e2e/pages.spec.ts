@@ -1,0 +1,150 @@
+import { box, expect, openView, properties, save, test } from './helpers';
+
+test('a model starts from a reference design', async ({ page, request }) => {
+  await page.goto('/library/reference/event-driven');
+  await page.getByRole('link', { name: 'Start a model from this' }).click();
+  await page.getByLabel('Name of the system').fill('From a reference');
+  await page.getByRole('button', { name: 'Create' }).click();
+  await expect(page.getByRole('heading', { name: 'From a reference' })).toBeVisible();
+  await expect(page.locator('.react-flow__node').first()).toBeVisible();
+
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Delete From a reference' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Delete' }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(page.getByRole('link', { name: /From a reference/ })).toHaveCount(0);
+  expect((await request.get('/api/v1/models/from-a-reference')).status()).toBe(404);
+});
+
+test('code from this computer becomes a model', async ({ page, request }) => {
+  await page.goto('/?import');
+  await page.getByLabel('Files of code').setInputFiles([
+    {
+      name: 'compose.yml',
+      mimeType: 'text/yaml',
+      buffer: Buffer.from('services: {front: {image: x, depends_on: [db]}, db: {image: "postgres:18"}}'),
+    },
+    { name: '.env', mimeType: 'text/plain', buffer: Buffer.from('TOKEN=secret') },
+  ]);
+  await expect(page.getByText('1 files from your selection, 1 left out.')).toBeVisible();
+  await page.getByRole('button', { name: 'Read the code' }).click();
+  await expect(page.getByText('3 elements, 1 relations')).toBeVisible();
+  await page.getByRole('button', { name: 'Create the model' }).click();
+  await expect(page).toHaveURL(/\/m\//);
+  await page.getByRole('tab', { name: 'Containers' }).click();
+  await expect(box(page, 'front')).toBeVisible();
+  await request.delete(`/api/v1/models/${page.url().split('/').at(-1)}`);
+});
+
+test('differences with the code can be taken into the design', async ({ page, id }) => {
+  await page.goto(`/m/${id}/drift`);
+  await page.getByRole('button', { name: 'code', exact: true }).click();
+  await page.getByRole('button', { name: 'shop', exact: true }).click();
+  await page.getByRole('button', { name: 'Compare' }).click();
+  const items = page.getByRole('listitem').filter({ has: page.getByRole('button', { name: /design/ }) });
+  await expect(items.first()).toBeVisible();
+  const before = await items.count();
+  await items
+    .first()
+    .getByRole('button', { name: /design/ })
+    .click();
+  await expect.poll(() => items.count()).toBeLessThan(before);
+  await expect(page.getByText('Not saved')).toBeVisible();
+});
+
+test('data, operations and flows feed what is generated', async ({ page, id }) => {
+  await page.goto(`/m/${id}/data`);
+  await page.getByRole('button', { name: 'Add a field' }).click();
+  const field = page.getByLabel('Name of field', { exact: true });
+  await field.fill('nickname');
+  await field.press('Enter');
+  await expect(page.getByRole('img', { name: 'Entity diagram' })).toContainText('nickname');
+
+  await page.getByRole('link', { name: 'APIs' }).click();
+  await page.getByRole('button', { name: 'Add an operation' }).click();
+  await page.getByLabel('Path of GET /things').fill('/coupons');
+  await page.getByLabel('Path of GET /things').press('Enter');
+
+  await page.getByRole('link', { name: 'Flows' }).click();
+  await page.getByLabel('Step 1 message').fill('fills the cart');
+  await page.getByLabel('Step 1 message').press('Enter');
+  await expect(page.getByRole('img', { name: /^Sequence diagram/ })).toContainText('fills the cart');
+
+  await page.getByRole('link', { name: 'Generate' }).click();
+  await page.getByRole('button', { name: 'SQL schema' }).click();
+  await expect(page.getByRole('region', { name: 'db.sql' })).toContainText('nickname');
+  await page.getByLabel('Dialect').selectOption('sqlite');
+  await expect(page.getByRole('region', { name: 'db.sql' })).toContainText('nickname');
+  await page.getByRole('button', { name: 'OpenAPI', exact: true }).click();
+  await expect(page.getByRole('region', { name: 'api.openapi.json' })).toContainText('/coupons');
+  const file = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Download all' }).click();
+  expect((await file).suggestedFilename()).toBe('openapi.zip');
+});
+
+test('a finding is shown, accepted with a reason, and reopened', async ({ page, id }) => {
+  await openView(page, id);
+  await box(page, 'Shop database').click();
+  await properties(page).getByLabel('Trust zone').selectOption('public');
+  await page.getByRole('link', { name: /^Checks/ }).click();
+  const finding = page.getByRole('article').filter({ hasText: 'Shop database' }).first();
+  await finding.getByRole('button', { name: 'Accept' }).click();
+  await page.getByLabel('Why is this fine?').fill('Only in this test.');
+  await page.getByRole('dialog').getByRole('button', { name: 'Accept' }).click();
+  await expect(page.getByText('Only in this test.')).toBeVisible();
+  await page.getByRole('button', { name: 'Reopen' }).click();
+  await finding.getByRole('button', { name: 'Show' }).click();
+  await expect(properties(page).getByRole('heading', { name: 'Shop database' })).toBeVisible();
+});
+
+test('YAML is checked while it is typed, and comments survive a save', async ({ page, id, request }) => {
+  await page.goto(`/m/${id}/yaml`);
+  const editor = page.locator('.cm-content');
+  await expect(editor).toContainText('schema: arch-model/v1');
+  await editor.click();
+  await page.keyboard.press('ControlOrMeta+Home');
+  await page.keyboard.type('nonsense: 1\n');
+  await expect(page.getByText('The rest of the studio shows the last valid version.')).toBeVisible();
+  for (let i = 0; i < 12; i++) await page.keyboard.press('Backspace');
+  await page.keyboard.type('# kept by hand\n');
+  await expect(page.getByText('This file is the model.')).toBeVisible();
+  await expect(page.getByText('Not saved')).toBeVisible();
+  await save(page);
+  await page.getByRole('link', { name: 'Design' }).click();
+  await properties(page).getByLabel('Owner').fill('someone else');
+  await properties(page).getByLabel('Owner').press('Enter');
+  await save(page);
+  const { text } = await (await request.get(`/api/v1/models/${id}/text`)).json();
+  expect(text).toMatch(/^# kept by hand\n/);
+  expect(text).toContain('owner: someone else');
+});
+
+test('a decision written in the studio becomes a record', async ({ page, id }) => {
+  await page.goto(`/m/${id}/decisions`);
+  await page.getByRole('button', { name: 'Add a decision' }).click();
+  await page.getByLabel('Title').fill('Use one region');
+  await page.getByLabel('Context').fill('Two regions cost twice as much.');
+  await page.getByRole('link', { name: 'Generate' }).click();
+  await page.getByRole('button', { name: 'Decision records' }).click();
+  await page.getByRole('button', { name: /use-one-region|new-decision/ }).click();
+  await expect(page.getByRole('heading', { name: /Use one region/ })).toBeVisible();
+});
+
+test('the command palette finds elements, pages and actions', async ({ page, id }) => {
+  await openView(page, id);
+  await page.keyboard.press('ControlOrMeta+k');
+  await page.getByPlaceholder(/^Find an element/).fill('worker');
+  await page.keyboard.press('Enter');
+  await expect(properties(page).getByRole('heading', { name: 'Order worker' })).toBeVisible();
+  await page.keyboard.press('ControlOrMeta+k');
+  await page.getByPlaceholder(/^Find an element/).fill('dark theme');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+});
+
+test('an unknown address and an unknown model both say so', async ({ page }) => {
+  await page.goto('/nowhere');
+  await expect(page.getByRole('heading', { name: 'There is no page here' })).toBeVisible();
+  await page.goto('/m/never-made');
+  await expect(page.getByRole('heading', { name: 'There is no model called never-made' })).toBeVisible();
+});

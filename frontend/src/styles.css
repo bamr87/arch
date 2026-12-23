@@ -1,0 +1,230 @@
+@import 'tailwindcss';
+@import '@xyflow/react/dist/base.css';
+@import './theme.css';
+
+@theme inline {
+  --color-*: initial;
+  --color-transparent: transparent;
+  --color-current: currentColor;
+  --color-primary: var(--fleet-color-primary);
+  --color-primary-ink: var(--fleet-color-primary-ink);
+  --color-accent: var(--fleet-color-accent);
+  --color-success: var(--fleet-color-success);
+  --color-info: var(--fleet-color-info);
+  --color-warning: var(--fleet-color-warning);
+  --color-danger: var(--fleet-color-danger);
+  --color-bg: var(--fleet-color-bg);
+  --color-panel: var(--fleet-color-bg-elevated);
+  --color-muted: var(--fleet-color-bg-muted);
+  --color-ink: var(--fleet-color-ink);
+  --color-dim: var(--fleet-color-ink-muted);
+  --color-line: var(--fleet-color-border);
+  --color-link: var(--fleet-color-link);
+  --color-scrim: var(--arch-scrim);
+  --font-sans: var(--fleet-font-sans);
+  --font-mono: var(--fleet-font-mono);
+  --radius-sm: var(--fleet-radius-sm);
+  --radius-md: var(--fleet-radius-md);
+  --shadow-1: var(--fleet-shadow-1);
+  --shadow-2: var(--fleet-shadow-2);
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+  body {
+    background: var(--fleet-color-bg);
+    color: var(--fleet-color-ink);
+    font-family: var(--fleet-font-sans);
+    font-size: 14px;
+    line-height: 1.45;
+  }
+  *,
+  ::before,
+  ::after {
+    border-color: var(--fleet-color-border);
+  }
+  input[type='checkbox'] {
+    vertical-align: middle;
+  }
+  button:not(:disabled),
+  summary,
+  select {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 2px solid var(--fleet-color-accent);
+    outline-offset: 1px;
+  }
+}
+
+@layer components {
+  .control {
+    width: 100%;
+    min-height: 30px;
+    padding: 4px 8px;
+    border: 1px solid var(--fleet-color-border);
+    border-radius: var(--fleet-radius-sm);
+    background: var(--fleet-color-bg-elevated);
+    color: var(--fleet-color-ink);
+    font-size: 13px;
+  }
+  .control:hover:not(:disabled) {
+    border-color: var(--fleet-color-secondary);
+  }
+  .control:disabled {
+    opacity: 0.6;
+  }
+  .control[aria-invalid='true'] {
+    border-color: var(--fleet-color-danger);
+  }
+
+  .prose {
+    max-width: 72ch;
+    font-size: 15px;
+    line-height: 1.65;
+  }
+  .prose h1 {
+    font-size: 26px;
+    font-weight: 600;
+    line-height: 1.2;
+    margin: 0 0 12px;
+  }
+  .prose h2 {
+    font-size: 19px;
+    font-weight: 600;
+    margin: 28px 0 8px;
+  }
+  .prose h3 {
+    font-size: 15px;
+    font-weight: 600;
+    margin: 20px 0 6px;
+  }
+  .prose p,
+  .prose ul,
+  .prose ol,
+  .prose table,
+  .prose blockquote {
+    margin: 0 0 12px;
+  }
+  .prose ul {
+    list-style: disc;
+    padding-left: 22px;
+  }
+  .prose ol {
+    list-style: decimal;
+    padding-left: 22px;
+  }
+  .prose a {
+    color: var(--fleet-color-link);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+  .prose code {
+    font-family: var(--fleet-font-mono);
+    font-size: 0.88em;
+    background: var(--fleet-color-bg-muted);
+    border-radius: 3px;
+    padding: 1px 4px;
+  }
+  .prose pre {
+    overflow-x: auto;
+    padding: 12px 14px;
+    margin: 0 0 14px;
+    border: 1px solid var(--fleet-color-border);
+    border-radius: var(--fleet-radius-md);
+    background: var(--fleet-color-bg-muted);
+    font-size: 13px;
+    line-height: 1.5;
+  }
+  .prose pre code {
+    background: none;
+    padding: 0;
+  }
+  .prose blockquote {
+    padding-left: 14px;
+    border-left: 2px solid var(--fleet-color-border);
+    color: var(--fleet-color-ink-muted);
+  }
+  .prose table {
+    display: block;
+    overflow-x: auto;
+    border-collapse: collapse;
+    font-size: 13.5px;
+  }
+  .prose th,
+  .prose td {
+    border-bottom: 1px solid var(--fleet-color-border);
+    padding: 6px 14px 6px 0;
+    text-align: left;
+    vertical-align: top;
+  }
+}
+
+/* React Flow, drawn with the studio's tokens. */
+.react-flow {
+  --xy-background-color: var(--fleet-color-bg);
+  --xy-background-pattern-color: var(--arch-grid);
+  --xy-edge-stroke: var(--fleet-color-secondary);
+  --xy-edge-stroke-selected: var(--fleet-color-accent);
+  --xy-connectionline-stroke: var(--fleet-color-accent);
+  --xy-minimap-background-color: var(--fleet-color-bg-elevated);
+  --xy-minimap-mask-background-color: var(--arch-mask);
+  --xy-selection-background-color: transparent;
+  --xy-attribution-background-color: transparent;
+}
+.react-flow__attribution {
+  color: var(--fleet-color-ink-muted);
+}
+.react-flow__attribution a {
+  color: inherit;
+}
+.react-flow__node:focus-visible {
+  outline: 2px solid var(--fleet-color-accent);
+  outline-offset: 3px;
+  border-radius: var(--fleet-radius-md);
+}
+.react-flow__edge:focus-visible .react-flow__edge-path {
+  stroke: var(--fleet-color-accent);
+  stroke-width: 2.5;
+}
+.react-flow__handle {
+  width: 9px;
+  height: 9px;
+  border: 2px solid var(--fleet-color-bg-elevated);
+  border-radius: 50%;
+  background: var(--fleet-color-accent);
+  opacity: 0;
+  transition: opacity var(--fleet-motion-fast);
+}
+.react-flow__node:hover .react-flow__handle,
+.react-flow__node.selected .react-flow__handle,
+.react-flow__node:focus-within .react-flow__handle,
+.react-flow.connecting .react-flow__handle {
+  opacity: 1;
+}
+
+.cm-editor {
+  height: 100%;
+  font-size: 13px;
+  background: var(--fleet-color-bg-elevated) !important;
+}
+.cm-editor .cm-gutters {
+  background: var(--fleet-color-bg-elevated) !important;
+  color: var(--fleet-color-ink-muted) !important;
+}
+.cm-editor .cm-scroller {
+  font-family: var(--fleet-font-mono);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

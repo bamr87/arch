@@ -1,0 +1,57 @@
+schema: arch-model/v1
+name: Data platform
+description: Raw data lands unchanged, is cleaned in steps, and is served to people from tables they can trust.
+owner: data team
+elements:
+  - {id: analyst, kind: person, type: user, name: Analyst, description: Reads dashboards and writes queries.}
+  - {id: sources, kind: system, type: system, name: Business systems, description: Where the data is created., external: true}
+  - {id: lakehouse, kind: system, type: system, name: Data platform, description: One place to find data and know where it came from.}
+  - {id: loader, kind: container, type: job, name: Loader, description: Copies new rows and files as they are., technology: Python, parent: lakehouse, zone: private}
+  - {id: lake, kind: container, type: storage, name: Raw zone, description: "Everything as it arrived, append-only.", technology: S3, parent: lakehouse, zone: restricted, data: confidential}
+  - {id: transform, kind: container, type: job, name: Transformations, description: "Cleans, joins and tests the tables. A failed test stops the release.", technology: dbt, parent: lakehouse, zone: private}
+  - {id: warehouse, kind: container, type: database, name: Warehouse, description: "Cleaned and modelled tables, with personal data masked.", technology: PostgreSQL, parent: lakehouse, zone: restricted, data: internal}
+  - {id: bi, kind: container, type: webapp, name: Dashboards, description: Reports on modelled tables only., technology: Metabase, image: "metabase/metabase:latest", parent: lakehouse, zone: dmz, port: 3000}
+relations:
+  - {from: loader, to: sources, kind: reads, label: nightly, technology: SQL, encrypted: true, authenticated: true}
+  - {from: loader, to: lake, kind: writes, encrypted: true, authenticated: true}
+  - {from: transform, to: lake, kind: reads, encrypted: true, authenticated: true}
+  - {from: transform, to: warehouse, kind: writes, technology: SQL, encrypted: true, authenticated: true}
+  - {from: bi, to: warehouse, kind: reads, technology: SQL, encrypted: true, authenticated: true}
+  - {from: analyst, to: bi, kind: uses, technology: HTTPS, encrypted: true, authenticated: true}
+entities:
+  - id: dim_customer
+    name: Customer
+    store: warehouse
+    description: One row per customer, personal fields masked.
+    fields:
+      - {name: customer_key, type: bigint, pk: true}
+      - {name: segment, type: string}
+      - {name: country, type: string}
+  - id: fact_sales
+    name: Sale
+    store: warehouse
+    description: One row per order line.
+    fields:
+      - {name: sale_key, type: bigint, pk: true}
+      - {name: customer_key, type: bigint, ref: dim_customer.customer_key}
+      - {name: sold_on, type: date}
+      - {name: amount, type: decimal}
+views:
+  - {id: containers, name: Containers, kind: container}
+decisions:
+  - id: keep-raw
+    title: Keep the raw data unchanged
+    status: accepted
+    date: "2026-12-23"
+    context: Cleaning rules are wrong at first, and the source may no longer have the old rows.
+    options: [Clean while loading, Load as is and clean later]
+    decision: Load as is. Every later table can be rebuilt from the raw zone.
+    consequences: Storage costs more, and the raw zone holds personal data, so few people may read it.
+    elements: [lake, transform]
+constraints:
+  - id: no-dashboards-on-raw
+    description: Dashboards read modelled tables, never the raw zone.
+    source: {id: bi}
+    target: {id: lake}
+accepted:
+  "zone-skip:bi:reads:warehouse": The dashboard server is only reachable by signed-in staff and has a read-only role.

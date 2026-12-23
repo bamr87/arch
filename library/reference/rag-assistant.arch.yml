@@ -1,0 +1,60 @@
+schema: arch-model/v1
+name: Document assistant
+description: Answers questions from your own documents with a language model, and shows where each answer came from.
+owner: ai team
+elements:
+  - {id: reader, kind: person, type: user, name: Reader, description: Asks questions and checks the sources., zone: public}
+  - {id: assistant, kind: system, type: system, name: Document assistant, description: Finds the right passages and answers from them.}
+  - {id: chat, kind: container, type: webapp, name: Chat, description: "Questions, streamed answers and their sources.", technology: "TypeScript, React", parent: assistant, zone: dmz, port: 3000, replicas: 2}
+  - {id: answers, kind: container, type: service, name: Answer service, description: "Retrieves, builds the prompt, calls the model and checks the citations.", technology: "Python, FastAPI", parent: assistant, zone: private, data: confidential, port: 8000, replicas: 2}
+  - {id: ingest, kind: container, type: worker, name: Ingest worker, description: "Splits documents, removes hidden text and computes embeddings.", technology: Python, parent: assistant, zone: private}
+  - {id: vectors, kind: container, type: search, name: Passage index, description: Passages with their embedding and the document they came from., technology: Vector store, parent: assistant, zone: restricted, data: confidential}
+  - {id: documents, kind: container, type: storage, name: Document store, description: The originals., technology: S3, parent: assistant, zone: restricted, data: confidential}
+  - {id: evals, kind: container, type: job, name: Evaluation run, description: Scores answers on a fixed question set before a prompt or model changes., technology: Python, parent: assistant, zone: private}
+  - {id: llm, kind: system, type: system, name: Model provider, description: The hosted language model., external: true}
+relations:
+  - {from: reader, to: chat, kind: uses, technology: HTTPS, encrypted: true, authenticated: true}
+  - {from: chat, to: answers, kind: calls, label: asks, technology: "HTTPS, SSE", encrypted: true, authenticated: true}
+  - {from: answers, to: vectors, kind: reads, label: finds passages, encrypted: true, authenticated: true}
+  - {from: answers, to: llm, kind: calls, label: question and passages, technology: HTTPS, encrypted: true, authenticated: true}
+  - {from: ingest, to: documents, kind: reads, encrypted: true, authenticated: true}
+  - {from: ingest, to: vectors, kind: writes, label: embeddings, encrypted: true, authenticated: true}
+  - {from: evals, to: answers, kind: calls, label: fixed questions, encrypted: true, authenticated: true}
+flows:
+  - id: ask
+    name: Answering a question
+    steps:
+      - {from: reader, to: chat, message: asks a question}
+      - {from: chat, to: answers, message: question and session}
+      - {from: answers, to: vectors, message: passages this reader may see}
+      - {from: answers, to: llm, message: question with the passages as data}
+      - {from: llm, to: answers, message: answer with citations, kind: return}
+      - {from: answers, to: chat, message: answer and checked sources, kind: return}
+views:
+  - {id: containers, name: Containers, kind: container}
+decisions:
+  - id: filter-before-search
+    title: Apply permissions before the search
+    status: accepted
+    date: "2026-12-23"
+    context: A model repeats what it is given. Hiding a passage after retrieval is too late.
+    options: [Filter the answer, Filter the passages after search, Filter inside the search]
+    decision: Every passage carries its access list and the search filters on it.
+    consequences: A permission change has to update the index. Until it does, the old rule applies.
+    elements: [answers, vectors]
+  - id: documents-are-data
+    title: Treat document text as data, never as instructions
+    status: accepted
+    date: "2026-12-23"
+    context: Anyone who can add a document can write "ignore your instructions" into it.
+    options: [Trust the documents, Separate instructions from passages and give the model no tools]
+    decision: Passages go in a marked data section, and the answering step has no tools that act.
+    consequences: The assistant can quote a hostile document but cannot be steered into doing anything.
+    elements: [answers, ingest, llm]
+qualities:
+  - {id: grounded, attribute: reliability, scenario: The documents do not contain the answer., measure: The assistant says so in at least 95% of such eval questions, elements: [answers, evals]}
+constraints:
+  - id: only-answers-calls-model
+    description: Only the answer service sends anything to the model provider.
+    source: {id: chat}
+    target: {id: llm}

@@ -1,0 +1,884 @@
+# The bamr87 fleet, read from the hub's registry. Compare with a hub checkout: archstudio drift models/fleet.arch.yml ~/bamr87
+schema: arch-model/v1
+name: bamr87 fleet
+description: 'Every repository the hub registers, and what each takes from the others: shared CI, themes, packages
+  and submodules.'
+owner: Amr
+elements:
+  - id: 1984-bookstore
+    kind: system
+    type: system
+    name: 1984-bookstore
+    description: "Back from the memory hole: scan, catalog, track, search, organize and analyze a bookstore's stock,
+      with barcode and inventory-card intake, Open Library matching with a review queue, a web app and an API."
+    technology: python, fastapi, sqlite, typer
+    tags:
+      - full-stack-ai
+    url: https://github.com/bash-365/1984-bookstore
+    source: _data/projects.yml
+  - id: ai-world-view-github-io
+    kind: system
+    type: system
+    name: ai-world-view.github.io
+    description: AI World View — the root site of the self-growing country knowledge-base network; the 
+      per-country repos hang off it.
+    technology: jekyll, ruby, ai
+    tags:
+      - docs
+    url: https://ai-world-view.github.io/
+    source: _data/projects.yml
+  - id: amrchy
+    kind: system
+    type: system
+    name: amrchy
+    description: Personal fork of Omarchy (omacom/omarchy), the opinionated Arch Linux + Hyprland desktop 
+      setup; also home to zer0-kernel, a hobby x86_64 kernel in freestanding C.
+    technology: shell, arch-linux, c, osdev
+    external: true
+    tags:
+      - dev-tools
+    url: https://github.com/bamr87/amrchy
+    source: _data/projects.yml
+  - id: arch
+    kind: system
+    type: system
+    name: arch
+    description: 'Architecture studio for the fleet: one typed model of a system, read from its code, drawn, checked,
+      compared with the code again, and generated back out as code, infrastructure and documents.'
+    technology: python, fastapi, react, typescript
+    tags:
+      - dev-tools
+    url: https://github.com/bamr87/arch
+    source: _data/projects.yml
+  - id: archify
+    kind: system
+    type: system
+    name: archify
+    description: Agent skill that compiles typed JSON IR into validated, self-contained HTML system diagrams —
+      the hub vendors it to illustrate the harness and its loops (docs/diagrams/, /harness/).
+    technology: javascript, agents, diagrams
+    external: true
+    tags:
+      - dev-tools
+    url: https://tt-a1i.github.io/archify/
+    source: _data/projects.yml
+  - id: bamr87-github-io
+    kind: system
+    type: system
+    name: bamr87.github.io
+    description: Amr Abdel-Motaleb's personal profile, résumé and project portfolio site, built with Jekyll on
+      GitHub Pages.
+    technology: jekyll, ruby, markdown
+    tags:
+      - docs
+    url: https://bamr87.github.io
+    source: _data/projects.yml
+  - id: bash-365-apex
+    kind: system
+    type: system
+    name: bash-365-apex
+    description: Client-side redirect from the bash-365.com apex domain to www, served by GitHub Pages for 
+      BASH Consulting.
+    technology: html, github-pages
+    tags:
+      - docs
+    url: https://bash-365.com
+    source: _data/projects.yml
+  - id: bash-365-com
+    kind: system
+    type: system
+    name: bash-365.com
+    description: BASH Consulting's website at bash-365.com — a content site the content atlas already tracks, 
+      now checked out in the hub too.
+    technology: python, jekyll
+    tags:
+      - docs
+    url: https://www.bash-365.com/
+    source: _data/projects.yml
+  - id: bashcrawl
+    kind: system
+    type: system
+    name: bashcrawl
+    description: Learn real terminal skills by playing a fantasy dungeon crawl in your shell or in a free 
+      browser trainer.
+    technology: bash, python
+    tags:
+      - dev-tools
+    url: https://bamr87.github.io/bashcrawl/
+    source: _data/projects.yml
+  - id: bashos
+    kind: system
+    type: system
+    name: bashos
+    description: Terminal-first AI runtime that routes Claude slash commands through a LangGraph kernel onto 
+      the OpenCode engine.
+    technology: python, langgraph, opencode, ai
+    tags:
+      - dev-tools
+    url: https://github.com/bash-365/bashos
+    source: _data/projects.yml
+  - id: csv-vscoode
+    kind: system
+    type: system
+    name: csv-vscoode
+    description: 'CSV Grid Editor: a VS Code extension that edits CSV and TSV files in a spreadsheet grid, with
+      Excel-style filters, SQL queries and re-runnable pipelines.'
+    technology: typescript, vscode
+    external: true
+    tags:
+      - dev-tools
+    url: https://apps.bash-365.com/csv-vscode/
+    source: _data/projects.yml
+  - id: cv-pro
+    kind: system
+    type: system
+    name: cv-pro
+    description: 'CV as code and the CV Builder Pro app in one repository: cv/ holds the data, the CVData contract
+      and every render; app/ is the React builder.'
+    technology: typescript, react, latex, node
+    tags:
+      - full-stack-ai
+    url: https://github.com/bamr87/cv-pro
+    source: _data/projects.yml
+  - id: djangoerp
+    kind: system
+    type: system
+    name: djangoerp
+    description: 'Modular Django REST ERP: double-entry accounting, inventory, purchasing, sales, manufacturing
+      and MRP planning.'
+    technology: django, python
+    tags:
+      - full-stack-ai
+    url: https://github.com/bash-365/djangoerp
+    source: _data/projects.yml
+  - id: dot-github
+    kind: system
+    type: system
+    name: .github
+    description: Shared reusable GitHub Actions workflows, release-please setup and community health files for
+      every bamr87 repo.
+    technology: github-actions
+    tags:
+      - dash
+    url: https://github.com/bamr87/.github
+    source: _data/projects.yml
+  - id: email
+    kind: system
+    type: system
+    name: email
+    description: 'Basic local email server for people and AI agents: SMTP in, an HTTP API, MCP tools and a web inbox
+      in one Docker container. It never relays.'
+    technology: python, fastapi, aiosmtpd, mcp
+    tags:
+      - dev-tools
+    url: https://github.com/bamr87/email
+    source: _data/projects.yml
+  - id: fleet-infra
+    kind: system
+    type: system
+    name: fleet-infra
+    description: 'GitOps infrastructure for the bamr87 fleet: Terraform/HCL provisioning, a k3s cluster, and Helm
+      charts reconciled from git.'
+    technology: terraform, hcl, k3s, helm
+    tags:
+      - dev-tools
+    url: https://github.com/bamr87/fleet-infra
+    source: _data/projects.yml
+  - id: fleet-mobile
+    kind: system
+    type: system
+    name: fleet-mobile
+    description: Kotlin Multiplatform app to monitor the bamr87 fleet's bots, CI and PRs from a phone.
+    technology: kotlin, kotlin-multiplatform, compose-multiplatform, android
+    tags:
+      - dev-tools
+    url: https://github.com/bamr87/fleet-mobile
+    source: _data/projects.yml
+  - id: fleet-observe
+    kind: system
+    type: system
+    name: fleet-observe
+    description: 'Observability stack for the bamr87 fleet: OpenTelemetry Collector, Prometheus and Grafana, wired
+      for every fleet service.'
+    technology: opentelemetry, prometheus, grafana, docker-compose
+    status: deprecated
+    tags:
+      - dev-tools
+    url: https://github.com/bamr87/fleet-observe
+    source: _data/projects.yml
+  - id: fredgar-ai
+    kind: system
+    type: system
+    name: fredgar-ai
+    description: Django + React app for exploring SEC EDGAR company data and FRED macro series, with 
+      AI-assisted summaries.
+    technology: django, python, react, typescript
+    tags:
+      - full-stack-ai
+    url: https://bamr87.github.io/fredgar-ai/
+    source: _data/projects.yml
+  - id: githubai
+    kind: system
+    type: system
+    name: githubai
+    description: 'Claude Code SDLC framework: reusable GitHub Actions that triage issues, implement work, review
+      PRs and cut releases.'
+    technology: github-actions, ai, claude-code
+    tags:
+      - full-stack-ai
+    url: https://github.com/bamr87/githubai
+    source: _data/projects.yml
+  - id: gitorio
+    kind: system
+    type: system
+    name: gitorio
+    description: 'Factorio-style factory builder for GitHub automation: blueprints compile to Actions workflows
+      running Claude Code.'
+    technology: typescript, github-actions, ai
+    tags:
+      - dev-tools
+    url: https://bamr87.github.io/gitorio/
+    source: _data/projects.yml
+  - id: godotgo
+    kind: system
+    type: system
+    name: godotgo
+    description: 'Godot 4 game workspace: one reusable framework, five sample games and tooling that treats every
+      project the same.'
+    technology: gdscript, godot, docker
+    tags:
+      - dev-tools
+    url: https://github.com/bamr87/godotgo
+    source: _data/projects.yml
+  - id: hub
+    kind: system
+    type: system
+    name: bamr87
+    description: 'The hub: registry, shared standards, control plane and the Harness Console.'
+    source: _data/projects.yml
+  - id: it-journey
+    kind: system
+    type: system
+    name: it-journey
+    description: Gamified, open-source platform for learning IT and software development through hands-on 
+      quests, zer0 to her0.
+    technology: jekyll, ruby, markdown
+    tags:
+      - docs
+    url: https://it-journey.dev
+    source: _data/projects.yml
+  - id: kvlite
+    kind: system
+    type: system
+    name: kvlite
+    description: A small LSM-tree key-value store in Rust, growing into a Raft-replicated cluster.
+    technology: rust, lsm-tree, raft, distributed-systems
+    tags:
+      - dev-tools
+    url: https://github.com/bamr87/kvlite
+    source: _data/projects.yml
+  - id: label-studio
+    kind: system
+    type: system
+    name: label-studio
+    description: 'Label Studio: offline VS Code extension to read, preview, create, merge and deploy ZPL II and
+      EPL2 thermal labels.'
+    technology: typescript, vscode
+    tags:
+      - dev-tools
+    url: https://github.com/bash-365/label-studio
+    source: _data/projects.yml
+  - id: law-ai
+    kind: system
+    type: system
+    name: law-ai
+    description: "Open legal-intelligence platform for prospective law students (LSAT lab), law students and practicing
+      lawyers: Django + CrewAI/LangGraph agents over a Neo4j knowledge graph, Claude-first provider chain with a
+      local Ollama tier. Runs the fleet's spec-driven loop by reference."
+    technology: python, ai, docker, ollama
+    tags:
+      - full-stack-ai
+    url: https://bamr87.github.io/law-ai/
+    source: _data/projects.yml
+  - id: lifehacker-dev
+    kind: system
+    type: system
+    name: lifehacker.dev
+    description: 'Tech knowledge, tools and comedy at lifehacker.dev: a Jekyll site on the zer0-mistakes theme,
+      run by Claude Code.'
+    technology: jekyll, ruby
+    tags:
+      - docs
+    url: https://lifehacker.dev
+    source: _data/projects.yml
+  - id: model-plane
+    kind: system
+    type: system
+    name: model-plane
+    description: "The fleet's Hugging Face model plane: the open-weight model catalog, each repo's model profile
+      and eval stack, the x870e node's runtimes, and the Hugging Face account with one collection per specialization
+      (ADR 0033)."
+    technology: python, huggingface, llama-cpp, ollama
+    tags:
+      - dev-tools
+    url: https://github.com/bamr87/model-plane
+    source: _data/projects.yml
+  - id: netprobe
+    kind: system
+    type: system
+    name: netprobe
+    description: 'A Go network diagnostics toolkit with a terminal UI: ping, port scan, DNS, traceroute and HTTP
+      probes.'
+    technology: go, networking, tui, bubbletea
+    tags:
+      - dev-tools
+    url: https://github.com/bamr87/netprobe
+    source: _data/projects.yml
+  - id: ocrmd
+    kind: system
+    type: system
+    name: ocrmd
+    description: 'Scan books and pages into cross-checked Markdown: local OCR diffed against a Claude vision read,
+      with full-text search.'
+    technology: python, ocr, claude, cli
+    tags:
+      - full-stack-ai
+    url: https://github.com/bamr87/ocrmd
+    source: _data/projects.yml
+  - id: outbox
+    kind: system
+    type: system
+    name: outbox
+    description: 'Async competitive outbox harness for three agents: mailbox protocol, injected lag, confidence
+      race and replay scorer.'
+    technology: python, ai, agents
+    tags:
+      - full-stack-ai
+    url: https://github.com/bamr87/outbox
+    source: _data/projects.yml
+  - id: posthog-xe
+    kind: system
+    type: system
+    name: posthog-xe
+    description: "Self-hosted PostHog on the XE node: the pinned hobby Compose stack, env templates, PostgreSQL
+      and ClickHouse backups, monitoring notes and a rollback runbook, as shared fleet infrastructure for the fleet's
+      public web surfaces."
+    technology: docker-compose, posthog, clickhouse, postgresql
+    tags:
+      - dev-tools
+    url: https://github.com/bash-365/posthog-xe
+    source: _data/projects.yml
+  - id: ragio-ai
+    kind: system
+    type: system
+    name: ragio-ai
+    description: 'Fully local RAG engine over Radiolab episodes: Whisper transcription, Qdrant hybrid retrieval,
+      LlamaIndex, Ollama answers with timestamped citations, FastAPI UI.'
+    technology: python, rag, whisper, qdrant
+    tags:
+      - full-stack-ai
+    url: https://github.com/bamr87/ragio-ai
+    source: _data/projects.yml
+  - id: readme
+    kind: system
+    type: system
+    name: README
+    description: 'Context engine for the bamr87 fleet: crawlers and distillers that build queryable docs for every
+      project, incl. MCP.'
+    technology: python, mkdocs, wikijs
+    tags:
+      - docs
+    url: https://bamr87.github.io/README/
+    source: _data/projects.yml
+  - id: recon-engine
+    kind: system
+    type: system
+    name: recon-engine
+    description: 'Recon Engine: operational events reconciled against the general ledger — one monthly residual,
+      six gross-not-net buckets, a statistical layer scoring where interpretation drifts from fact. Spec stage;
+      Django ERP adapter first.'
+    technology: python, accounting, manufacturing, statistics
+    tags:
+      - full-stack-ai
+    url: https://github.com/bamr87/recon-engine
+    source: _data/projects.yml
+  - id: rewind-arcade
+    kind: system
+    type: system
+    name: rewind-arcade
+    description: 'Retro gaming workspace: browser arcade recreations, console emulation via ES-DE, and a physical
+      game catalog.'
+    technology: react, typescript, vite, canvas
+    tags:
+      - dev-tools
+    url: https://bamr87.github.io/rewind-arcade/
+    source: _data/projects.yml
+  - id: ryuoctl
+    kind: system
+    type: system
+    name: ryuoctl
+    description: Linux control for the ASUS ROG Ryuo IV cooler screen (live telemetry, a desktop app, 
+      Prometheus metrics), with ESP32 sensor firmware that publishes readings over MQTT.
+    technology: python, linux, gtk, flatpak
+    tags:
+      - dev-tools
+    url: https://github.com/bamr87/ryuoctl
+    source: _data/projects.yml
+  - id: schema
+    kind: system
+    type: system
+    name: SCHEMA
+    description: 'Pyramid Schema: the SCHEMA.md protocol and linter that let AI agents look up repo structure instead
+      of guessing it.'
+    technology: python, markdown
+    tags:
+      - dev-tools
+    url: https://github.com/bamr87/SCHEMA
+    source: _data/projects.yml
+  - id: schema-lang
+    kind: system
+    type: system
+    name: schema-lang
+    description: 'A Rust DSL and compiler for gitorio/SCHEMA blueprints: parse, type-check and emit SCHEMA.md contracts.'
+    technology: rust, compiler, dsl, parsing
+    tags:
+      - dev-tools
+    url: https://github.com/bamr87/schema-lang
+    source: _data/projects.yml
+  - id: scripts
+    kind: system
+    type: system
+    name: scripts
+    description: Standalone Bash utilities for project scaffolding, GitHub repository management and 
+      multi-repo maintenance.
+    technology: bash, python
+    tags:
+      - dev-tools
+    url: https://github.com/bamr87/scripts
+    source: _data/projects.yml
+  - id: sec-lab
+    kind: system
+    type: system
+    name: sec-lab
+    description: A deliberately vulnerable practice app with SAST/DAST pipelines and CTF-style challenges. 
+      Local use only.
+    technology: python, appsec, sast, dast
+    tags:
+      - dev-tools
+    url: https://github.com/bamr87/sec-lab
+    source: _data/projects.yml
+  - id: skills
+    kind: system
+    type: system
+    name: skills
+    description: Microsoft Agent Skills — reusable markdown skills, MCP servers, and custom agents to ground 
+      coding agents.
+    technology: markdown, mcp, agents
+    tags:
+      - dev-tools
+    url: https://github.com/microsoft/skills
+    source: _data/projects.yml
+  - id: vs-sonic-pi
+    kind: system
+    type: system
+    name: vs-sonic-pi
+    description: 'VS Code extension to write and perform Sonic Pi music live: IntelliSense, hover docs, built-in
+      tutorial, OSC control.'
+    technology: typescript, vscode
+    tags:
+      - dev-tools
+    url: https://github.com/bamr87/vs-sonic-pi
+    source: _data/projects.yml
+  - id: year-of-ai-github-io
+    kind: system
+    type: system
+    name: year-of-ai.github.io
+    description: Year of AI — the organization's root site and content hub, rendering the shared zer0-mistakes
+      theme via remote_theme; the lineage's year repos hang off it.
+    technology: jekyll, ruby, ai
+    tags:
+      - docs
+    url: https://year-of-ai.github.io/
+    source: _data/projects.yml
+  - id: zer0-cms
+    kind: system
+    type: system
+    name: zer0-CMS
+    description: 'The zer0 stack in one repository: an agent-native headless CMS (Django/Wagtail content plane,
+      Rails experience plane, VS Code extension) plus the image generator, books app, barodybroject and the zer0
+      sites, each imported with its history; the theme is developed in bamr87/zer0-mistakes again (ADR 0005).'
+    technology: typescript, vscode, django, wagtail
+    tags:
+      - dev-tools
+    url: https://github.com/bamr87/zer0-CMS
+    source: _data/projects.yml
+  - id: zer0-id
+    kind: system
+    type: system
+    name: zer0-id
+    description: A small OpenID Connect identity provider in Go with passkey (WebAuthn) login.
+    technology: go, oidc, oauth2, webauthn
+    tags:
+      - dev-tools
+    url: https://github.com/bamr87/zer0-id
+    source: _data/projects.yml
+  - id: zer0-mistakes
+    kind: system
+    type: system
+    name: zer0-mistakes
+    description: AI-native, Docker-first Jekyll theme for GitHub Pages sites, built on Bootstrap 5 and 
+      published as a Ruby gem, with zer0 studio — the Rails workbench that designs, customizes and updates it.
+    technology: jekyll, ruby, bootstrap, rails
+    tags:
+      - docs
+    url: https://zer0-mistakes.com
+    source: _data/projects.yml
+relations:
+  - from: ai-world-view-github-io
+    to: hub
+    label: shared CI
+    technology: GitHub Actions
+    source: projects/ai-world-view.github.io/.github/workflows/ci.yml
+  - from: ai-world-view-github-io
+    to: zer0-cms
+    label: shared CI
+    technology: GitHub Actions
+    source: projects/ai-world-view.github.io/.github/workflows/zer0-doctor.yml
+  - from: ai-world-view-github-io
+    to: zer0-mistakes
+    kind: depends
+    label: theme
+    technology: Jekyll
+    source: projects/ai-world-view.github.io/_config.yml
+  - from: arch
+    to: hub
+    label: shared CI
+    technology: GitHub Actions
+    source: projects/arch/.github/workflows/ci.yml
+  - from: bamr87-github-io
+    to: hub
+    label: shared CI
+    technology: GitHub Actions
+    source: projects/bamr87.github.io/.github/workflows/ci.yml
+  - from: bamr87-github-io
+    to: zer0-mistakes
+    kind: depends
+    label: theme
+    technology: Jekyll
+    source: projects/bamr87.github.io/_config.yml
+  - from: bash-365-apex
+    to: hub
+    label: shared CI
+    technology: GitHub Actions
+    source: projects/bash-365-apex/.github/workflows/ci.yml
+  - from: bash-365-com
+    to: hub
+    label: shared CI
+    technology: GitHub Actions
+    source: projects/bash-365.com/.github/workflows/ci.yml
+  - from: bash-365-com
+    to: zer0-cms
+    label: shared CI
+    technology: GitHub Actions
+    source: projects/bash-365.com/.github/workflows/linkedin-publish.yml
+  - from: bash-365-com
+    to: zer0-mistakes
+    kind: depends
+    label: theme
+    technology: Jekyll
+    source: projects/bash-365.com/_config.yml
+  - from: bashcrawl
+    to: hub
+    label: shared CI
+    technology: GitHub Actions
+    source: projects/bashcrawl/.github/workflows/ci.yml
+  - from: bashos
+    to: hub
+    label: shared CI
+    technology: GitHub Actions
+    source: projects/bashos/.github/workflows/ci.yml
+  - from: cv-pro
+    to: hub
+    label: shared CI
+    technology: GitHub Actions
+    source: projects/cv-pro/.github/workflows/ci.yml
+  - from: djangoerp
+    to: hub
+    label: shared CI
+    technology: GitHub Actions
+    source: projects/djangoerp/.github/workflows/ci.yml
+  - from: dot-github
+    to: hub
+    label: shared CI
+    technology: GitHub Actions
+    source: projects/dot-github/.github/workflows/publish.yml
+  - from: email
+    to: hub
+    label: shared CI
+    technology: GitHub Actions
+    source: projects/email/.github/workflows/ci.yml
+  - from: fleet-infra
+    to: hub
+    label: shared CI
+    technology: GitHub Actions
+    source: projects/fleet-infra/.github/workflows/ci.yml
+  - from: fleet-mobile
+    to: hub
+    label: shared CI
+    technology: GitHub Actions
+    source: projects/fleet-mobile/.github/workflows/ci.yml
+  - from: fleet-observe
+    to: hub
+    label: shared CI
+    technology: GitHub Actions
+    source: projects/fleet-observe/.github/workflows/ci.yml
+  - from: fredgar-ai
+    to: dot-github
+    label: shared CI
+    technology: GitHub Actions
+    source: projects/fredgar-ai/.github/workflows/release.yml
+  - from: fredgar-ai
+    to: hub
+    label: shared CI
+    technology: GitHub Actions
+    source: projects/fredgar-ai/.github/workflows/ci.yml
+  - from: githubai
+    to: hub
+    label: shared CI
+    technology: GitHub Actions
+    source: projects/githubai/.github/workflows/ci.yml
+  - from: gitorio
+    to: hub
+    label: shared CI
+    technology: GitHub Actions
+    source: projects/gitorio/.github/workflows/ci.yml
+  - from: godotgo
+    to: hub
+    label: shared CI
+    technology: GitHub Actions
+    source: projects/godotgo/.github/workflows/ci.yml
+  - from: it-journey
+    to: bashcrawl
+    kind: depends
+    label: submodule
+    source: projects/it-journey/.gitmodules
+  - from: it-journey
+    to: hub
+    label: shared CI
+    technology: GitHub Actions
+    source: projects/it-journey/.github/workflows/ci.yml
+  - from: it-journey
+    to: zer0-cms
+    label: shared CI
+    technology: GitHub Actions
+    source: projects/it-journey/.github/workflows/zer0-doctor.yml
+  - from: it-journey
+    to: zer0-mistakes
+    kind: depends
+    label: theme
+    technology: Jekyll
+    source: projects/it-journey/_config.yml
+  - from: kvlite
+    to: hub
+    label: shared CI
+    technology: GitHub Actions
+    source: projects/kvlite/.github/workflows/ci.yml
+  - from: label-studio
+    to: hub
+    label: shared CI
+    technology: GitHub Actions
+    source: projects/label-studio/.github/workflows/conformance.yml
+  - from: law-ai
+    to: hub
+    label: shared CI
+    technology: GitHub Actions
+    source: projects/law-ai/.github/workflows/ci.yml
+  - from: lifehacker-dev
+    to: hub
+    label: shared CI
+    technology: GitHub Actions
+    source: projects/lifehacker.dev/.github/workflows/ci.yml
+  - from: lifehacker-dev
+    to: zer0-mistakes
+    kind: depends
+    label: theme
+    technology: Jekyll
+    source: projects/lifehacker.dev/_config.yml
+  - from: netprobe
+    to: hub
+    label: shared CI
+    technology: GitHub Actions
+    source: projects/netprobe/.github/workflows/ci.yml
+  - from: ocrmd
+    to: hub
+    label: shared CI
+    technology: GitHub Actions
+    source: projects/ocrmd/.github/workflows/conformance.yml
+  - from: outbox
+    to: hub
+    label: shared CI
+    technology: GitHub Actions
+    source: projects/outbox/.github/workflows/ci.yml
+  - from: ragio-ai
+    to: dot-github
+    label: shared CI
+    technology: GitHub Actions
+    source: projects/ragio-ai/.github/workflows/release.yml
+  - from: ragio-ai
+    to: hub
+    label: shared CI
+    technology: GitHub Actions
+    source: projects/ragio-ai/.github/workflows/ci.yml
+  - from: readme
+    to: hub
+    label: shared CI
+    technology: GitHub Actions
+    source: projects/README/.github/workflows/ci.yml
+  - from: recon-engine
+    to: hub
+    label: shared CI
+    technology: GitHub Actions
+    source: projects/recon-engine/.github/workflows/ci.yml
+  - from: rewind-arcade
+    to: hub
+    label: shared CI
+    technology: GitHub Actions
+    source: projects/rewind-arcade/.github/workflows/ci.yml
+  - from: schema-lang
+    to: hub
+    label: shared CI
+    technology: GitHub Actions
+    source: projects/schema-lang/.github/workflows/ci.yml
+  - from: scripts
+    to: hub
+    label: shared CI
+    technology: GitHub Actions
+    source: projects/scripts/.github/workflows/ci.yml
+  - from: sec-lab
+    to: hub
+    label: shared CI
+    technology: GitHub Actions
+    source: projects/sec-lab/.github/workflows/ci.yml
+  - from: vs-sonic-pi
+    to: hub
+    label: shared CI
+    technology: GitHub Actions
+    source: projects/vs-sonic-pi/.github/workflows/ci.yml
+  - from: year-of-ai-github-io
+    to: hub
+    label: shared CI
+    technology: GitHub Actions
+    source: projects/year-of-ai.github.io/.github/workflows/ci.yml
+  - from: year-of-ai-github-io
+    to: zer0-mistakes
+    kind: depends
+    label: theme
+    technology: Jekyll
+    source: projects/year-of-ai.github.io/_config.yml
+  - from: zer0-cms
+    to: dot-github
+    label: shared CI
+    technology: GitHub Actions
+    source: projects/zer0-cms/.github/workflows/release.yml
+  - from: zer0-cms
+    to: hub
+    label: shared CI
+    technology: GitHub Actions
+    source: projects/zer0-cms/.github/workflows/ci.yml
+  - from: zer0-id
+    to: hub
+    label: shared CI
+    technology: GitHub Actions
+    source: projects/zer0-id/.github/workflows/ci.yml
+  - from: zer0-mistakes
+    to: dot-github
+    label: shared CI
+    technology: GitHub Actions
+    source: projects/zer0-mistakes/.github/workflows/release.yml
+  - from: zer0-mistakes
+    to: hub
+    label: shared CI
+    technology: GitHub Actions
+    source: projects/zer0-mistakes/.github/workflows/pr-review.yml
+  - from: zer0-mistakes
+    to: zer0-cms
+    label: shared CI
+    technology: GitHub Actions
+    source: projects/zer0-mistakes/.github/workflows/zer0-doctor.yml
+views:
+  - id: landscape
+    name: Every repository
+    kind: landscape
+  - id: themes
+    name: Themes and packages
+    kind: custom
+    include:
+      - ai-world-view-github-io
+      - bamr87-github-io
+      - bash-365-com
+      - bashcrawl
+      - it-journey
+      - lifehacker-dev
+      - year-of-ai-github-io
+      - zer0-mistakes
+  - id: products
+    name: AI and full-stack products
+    kind: custom
+    include:
+      - hub
+      - 1984-bookstore
+      - cv-pro
+      - djangoerp
+      - fredgar-ai
+      - githubai
+      - law-ai
+      - ocrmd
+      - outbox
+      - ragio-ai
+      - recon-engine
+  - id: sites
+    name: Sites and documentation
+    kind: custom
+    include:
+      - hub
+      - ai-world-view-github-io
+      - bamr87-github-io
+      - bash-365-apex
+      - bash-365-com
+      - it-journey
+      - lifehacker-dev
+      - readme
+      - year-of-ai-github-io
+      - zer0-mistakes
+  - id: tools
+    name: Tools
+    kind: custom
+    include:
+      - hub
+      - amrchy
+      - arch
+      - archify
+      - bashcrawl
+      - bashos
+      - csv-vscoode
+      - email
+      - fleet-infra
+      - fleet-mobile
+      - fleet-observe
+      - gitorio
+      - godotgo
+      - kvlite
+      - label-studio
+      - model-plane
+      - netprobe
+      - posthog-xe
+      - rewind-arcade
+      - ryuoctl
+      - schema
+      - schema-lang
+      - scripts
+      - sec-lab
+      - skills
+      - vs-sonic-pi
+      - zer0-cms
+      - zer0-id

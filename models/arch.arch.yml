@@ -1,0 +1,881 @@
+# The studio, described with itself. CI compares it with the code: tools/check.sh models
+schema: arch-model/v1
+name: arch
+description: 'The architecture studio: one typed model of a system, read from code, drawn, checked, and written
+  back out as code.'
+owner: Amr
+elements:
+  - id: architect
+    kind: person
+    type: user
+    name: Architect or developer
+    description: Designs a system, or needs to understand one.
+    zone: private
+  - id: agent
+    kind: system
+    type: system
+    name: AI agent
+    description: Reads and judges designs over MCP. Proposes YAML and never saves.
+    external: true
+    zone: private
+  - id: arch
+    kind: system
+    type: system
+    name: arch
+    description: Keeps designs as text files next to the code they describe, and moves both ways between the 
+      two.
+  - id: arch-web
+    kind: container
+    type: webapp
+    name: Web app
+    description: 'The studio in the browser: canvas, tables, checks and the YAML itself.'
+    technology: TypeScript, React
+    parent: arch
+    zone: private
+    source: frontend/package.json
+  - id: arch-web-lib
+    kind: component
+    type: module
+    name: lib
+    description: 'The model in the browser: edits, undo, API calls. No components.'
+    technology: TypeScript
+    parent: arch-web
+    source: frontend/src/lib
+  - id: arch-web-main
+    kind: component
+    type: module
+    name: main
+    description: The routes.
+    technology: TypeScript
+    parent: arch-web
+    source: frontend/src/main.tsx
+  - id: arch-web-pages
+    kind: component
+    type: module
+    name: pages
+    description: Model list, library and the not-found page.
+    technology: TypeScript
+    parent: arch-web
+    source: frontend/src/pages
+  - id: arch-web-shell
+    kind: component
+    type: module
+    name: shell
+    description: Header, theme, command palette and the error page.
+    technology: TypeScript
+    parent: arch-web
+    source: frontend/src/shell
+  - id: arch-web-studio
+    kind: component
+    type: module
+    name: studio
+    description: The nine pages of an open model, from Design to YAML.
+    technology: TypeScript
+    parent: arch-web
+    source: frontend/src/studio
+  - id: arch-web-ui
+    kind: component
+    type: module
+    name: ui
+    description: Buttons, dialogs, Markdown and Mermaid. Knows nothing about models.
+    technology: TypeScript
+    parent: arch-web
+    source: frontend/src/ui
+  - id: archstudio
+    kind: container
+    name: Studio server
+    description: 'One Python package behind three doors: the HTTP API, the command line and MCP. It also serves
+      the web app.'
+    technology: Python, FastAPI
+    parent: arch
+    zone: private
+    data: internal
+    image: arch:local
+    port: 8121
+    replicas: 1
+    env:
+      ARCH_SOURCE_ROOTS: /code
+      ARCH_ALLOWED_HOSTS: ${ARCH_ALLOWED_HOSTS}
+      ARCH_ALLOWED_ORIGINS: ${ARCH_ALLOWED_ORIGINS}
+      ARCH_READ_ONLY: ${ARCH_READ_ONLY}
+      ARCH_MAX_BODY_MB: ${ARCH_MAX_BODY_MB}
+    source: docker-compose.yml
+  - id: archstudio-app
+    kind: component
+    type: module
+    name: app
+    description: The HTTP API and the static files of the web app.
+    technology: Python
+    parent: archstudio
+    tags:
+      - door
+    source: backend/src/archstudio/app.py
+  - id: archstudio-checks
+    kind: component
+    type: module
+    name: checks
+    description: The built-in rules, a model's own rules, and STRIDE threats at trust boundaries.
+    technology: Python
+    parent: archstudio
+    tags:
+      - core
+    source: backend/src/archstudio/checks.py
+  - id: archstudio-cli
+    kind: component
+    type: module
+    name: cli
+    description: The archstudio command, for people and pipelines.
+    technology: Python
+    parent: archstudio
+    tags:
+      - door
+    source: backend/src/archstudio/cli.py
+  - id: archstudio-config
+    kind: component
+    type: module
+    name: config
+    description: Settings from ARCH_* variables, and the folders the server may read.
+    technology: Python
+    parent: archstudio
+    tags:
+      - core
+    source: backend/src/archstudio/config.py
+  - id: archstudio-drift
+    kind: component
+    type: module
+    name: drift
+    description: Extracts the code again and compares it with the design.
+    technology: Python
+    parent: archstudio
+    tags:
+      - core
+    source: backend/src/archstudio/drift.py
+  - id: archstudio-extract
+    kind: component
+    type: module
+    name: extract
+    description: Reads Compose, Kubernetes, OpenTofu, Python, JavaScript, SQL, OpenAPI, workflows and Mermaid 
+      into a model.
+    technology: Python
+    parent: archstudio
+    tags:
+      - core
+    source: backend/src/archstudio/extract
+  - id: archstudio-generate
+    kind: component
+    type: module
+    name: generate
+    description: Writes diagrams, schemas, services, clients, infrastructure and documents from a model.
+    technology: Python
+    parent: archstudio
+    tags:
+      - core
+    source: backend/src/archstudio/generate
+  - id: archstudio-library
+    kind: component
+    type: module
+    name: library
+    description: Serves the frameworks, patterns, templates and reference designs.
+    technology: Python
+    parent: archstudio
+    tags:
+      - core
+    source: backend/src/archstudio/library.py
+  - id: archstudio-mcp_server
+    kind: component
+    type: module
+    name: mcp_server
+    description: The same abilities as read-only tools for AI agents.
+    technology: Python
+    parent: archstudio
+    tags:
+      - door
+    source: backend/src/archstudio/mcp_server.py
+  - id: archstudio-model
+    kind: component
+    type: module
+    name: model
+    description: 'The language: elements, relations, entities, operations, flows, decisions and rules, with their
+      validation.'
+    technology: Python
+    parent: archstudio
+    tags:
+      - core
+    source: backend/src/archstudio/model.py
+  - id: archstudio-store
+    kind: component
+    type: module
+    name: store
+    description: Reads and writes model files, keeps comments, and refuses to overwrite a newer version.
+    technology: Python
+    parent: archstudio
+    tags:
+      - core
+    source: backend/src/archstudio/store.py
+  - id: archstudio-views
+    kind: component
+    type: module
+    name: views
+    description: 'Decides what a view shows and where. The only layout engine: canvas, SVG and command line share
+      it.'
+    technology: Python
+    parent: archstudio
+    tags:
+      - core
+    source: backend/src/archstudio/views.py
+  - id: bamr87-bamr87
+    kind: system
+    type: system
+    name: bamr87/bamr87
+    description: The fleet's hub. Owns the shared CI gate and the standards this repository follows.
+    external: true
+  - id: ci
+    kind: container
+    type: pipeline
+    name: CI
+    description: Runs the repository's checks, the browser tests and the image on every pull request.
+    technology: GitHub Actions
+    parent: arch
+  - id: wf-ci
+    kind: component
+    type: pipeline
+    name: CI
+    description: The shared gate, the browser tests and the image.
+    parent: ci
+    source: .github/workflows/ci.yml
+  - id: wf-claude
+    kind: component
+    type: pipeline
+    name: Claude
+    description: Answers @claude mentions from people with write access.
+    parent: ci
+    source: .github/workflows/claude.yml
+  - id: repositories
+    kind: system
+    type: system
+    name: Code repositories
+    description: The systems being designed. Read, never executed.
+    external: true
+  - id: models
+    kind: container
+    type: storage
+    name: Model files
+    description: One *.arch.yml file per system, in git.
+    technology: YAML
+    parent: arch
+    zone: private
+    data: internal
+  - id: library
+    kind: container
+    type: storage
+    name: Library
+    description: Frameworks, patterns and templates as Markdown, reference designs as models.
+    technology: Markdown, YAML
+    parent: arch
+    zone: private
+    data: public
+relations:
+  - from: arch-web-main
+    to: arch-web-lib
+    kind: depends
+    source: frontend/src/main.tsx
+  - from: arch-web-main
+    to: arch-web-pages
+    kind: depends
+    source: frontend/src/main.tsx
+  - from: arch-web-main
+    to: arch-web-shell
+    kind: depends
+    source: frontend/src/main.tsx
+  - from: arch-web-main
+    to: arch-web-studio
+    kind: depends
+    source: frontend/src/main.tsx
+  - from: arch-web-pages
+    to: arch-web-lib
+    kind: depends
+    source: frontend/src/pages/Library.tsx
+  - from: arch-web-pages
+    to: arch-web-studio
+    kind: depends
+    source: frontend/src/pages/Models.tsx
+  - from: arch-web-pages
+    to: arch-web-ui
+    kind: depends
+    source: frontend/src/pages/Library.tsx
+  - from: arch-web-shell
+    to: arch-web-lib
+    kind: depends
+    source: frontend/src/shell/AppShell.tsx
+  - from: arch-web-shell
+    to: arch-web-studio
+    kind: depends
+    source: frontend/src/shell/CommandPalette.tsx
+  - from: arch-web-shell
+    to: arch-web-ui
+    kind: depends
+    source: frontend/src/shell/AppShell.tsx
+  - from: arch-web-studio
+    to: arch-web-lib
+    kind: depends
+    source: frontend/src/studio/Apis.tsx
+  - from: arch-web-studio
+    to: arch-web-ui
+    kind: depends
+    source: frontend/src/studio/Apis.tsx
+  - from: arch-web-ui
+    to: arch-web-lib
+    kind: depends
+    source: frontend/src/ui/Mermaid.tsx
+  - from: archstudio-app
+    to: archstudio-checks
+    kind: depends
+    source: backend/src/archstudio/app.py
+  - from: archstudio-app
+    to: archstudio-config
+    kind: depends
+    source: backend/src/archstudio/app.py
+  - from: archstudio-app
+    to: archstudio-drift
+    kind: depends
+    source: backend/src/archstudio/app.py
+  - from: archstudio-app
+    to: archstudio-extract
+    kind: depends
+    source: backend/src/archstudio/app.py
+  - from: archstudio-app
+    to: archstudio-generate
+    kind: depends
+    source: backend/src/archstudio/app.py
+  - from: archstudio-app
+    to: archstudio-library
+    kind: depends
+    source: backend/src/archstudio/app.py
+  - from: archstudio-app
+    to: archstudio-model
+    kind: depends
+    source: backend/src/archstudio/app.py
+  - from: archstudio-app
+    to: archstudio-store
+    kind: depends
+    source: backend/src/archstudio/app.py
+  - from: archstudio-app
+    to: archstudio-views
+    kind: depends
+    source: backend/src/archstudio/app.py
+  - from: archstudio-checks
+    to: archstudio-model
+    kind: depends
+    source: backend/src/archstudio/checks.py
+  - from: archstudio-cli
+    to: archstudio-app
+    kind: depends
+    source: backend/src/archstudio/cli.py
+  - from: archstudio-cli
+    to: archstudio-checks
+    kind: depends
+    source: backend/src/archstudio/cli.py
+  - from: archstudio-cli
+    to: archstudio-config
+    kind: depends
+    source: backend/src/archstudio/cli.py
+  - from: archstudio-cli
+    to: archstudio-drift
+    kind: depends
+    source: backend/src/archstudio/cli.py
+  - from: archstudio-cli
+    to: archstudio-extract
+    kind: depends
+    source: backend/src/archstudio/cli.py
+  - from: archstudio-cli
+    to: archstudio-generate
+    kind: depends
+    source: backend/src/archstudio/cli.py
+  - from: archstudio-cli
+    to: archstudio-mcp_server
+    kind: depends
+    source: backend/src/archstudio/cli.py
+  - from: archstudio-cli
+    to: archstudio-model
+    kind: depends
+    source: backend/src/archstudio/cli.py
+  - from: archstudio-cli
+    to: archstudio-store
+    kind: depends
+    source: backend/src/archstudio/cli.py
+  - from: archstudio-drift
+    to: archstudio-extract
+    kind: depends
+    source: backend/src/archstudio/drift.py
+  - from: archstudio-drift
+    to: archstudio-model
+    kind: depends
+    source: backend/src/archstudio/drift.py
+  - from: archstudio-extract
+    to: archstudio-model
+    kind: depends
+    source: backend/src/archstudio/extract/__init__.py
+  - from: archstudio-extract
+    to: archstudio-views
+    kind: depends
+    source: backend/src/archstudio/extract/__init__.py
+  - from: archstudio-generate
+    to: archstudio-checks
+    kind: depends
+    source: backend/src/archstudio/generate/docs.py
+  - from: archstudio-generate
+    to: archstudio-model
+    kind: depends
+    source: backend/src/archstudio/generate/__init__.py
+  - from: archstudio-generate
+    to: archstudio-views
+    kind: depends
+    source: backend/src/archstudio/generate/diagrams.py
+  - from: archstudio-library
+    to: archstudio-store
+    kind: depends
+    source: backend/src/archstudio/library.py
+  - from: archstudio-mcp_server
+    to: archstudio-checks
+    kind: depends
+    source: backend/src/archstudio/mcp_server.py
+  - from: archstudio-mcp_server
+    to: archstudio-config
+    kind: depends
+    source: backend/src/archstudio/mcp_server.py
+  - from: archstudio-mcp_server
+    to: archstudio-drift
+    kind: depends
+    source: backend/src/archstudio/mcp_server.py
+  - from: archstudio-mcp_server
+    to: archstudio-extract
+    kind: depends
+    source: backend/src/archstudio/mcp_server.py
+  - from: archstudio-mcp_server
+    to: archstudio-generate
+    kind: depends
+    source: backend/src/archstudio/mcp_server.py
+  - from: archstudio-mcp_server
+    to: archstudio-library
+    kind: depends
+    source: backend/src/archstudio/mcp_server.py
+  - from: archstudio-mcp_server
+    to: archstudio-model
+    kind: depends
+    source: backend/src/archstudio/mcp_server.py
+  - from: archstudio-mcp_server
+    to: archstudio-store
+    kind: depends
+    source: backend/src/archstudio/mcp_server.py
+  - from: archstudio-store
+    to: archstudio-model
+    kind: depends
+    source: backend/src/archstudio/store.py
+  - from: archstudio-views
+    to: archstudio-model
+    kind: depends
+    source: backend/src/archstudio/views.py
+  - from: wf-ci
+    to: bamr87-bamr87
+    label: standard-ci.yml
+    source: .github/workflows/ci.yml
+  - from: architect
+    to: arch-web
+    label: draws and checks designs
+  - from: architect
+    to: archstudio-cli
+    label: extracts, generates, compares
+  - from: agent
+    to: archstudio-mcp_server
+    kind: calls
+    label: reads and checks designs
+    technology: MCP over stdio
+  - from: arch-web
+    to: archstudio-app
+    kind: calls
+    label: loads, saves, draws, checks
+    technology: HTTP on loopback
+  - from: archstudio-store
+    to: models
+    kind: writes
+    label: one file per model
+  - from: archstudio-library
+    to: library
+    kind: reads
+    label: pages and references
+  - from: archstudio-extract
+    to: repositories
+    kind: reads
+    label: text files, by kind
+  - from: ci
+    to: archstudio-cli
+    label: check, drift, generate --check
+operations:
+  - element: archstudio
+    method: POST
+    path: /api/v1/archives
+    summary: Run a generator and return its files as one zip.
+    source: backend/src/archstudio/app.py:357
+  - element: archstudio
+    method: POST
+    path: /api/v1/checks
+    summary: Check
+    source: backend/src/archstudio/app.py:347
+  - element: archstudio
+    method: POST
+    path: /api/v1/drift
+    summary: What the code has that the model does not, and the other way around.
+    source: backend/src/archstudio/app.py:394
+  - element: archstudio
+    method: POST
+    path: /api/v1/extractions
+    summary: Read a model out of code.
+    source: backend/src/archstudio/app.py:389
+  - element: archstudio
+    method: GET
+    path: /api/v1/extractors
+    summary: List extractors
+    source: backend/src/archstudio/app.py:405
+  - element: archstudio
+    method: POST
+    path: /api/v1/files
+    summary: Run a generator.
+    source: backend/src/archstudio/app.py:352
+  - element: archstudio
+    method: GET
+    path: /api/v1/folders
+    summary: 'Folders the server may read code from: the roots, or what is inside one of them.'
+    source: backend/src/archstudio/app.py:378
+  - element: archstudio
+    method: POST
+    path: /api/v1/format
+    summary: A model to YAML. With `like`, the comments and order of that saved model are kept.
+    source: backend/src/archstudio/app.py:333
+  - element: archstudio
+    method: GET
+    path: /api/v1/generators
+    summary: List generators
+    source: backend/src/archstudio/app.py:401
+  - element: archstudio
+    method: GET
+    path: /api/v1/library
+    summary: Read library
+    source: backend/src/archstudio/app.py:418
+  - element: archstudio
+    method: GET
+    path: /api/v1/library/{section}/{page_id}
+    summary: Read page
+    source: backend/src/archstudio/app.py:425
+  - element: archstudio
+    method: GET
+    path: /api/v1/models
+    summary: List models
+    source: backend/src/archstudio/app.py:266
+  - element: archstudio
+    method: POST
+    path: /api/v1/models
+    summary: Create model
+    source: backend/src/archstudio/app.py:293
+  - element: archstudio
+    method: DELETE
+    path: /api/v1/models/{model_id}
+    summary: Delete model
+    source: backend/src/archstudio/app.py:310
+  - element: archstudio
+    method: GET
+    path: /api/v1/models/{model_id}
+    summary: Read model
+    source: backend/src/archstudio/app.py:299
+  - element: archstudio
+    method: PUT
+    path: /api/v1/models/{model_id}
+    summary: Save model
+    source: backend/src/archstudio/app.py:304
+  - element: archstudio
+    method: GET
+    path: /api/v1/models/{model_id}/text
+    summary: Read text
+    source: backend/src/archstudio/app.py:315
+  - element: archstudio
+    method: PUT
+    path: /api/v1/models/{model_id}/text
+    summary: Save text
+    source: backend/src/archstudio/app.py:320
+  - element: archstudio
+    method: POST
+    path: /api/v1/parse
+    summary: YAML to a validated model.
+    source: backend/src/archstudio/app.py:328
+  - element: archstudio
+    method: POST
+    path: /api/v1/pictures
+    summary: Which boxes and lines a view shows, and where they go.
+    source: backend/src/archstudio/app.py:338
+  - element: archstudio
+    method: GET
+    path: /api/v1/rules
+    summary: List rules
+    source: backend/src/archstudio/app.py:409
+  - element: archstudio
+    method: GET
+    path: /api/v1/schema
+    summary: The JSON Schema of `arch-model/v1`.
+    source: backend/src/archstudio/app.py:413
+  - element: archstudio
+    method: POST
+    path: /api/v1/views
+    summary: Suggest views
+    source: backend/src/archstudio/app.py:343
+  - element: archstudio
+    method: GET
+    path: /healthz
+    summary: Healthz
+    source: backend/src/archstudio/app.py:239
+  - element: archstudio
+    method: GET
+    path: /readyz
+    summary: Readyz
+    source: backend/src/archstudio/app.py:243
+  - element: archstudio
+    method: GET
+    path: /version
+    summary: Version
+    source: backend/src/archstudio/app.py:253
+  - element: archstudio
+    method: GET
+    path: /{path:path}
+    summary: Studio
+    source: backend/src/archstudio/app.py:470
+flows:
+  - id: from-code
+    name: From code to a design
+    description: A repository without documentation becomes a model somebody can edit.
+    steps:
+      - from: architect
+        to: arch-web
+        message: chooses a folder of code
+      - from: arch-web
+        to: archstudio-app
+        message: the text files that matter
+      - from: archstudio-app
+        to: archstudio-extract
+        message: read them
+      - from: archstudio-extract
+        to: archstudio-app
+        message: a model, and where each fact came from
+        kind: return
+      - from: archstudio-app
+        to: arch-web
+        message: the model, to look at before it is saved
+        kind: return
+      - from: architect
+        to: arch-web
+        message: names it and creates it
+      - from: arch-web
+        to: archstudio-app
+        message: save
+      - from: archstudio-app
+        to: archstudio-store
+        message: write a new file
+  - id: conflict
+    name: Two people save
+    description: Nobody's work is overwritten without a question.
+    steps:
+      - from: arch-web
+        to: archstudio-app
+        message: save, based on revision 1
+      - from: archstudio-app
+        to: archstudio-store
+        message: is the file still revision 1?
+      - from: archstudio-store
+        to: archstudio-app
+        message: no, it changed on disk
+        kind: return
+      - from: archstudio-app
+        to: arch-web
+        message: 409, nothing written
+        kind: return
+      - from: arch-web
+        to: architect
+        message: keep mine, or load theirs?
+        kind: return
+  - id: drift-gate
+    name: The design stays true
+    description: A pull request that changes the structure has to change the model.
+    steps:
+      - from: ci
+        to: archstudio-cli
+        message: drift model code
+      - from: archstudio-cli
+        to: archstudio-drift
+        message: compare
+      - from: archstudio-drift
+        to: archstudio-extract
+        message: read the code again
+      - from: archstudio-drift
+        to: archstudio-cli
+        message: what is undocumented, missing or changed
+        kind: return
+      - from: archstudio-cli
+        to: ci
+        message: exit 1 when they differ
+        kind: return
+views:
+  - id: context
+    name: Context
+    kind: context
+    scope: arch
+  - id: containers
+    name: Containers
+    scope: arch
+  - id: backend
+    name: Backend
+    kind: component
+    scope: archstudio
+  - id: web
+    name: Web app
+    kind: component
+    scope: arch-web
+decisions:
+  - id: one-typed-model
+    title: Keep one typed model, and make every picture and file from it
+    status: accepted
+    date: '2026-12-23'
+    context: A drawing says little to a program, and code says little to somebody who wants the whole picture.
+      Two hand-kept copies drift apart.
+    options:
+      - 'One typed model: extractors write it, people edit it, checks judge it, generators read it.'
+      - A drawing tool with an export per target.
+      - A folder of converters between existing formats.
+    decision: The model is `arch-model/v1`, defined once in `model.py`. The JSON Schema, the TypeScript types 
+      and the reference are generated from there. A picture is a view of the model and holds only what to show
+      and where things were dragged to.
+    consequences: An extractor or a generator is written once and works with all the others. What the model 
+      has no word for cannot be drawn. Reading a diagram back gives what the diagram showed and no more.
+    elements: [archstudio-model]
+  - id: build-the-studio
+    title: Build the studio instead of adopting LikeC4 or Structurizr
+    status: accepted
+    date: '2026-12-23'
+    context: The request is for tools that are generated from code and that generate code. LikeC4 and 
+      Structurizr draw a hand-written model well. Their documentation describes finding components in Java 
+      code (Structurizr), and exports to other diagram formats (both). It describes neither reading a mixed 
+      codebase nor writing schemas, services or infrastructure.
+    options:
+      - Build a small studio around a model of our own.
+      - Adopt LikeC4 and write the code side around its language.
+      - Adopt Structurizr and write the code side around its workspace.
+    decision: Build it, and export to Structurizr DSL, PlantUML C4, D2 and Mermaid, so a model can leave at 
+      any time.
+    consequences: The fleet maintains a canvas and a layout. In return the design, the schema, the API and the
+      infrastructure come from the same file. Look again if one of those tools starts to read and write code.
+  - id: files-in-git
+    title: Keep models as YAML files in git, with no database
+    status: accepted
+    date: '2026-12-23'
+    context: A design should change in the same pull request as the code, and be reviewed the same way.
+    options:
+      - A folder of `*.arch.yml` files.
+      - A database behind the API, with export.
+    decision: The files are the store. A save keeps the comments, writes in one step, and is refused when the 
+      file has changed since it was read.
+    consequences: History, review, branches and backup come from git. There is no live editing by two people, 
+      and no query across models beyond reading the files.
+    elements: [archstudio-store, models]
+  - id: one-layout
+    title: Compute the layout once, on the server
+    status: accepted
+    date: '2026-12-23'
+    context: The canvas, the SVG in a README and an agent's answer should show the same picture.
+    options:
+      - One layout in Python, used by the studio, the SVG and the command line.
+      - A JavaScript layout library in the browser, and another tool for files.
+    decision: '`views.py` decides what a view shows and where it goes. The browser draws what it is told. The two
+      places that share a rule for lines, `diagrams.py` and `geometry.ts`, say so.'
+    consequences: Pictures can be compared byte for byte in CI. The layout is simple, and a crowded view needs
+      a narrower scope or some dragging.
+    elements: [archstudio-views]
+  - id: read-never-run
+    title: Read code, never run it
+    status: accepted
+    date: '2026-12-23'
+    context: Extracting a model means pointing the tool at a repository, and possibly at somebody else's.
+    options:
+      - Parse files as text and syntax trees.
+      - Import the application and inspect its routes and models.
+    decision: Extractors parse. Nothing in the code being read is imported, built or executed, and links that 
+      leave the folder are not followed.
+    consequences: It is safe on code nobody has reviewed, and needs none of its dependencies. Routes and 
+      tables that exist only at run time are not found.
+    elements: [archstudio-extract]
+  - id: loopback-no-login
+    title: Listen on this computer only, without a sign-in
+    status: accepted
+    date: '2026-12-23'
+    context: The studio writes files in a repository. It is a developer's tool, like an editor.
+    options:
+      - Loopback only, no sign-in.
+      - Accounts, sessions and roles.
+    decision: It listens on 127.0.0.1, refuses other host names and origins, and reads code only below folders
+      that were named. Agents get read-only tools.
+    consequences: There is no account to manage. Hosting it for others needs a sign-in in front of it first, 
+      and `ARCH_READ_ONLY=true` for a public window.
+    elements: [archstudio-app, archstudio-mcp_server]
+  - id: beside-the-fleet-graph
+    title: Draw the fleet from the hub's registry, and leave the fleet graph to the hub
+    status: accepted
+    date: '2026-12-23'
+    context: The hub already keeps a graph of repositories, workflows, agents and decisions for its own loops.
+    options:
+      - Read the registry and each repository, and keep a design of the fleet here.
+      - Copy the hub's graph into this repository.
+    decision: '`models/fleet.arch.yml` holds repositories and what they take from each other: shared CI, themes,
+      packages, submodules. Workflows, agents and spend stay in the hub.'
+    consequences: The two do not compete. Drift names a registered repository that the fleet model lacks.
+qualities:
+  - id: truth
+    attribute: maintainability
+    scenario: A module, service or dependency is added without touching the model.
+    measure: The pull request fails within one CI run.
+    elements:
+      - archstudio-drift
+      - ci
+  - id: determinism
+    attribute: reliability
+    scenario: The same model is generated twice, on two computers.
+    measure: The files are identical, byte for byte.
+    elements:
+      - archstudio-generate
+      - archstudio-views
+  - id: speed
+    attribute: performance
+    scenario: Somebody imports a repository of a thousand files.
+    measure: The model is on the screen within 5 seconds.
+    elements:
+      - archstudio-extract
+  - id: no-lost-work
+    attribute: reliability
+    scenario: Two people, or a person and git, change the same model.
+    measure: No save overwrites a version its author has not seen.
+    elements:
+      - archstudio-store
+  - id: everyone
+    attribute: interaction
+    scenario: A person uses the studio with a keyboard or a screen reader, in either theme.
+    measure: No WCAG 2.2 AA violation that axe can find, on any page.
+    elements:
+      - arch-web
+constraints:
+  - id: doors-on-top
+    description: The core never depends on a door. What the API can do, the command line and MCP can do too.
+    source:
+      tag: core
+    target:
+      tag: door
+  - id: web-reads-no-files
+    description: The browser reaches models only through the API, so there is one place that validates and one
+      that detects conflicts.
+    source:
+      under: arch-web
+    target:
+      type: storage

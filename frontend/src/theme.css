@@ -1,0 +1,119 @@
+/* The only file that may hold a colour. Names follow the fleet's token set, UPS-FE. */
+:root {
+  --fleet-color-primary: #17457f;
+  --fleet-color-primary-ink: #ffffff;
+  --fleet-color-secondary: #51657a;
+  --fleet-color-accent: #b93815;
+  --fleet-color-success: #1d6b45;
+  --fleet-color-info: #1f5f9c;
+  --fleet-color-warning: #8a5300;
+  --fleet-color-danger: #b0202a;
+  --fleet-color-bg: #eef1f5;
+  --fleet-color-bg-elevated: #ffffff;
+  --fleet-color-bg-muted: #e4e9ef;
+  --fleet-color-ink: #13202e;
+  --fleet-color-ink-muted: #4c5e70;
+  --fleet-color-border: #cbd4de;
+  --fleet-color-link: #17508f;
+  --fleet-shadow-1: 0 1px 2px rgb(19 32 46 / 0.08);
+  --fleet-shadow-2: 0 10px 32px rgb(19 32 46 / 0.18);
+  --fleet-radius-sm: 4px;
+  --fleet-radius-md: 7px;
+  --fleet-motion-fast: 120ms;
+  --fleet-font-sans: 'IBM Plex Sans Variable', ui-sans-serif, system-ui, sans-serif;
+  --fleet-font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+  --fleet-layer-panel: 10;
+  --fleet-layer-overlay: 40;
+  --fleet-layer-dialog: 50;
+
+  --arch-grid: #d3dce6;
+  --arch-scrim: rgb(19 32 46 / 0.42);
+  --arch-mask: rgb(203 212 222 / 0.55);
+  --arch-tone-people: #51606f;
+  --arch-tone-compute: #1b5aa3;
+  --arch-tone-edge: #a04a10;
+  --arch-tone-store: #1c6b56;
+  --arch-tone-message: #6a3fa0;
+  --arch-tone-place: #5b6470;
+  --arch-tone-1: #1b5aa3;
+  --arch-tone-2: #a04a10;
+  --arch-tone-3: #1c6b56;
+  --arch-tone-4: #6a3fa0;
+  --arch-tone-5: #9b2758;
+  --arch-tone-6: #6b6200;
+  color-scheme: light;
+}
+
+:root[data-theme='dark'] {
+  --fleet-color-primary: #8dbdf2;
+  --fleet-color-primary-ink: #0a1826;
+  --fleet-color-secondary: #9fb2c5;
+  --fleet-color-accent: #ff9268;
+  --fleet-color-success: #6fd3a1;
+  --fleet-color-info: #8dbdf2;
+  --fleet-color-warning: #f0b655;
+  --fleet-color-danger: #ff8f91;
+  --fleet-color-bg: #0b1a29;
+  --fleet-color-bg-elevated: #12263a;
+  --fleet-color-bg-muted: #1b3349;
+  --fleet-color-ink: #e6eef6;
+  --fleet-color-ink-muted: #a7bacc;
+  --fleet-color-border: #2b4760;
+  --fleet-color-link: #9cc7f5;
+  --fleet-shadow-1: 0 1px 2px rgb(0 0 0 / 0.4);
+  --fleet-shadow-2: 0 12px 36px rgb(0 0 0 / 0.55);
+  --arch-grid: #1c3750;
+  --arch-scrim: rgb(2 8 14 / 0.62);
+  --arch-mask: rgb(11 26 41 / 0.7);
+  --arch-tone-people: #b3c0cd;
+  --arch-tone-compute: #8dbdf2;
+  --arch-tone-edge: #f3ab72;
+  --arch-tone-store: #6fd3b4;
+  --arch-tone-message: #c5a6f3;
+  --arch-tone-place: #a9b8c6;
+  --arch-tone-1: #8dbdf2;
+  --arch-tone-2: #f3ab72;
+  --arch-tone-3: #6fd3b4;
+  --arch-tone-4: #c5a6f3;
+  --arch-tone-5: #f59cbf;
+  --arch-tone-6: #d9cf6a;
+  color-scheme: dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root[data-theme='auto'] {
+    --fleet-color-primary: #8dbdf2;
+    --fleet-color-primary-ink: #0a1826;
+    --fleet-color-secondary: #9fb2c5;
+    --fleet-color-accent: #ff9268;
+    --fleet-color-success: #6fd3a1;
+    --fleet-color-info: #8dbdf2;
+    --fleet-color-warning: #f0b655;
+    --fleet-color-danger: #ff8f91;
+    --fleet-color-bg: #0b1a29;
+    --fleet-color-bg-elevated: #12263a;
+    --fleet-color-bg-muted: #1b3349;
+    --fleet-color-ink: #e6eef6;
+    --fleet-color-ink-muted: #a7bacc;
+    --fleet-color-border: #2b4760;
+    --fleet-color-link: #9cc7f5;
+    --fleet-shadow-1: 0 1px 2px rgb(0 0 0 / 0.4);
+    --fleet-shadow-2: 0 12px 36px rgb(0 0 0 / 0.55);
+    --arch-grid: #1c3750;
+    --arch-scrim: rgb(2 8 14 / 0.62);
+    --arch-mask: rgb(11 26 41 / 0.7);
+    --arch-tone-people: #b3c0cd;
+    --arch-tone-compute: #8dbdf2;
+    --arch-tone-edge: #f3ab72;
+    --arch-tone-store: #6fd3b4;
+    --arch-tone-message: #c5a6f3;
+    --arch-tone-place: #a9b8c6;
+    --arch-tone-1: #8dbdf2;
+    --arch-tone-2: #f3ab72;
+    --arch-tone-3: #6fd3b4;
+    --arch-tone-4: #c5a6f3;
+    --arch-tone-5: #f59cbf;
+    --arch-tone-6: #d9cf6a;
+    color-scheme: dark;
+  }
+}

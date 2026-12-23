@@ -1,0 +1,149 @@
+import json
+
+import pytest
+from conftest import REPO
+from typer.testing import CliRunner
+
+from archstudio.app import create_app
+from archstudio.cli import app as cli
+from archstudio.model import json_schema
+from archstudio.store import Workspace
+
+
+def body(shop) -> dict:
+    return shop.document()
+
+
+def test_health(client):
+    assert client.get("/healthz").json()["status"] == "ok"
+    assert client.get("/readyz").status_code == 200
+    r = client.get("/version", headers={"X-Request-Id": "abc-1"})
+    assert r.headers["x-request-id"] == "abc-1" and r.headers["x-app-version"] == r.json()["version"]
+
+
+def test_a_model_from_birth_to_deletion(client, shop):
+    r = client.post("/api/v1/models", json={"id": "shop", "model": body(shop)})
+    assert r.status_code == 201
+    rev = r.json()["revision"]
+    changed = {**body(shop), "description": "New"}
+    r = client.put("/api/v1/models/shop", json=changed, headers={"If-Match": f'"{rev}"'})
+    assert r.status_code == 200 and r.json()["model"]["description"] == "New"
+    r = client.put("/api/v1/models/shop", json=changed, headers={"If-Match": rev})
+    assert r.status_code == 409 and r.json()["error"]["code"] == "model.conflict"
+    row = client.get("/api/v1/models").json()["items"][0]
+    assert (row["id"], row["elements"], row["findings"]) == ("shop", 11, {})
+    assert client.delete("/api/v1/models/shop").status_code == 204
+    assert client.get("/api/v1/models/shop").json()["error"]["code"] == "model.not_found"
+
+
+def test_typed_yaml_is_kept_as_typed(client, shop):
+    rev = client.post("/api/v1/models", json={"id": "shop", "model": body(shop)}).json()["revision"]
+    text = "# mine\n" + client.get("/api/v1/models/shop/text").json()["text"]
+    assert client.put("/api/v1/models/shop/text", json={"text": text}, headers={"If-Match": rev}).status_code == 200
+    assert client.get("/api/v1/models/shop/text").json()["text"] == text
+
+
+def test_one_broken_file_does_not_hide_the_others(client, shop, tmp_path):
+    client.post("/api/v1/models", json={"id": "good", "model": body(shop)})
+    (tmp_path / "models" / "bad.arch.yml").write_text("name: [")
+    rows = {r["id"]: r["error"] for r in client.get("/api/v1/models").json()["items"]}
+    assert rows["good"] is None and rows["bad"]
+    (tmp_path / "models" / "bad.arch.yml").write_bytes(b"\xff\xfe")
+    rows = {r["id"]: r["error"] for r in client.get("/api/v1/models").json()["items"]}
+    assert rows["good"] is None and "UTF-8" in rows["bad"]
+
+
+def test_a_model_deleted_while_the_list_is_read_is_left_out(client, shop, monkeypatch):
+    client.post("/api/v1/models", json={"id": "good", "model": body(shop)})
+    monkeypatch.setattr(Workspace, "ids", lambda self: ["gone", "good"])
+    r = client.get("/api/v1/models")
+    assert r.status_code == 200 and [x["id"] for x in r.json()["items"]] == ["good"]
+
+
+def test_pages(client, shop):
+    for id in ("a", "b", "c"):
+        client.post("/api/v1/models", json={"id": id, "model": body(shop)})
+    first = client.get("/api/v1/models?limit=2").json()
+    assert first["next_cursor"] == "b"
+    assert [r["id"] for r in client.get("/api/v1/models?limit=2&cursor=b").json()["items"]] == ["c"]
+
+
+def test_errors_have_one_shape(client, shop):
+    broken = {**body(shop), "relations": [{"from": "ghost", "to": "api"}]}
+    for r, code in (
+        (client.post("/api/v1/checks", json=broken), "model.invalid"),
+        (client.post("/api/v1/checks", json={}), "validation.failed"),
+        (client.get("/api/v1/nope"), "resource.not_found"),
+        (client.post("/api/v1/files", json={"model": body(shop), "generator": "x"}), "generate.not_possible"),
+        (client.post("/api/v1/extractions", json={}), "extract.empty"),
+        (client.post("/api/v1/parse", json={"text": "a: ["}), "model.invalid"),
+    ):
+        e = r.json()["error"]
+        assert e["code"] == code and e["status"] == r.status_code and e["request_id"]
+
+
+def test_stateless_work(client, shop):
+    m = body(shop)
+    assert client.post("/api/v1/checks", json=m).json()["findings"] == []
+    pic = client.post("/api/v1/pictures", json={"model": m, "view": m["views"][0]}).json()
+    assert len(pic["boxes"]) == 3
+    made = client.post(
+        "/api/v1/files", json={"model": m, "generator": "mermaid", "options": {"view": "context"}}
+    ).json()
+    assert [f["path"] for f in made["files"]] == ["context.mmd"]
+    text = client.post("/api/v1/format", json=m).json()["text"]
+    assert (
+        client.post("/api/v1/parse", json={"text": text}).json()
+        == client.post("/api/v1/parse", json={"text": json.dumps(m)}).json()
+    )
+
+
+def test_reading_code_stays_inside_the_roots(client):
+    assert client.get("/api/v1/folders").json()["items"] == ["code"]
+    assert client.get("/api/v1/folders?path=code").json()["items"] == ["code/app"]
+    r = client.post("/api/v1/extractions", json={"path": "code/app"})
+    assert r.json()["used"] == ["compose"]
+    for bad in ("code/../secret", "code/leak", "/etc", "secret", "code/missing"):
+        assert client.post("/api/v1/extractions", json={"path": bad}).status_code == 404, bad
+
+
+def test_uploaded_code_and_drift(client):
+    files = {"compose.yml": "services: {api: {image: x}}"}
+    m = client.post("/api/v1/extractions", json={"files": files, "name": "Up"}).json()["model"]
+    assert client.post("/api/v1/drift", json={"files": files, "model": m}).json()["differences"] == []
+
+
+@pytest.mark.parametrize(("header", "value"), [("Host", "evil.example"), ("Origin", "https://evil.example")])
+def test_other_sites_cannot_use_the_api(client, shop, header, value):
+    r = client.post("/api/v1/models", json={"id": "x", "model": body(shop)}, headers={header: value})
+    assert r.status_code in (400, 403)
+    assert client.get("/api/v1/models").json()["items"] == []
+
+
+def test_read_only(shop, tmp_path):
+    from fastapi.testclient import TestClient
+
+    from archstudio.config import Settings
+
+    c = TestClient(create_app(Settings(models_dir=tmp_path, library_dir=REPO / "library", read_only=True)))
+    assert c.post("/api/v1/models", json={"id": "x", "model": body(shop)}).json()["error"]["code"] == "server.read_only"
+
+
+def test_library_search(client):
+    everything = client.get("/api/v1/library").json()["items"]
+    assert {p["section"] for p in everything} >= {"frameworks", "patterns", "templates", "reference"}
+    assert client.get("/api/v1/library?q=outbox").json()["items"]
+    p = everything[0]
+    assert client.get(f"/api/v1/library/{p['section']}/{p['id']}").json()["body"]
+    known = {(x["section"], x["id"]) for x in everything}
+    for x in everything:
+        assert all(tuple(r.split("/")) in known for r in x["related"]), x["id"]
+
+
+def test_committed_contracts_are_current():
+    openapi = json.loads((REPO / "backend" / "openapi.json").read_text())
+    assert openapi == json.loads(json.dumps(create_app().openapi())), "run tools/generated.sh"
+    printed = CliRunner().invoke(cli, ["reference"]).stdout
+    assert (REPO / "docs" / "reference.md").read_text() == printed, "run tools/generated.sh"
+    schema = json.loads((REPO / "schema" / "arch-model.schema.json").read_text())
+    assert schema == json.loads(json.dumps(json_schema())), "run tools/generated.sh"

@@ -1,0 +1,32 @@
+# The studio: `docker compose up -d --build`, then http://127.0.0.1:8121
+#
+# It has no sign-in, so it is published on loopback only. Models are the files
+# in ./models: what you save in the studio is a change you can commit.
+
+services:
+  archstudio:
+    build: .
+    image: arch:local
+    restart: unless-stopped
+    # Files are written as you. On Linux, set ARCH_UID and ARCH_GID when they
+    # are not 1000 (`id -u`, `id -g`).
+    user: "${ARCH_UID:-1000}:${ARCH_GID:-1000}"
+    environment:
+      ARCH_SOURCE_ROOTS: /code
+      ARCH_ALLOWED_HOSTS: ${ARCH_ALLOWED_HOSTS:-localhost,127.0.0.1,[::1],archstudio}
+      ARCH_ALLOWED_ORIGINS: ${ARCH_ALLOWED_ORIGINS:-}
+      ARCH_READ_ONLY: ${ARCH_READ_ONLY:-false}
+      ARCH_MAX_BODY_MB: ${ARCH_MAX_BODY_MB:-20}
+    ports:
+      - "127.0.0.1:${ARCH_PORT:-8121}:8121"
+    volumes:
+      - ./models:/models
+      # The code that Drift and Import may read. Never written to.
+      - ${ARCH_CODE_DIR:-.}:/code:ro
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true

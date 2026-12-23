@@ -1,0 +1,185 @@
+schema: arch-model/v1
+name: Order shop
+description: A web shop with one service, one database and a worker. The right start for most products.
+owner: shop team
+elements:
+  - id: customer
+    kind: person
+    type: user
+    name: Customer
+    description: Browses the catalog and places orders.
+    zone: public
+  - id: shop
+    kind: system
+    type: system
+    name: Order shop
+    description: Sells things and tells people when they ship.
+  - id: web
+    kind: container
+    type: webapp
+    name: Web app
+    description: Catalog, cart and order status in the browser.
+    technology: TypeScript, React
+    parent: shop
+    runs_on: [cluster]
+    zone: dmz
+    port: 3000
+    replicas: 2
+  - id: api
+    kind: container
+    type: service
+    name: Shop API
+    description: Owns orders, customers and products.
+    technology: Python, FastAPI
+    parent: shop
+    runs_on: [cluster]
+    zone: private
+    data: confidential
+    port: 8000
+    replicas: 2
+    env:
+      LOG_LEVEL: info
+      DATABASE_PASSWORD: ${DATABASE_PASSWORD}
+  - id: worker
+    kind: container
+    type: worker
+    name: Order worker
+    description: Charges the card and sends the mail, outside the request.
+    technology: Python
+    parent: shop
+    runs_on: [cluster]
+    zone: private
+  - id: db
+    kind: container
+    type: database
+    name: Shop database
+    description: The only copy of orders and customers.
+    technology: PostgreSQL
+    parent: shop
+    runs_on: [data-net]
+    zone: restricted
+    data: confidential
+  - id: jobs
+    kind: container
+    type: queue
+    name: Job queue
+    description: Work that can wait until after the response.
+    technology: RabbitMQ
+    parent: shop
+    runs_on: [data-net]
+    zone: private
+  - id: payments
+    kind: system
+    type: system
+    name: Payment provider
+    description: Charges cards, so card numbers never reach the shop.
+    external: true
+  - id: cloud
+    kind: node
+    type: region
+    name: Cloud region
+    technology: EU
+  - id: cluster
+    kind: node
+    type: cluster
+    name: App cluster
+    parent: cloud
+  - id: data-net
+    kind: node
+    type: network
+    name: Data network
+    parent: cloud
+relations:
+  - {from: customer, to: web, kind: uses, label: shops, technology: HTTPS, encrypted: true, authenticated: true}
+  - {from: web, to: api, kind: calls, label: reads and orders, technology: HTTPS, encrypted: true, authenticated: true}
+  - {from: api, to: db, kind: writes, label: stores orders, technology: SQL, encrypted: true, authenticated: true}
+  - {from: api, to: jobs, kind: publishes, label: order placed, technology: AMQP, encrypted: true, authenticated: true}
+  - {from: worker, to: jobs, kind: subscribes, label: order placed, technology: AMQP, encrypted: true, authenticated: true}
+  - {from: worker, to: db, kind: writes, label: marks paid, technology: SQL, encrypted: true, authenticated: true}
+  - {from: worker, to: payments, kind: calls, label: charges, technology: HTTPS, encrypted: true, authenticated: true}
+entities:
+  - id: customers
+    name: Customer
+    store: db
+    description: Someone who has ordered at least once.
+    fields:
+      - {name: id, type: uuid, pk: true}
+      - {name: email, type: string, unique: true}
+      - {name: created_at, type: datetime}
+  - id: products
+    name: Product
+    store: db
+    description: Something the shop sells.
+    fields:
+      - {name: id, type: uuid, pk: true}
+      - {name: title, type: string}
+      - {name: price, type: decimal}
+      - {name: details, type: json, nullable: true}
+  - id: orders
+    name: Order
+    store: db
+    description: What a customer bought, at the price they saw.
+    fields:
+      - {name: id, type: uuid, pk: true}
+      - {name: customer_id, type: uuid, ref: customers.id}
+      - {name: status, type: string}
+      - {name: total, type: decimal}
+      - {name: paid_at, type: datetime, nullable: true}
+  - id: order_lines
+    name: OrderLine
+    store: db
+    description: One product in an order.
+    fields:
+      - {name: order_id, type: uuid, pk: true, ref: orders.id}
+      - {name: product_id, type: uuid, pk: true, ref: products.id}
+      - {name: quantity, type: integer}
+operations:
+  - {element: api, method: GET, path: /products, summary: List what is for sale, response: products, many: true}
+  - {element: api, method: GET, path: "/products/{product_id}", summary: Read one product, response: products}
+  - {element: api, method: POST, path: /orders, summary: Place an order, request: orders, response: orders}
+  - {element: api, method: GET, path: "/orders/{order_id}", summary: Read an order, response: orders}
+  - {element: api, method: POST, path: "/orders/{order_id}/cancel", summary: Cancel an unpaid order, response: orders}
+flows:
+  - id: place-order
+    name: Placing an order
+    description: The customer gets an answer before the card is charged.
+    steps:
+      - {from: customer, to: web, message: checks out}
+      - {from: web, to: api, message: POST /orders}
+      - {from: api, to: db, message: insert the order as pending}
+      - {from: api, to: jobs, message: order placed, kind: async}
+      - {from: api, to: web, message: 201 pending, kind: return}
+      - {from: jobs, to: worker, message: order placed, kind: async}
+      - {from: worker, to: payments, message: charge the card}
+      - {from: worker, to: db, message: mark the order paid}
+views:
+  - {id: context, name: Context, kind: landscape}
+  - {id: containers, name: Containers, kind: container}
+  - {id: deployment, name: Deployment, kind: deployment}
+decisions:
+  - id: one-service
+    title: Start with one service
+    status: accepted
+    date: "2026-12-23"
+    context: The team is small and the boundaries between orders, catalog and customers will move.
+    options: [One service with clear modules, A service per domain]
+    decision: One service with clear modules, one database, and a worker for slow work.
+    consequences: One thing to deploy and debug. Splitting later is possible where a module already has its own tables.
+    elements: [api, db]
+  - id: charge-after-response
+    title: Charge the card after answering
+    status: accepted
+    date: "2026-12-23"
+    context: The payment provider is slower and less available than the shop.
+    options: [Charge in the request, Charge from a queue]
+    decision: Accept the order as pending and charge it from the queue.
+    consequences: A provider outage delays orders instead of losing them. The customer needs an order status page.
+    elements: [api, jobs, worker, payments]
+qualities:
+  - {id: checkout-latency, attribute: performance, scenario: A customer checks out at peak load., measure: 95% of responses within 400 ms, elements: [api]}
+  - {id: provider-down, attribute: reliability, scenario: The payment provider is down for an hour., measure: No order is lost and all are charged within 2 hours, elements: [worker, jobs]}
+constraints:
+  - id: web-through-api
+    description: The web app reaches data only through the API.
+    source: {id: web}
+    target: {type: database}

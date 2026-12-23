@@ -1,0 +1,64 @@
+schema: arch-model/v1
+name: Event-driven services
+description: Services that own their data and tell each other what happened. For several teams that release on their own.
+owner: platform team
+elements:
+  - {id: client, kind: person, type: user, name: Client app user, description: Uses the product., zone: public}
+  - {id: platform, kind: system, type: system, name: Commerce platform, description: Independent services around one event log.}
+  - {id: gateway, kind: container, type: gateway, name: API gateway, description: "One entrance: sign-in, rate limits and routing.", technology: Envoy, parent: platform, zone: dmz, port: 8443, replicas: 2}
+  - {id: orders, kind: container, type: service, name: Orders, description: Owns the order from cart to delivery., technology: Go, parent: platform, zone: private, port: 8080, replicas: 3, owner: orders team}
+  - {id: inventory, kind: container, type: service, name: Inventory, description: Owns stock and reservations., technology: "Java, Spring", parent: platform, zone: private, port: 8080, replicas: 2, owner: warehouse team}
+  - {id: shipping, kind: container, type: service, name: Shipping, description: Turns paid orders into parcels., technology: "Python, FastAPI", parent: platform, zone: private, port: 8000, replicas: 2, owner: warehouse team}
+  - {id: events, kind: container, type: queue, name: Event log, description: Every business event in order. Consumers can replay it., technology: Kafka, parent: platform, zone: private}
+  - {id: orders-db, kind: container, type: database, name: Orders database, description: Only the Orders service reads or writes it., technology: PostgreSQL, parent: platform, zone: restricted, data: confidential}
+  - {id: inventory-db, kind: container, type: database, name: Inventory database, description: Only the Inventory service reads or writes it., technology: PostgreSQL, parent: platform, zone: restricted, data: internal}
+  - {id: shipping-db, kind: container, type: database, name: Shipping database, description: Only the Shipping service reads or writes it., technology: PostgreSQL, parent: platform, zone: restricted, data: confidential}
+relations:
+  - {from: client, to: gateway, kind: calls, technology: HTTPS, encrypted: true, authenticated: true}
+  - {from: gateway, to: orders, kind: calls, technology: gRPC, encrypted: true, authenticated: true}
+  - {from: gateway, to: inventory, kind: calls, technology: gRPC, encrypted: true, authenticated: true}
+  - {from: orders, to: orders-db, kind: writes, technology: SQL, encrypted: true, authenticated: true}
+  - {from: inventory, to: inventory-db, kind: writes, technology: SQL, encrypted: true, authenticated: true}
+  - {from: shipping, to: shipping-db, kind: writes, technology: SQL, encrypted: true, authenticated: true}
+  - {from: orders, to: events, kind: publishes, label: order placed, technology: Kafka, encrypted: true, authenticated: true}
+  - {from: inventory, to: events, kind: publishes, label: stock reserved, technology: Kafka, encrypted: true, authenticated: true}
+  - {from: shipping, to: events, kind: subscribes, label: order paid, technology: Kafka, encrypted: true, authenticated: true}
+flows:
+  - id: order-to-parcel
+    name: From order to parcel
+    description: No service waits for another. Each reacts to what happened.
+    steps:
+      - {from: client, to: gateway, message: place order}
+      - {from: gateway, to: orders, message: PlaceOrder}
+      - {from: orders, to: orders-db, message: save the order and an outbox row in one transaction}
+      - {from: orders, to: gateway, message: accepted, kind: return}
+      - {from: orders, to: events, message: order placed, kind: async}
+      - {from: events, to: inventory, message: order placed, kind: async}
+      - {from: inventory, to: events, message: stock reserved, kind: async}
+      - {from: events, to: shipping, message: order paid, kind: async}
+views:
+  - {id: containers, name: Containers, kind: container}
+decisions:
+  - id: database-per-service
+    title: Each service owns its database
+    status: accepted
+    date: "2026-12-23"
+    context: Teams need to change their schema without asking the others.
+    options: [One shared database, One database per service]
+    decision: One database per service. Others learn about changes from events.
+    consequences: Reports across services need a separate read model. Data is consistent after a moment, not at once.
+    elements: [orders-db, inventory-db, shipping-db, events]
+  - id: outbox
+    title: Publish through an outbox table
+    status: accepted
+    date: "2026-12-23"
+    context: Writing to the database and to the log are two steps, and the process can stop between them.
+    options: [Write twice and hope, Distributed transaction, Outbox table]
+    decision: Save the event in an outbox table in the same transaction and publish it from there.
+    consequences: No event is lost. An event can arrive twice, so every consumer has to be idempotent.
+    elements: [orders, orders-db, events]
+constraints:
+  - id: no-service-to-service
+    description: Services talk through events, not to each other.
+    source: {type: service}
+    target: {type: service}

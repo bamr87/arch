@@ -1,0 +1,44 @@
+# OS / editors
+.DS_Store
+*.swp
+.idea/
+
+# env & secrets
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+.pytest_cache/
+.ruff_cache/
+
+# Node
+node_modules/
+*.tsbuildinfo
+test-results/
+playwright-report/
+
+# build outputs
+dist/
+build/
+
+# OpenTofu working files
+.terraform/
+*.tfstate*
+
+# ---- lockfiles — never committed: fleet ALWAYS-LATEST dependency policy -----
+# (bamr87/bamr87 _data/fleet.yml `dependencies:` + docs/DEPENDENCIES.md)
+package-lock.json
+npm-shrinkwrap.json
+pnpm-lock.yaml
+yarn.lock
+Gemfile.lock
+poetry.lock
+Pipfile.lock
+uv.lock
+composer.lock
+.terraform.lock.hcl

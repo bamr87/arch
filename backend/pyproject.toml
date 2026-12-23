@@ -1,0 +1,44 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "archstudio"
+version = "0.1.0"
+description = "Architecture as code: one typed model extracted from code, checked, drawn, and generated back into code."
+readme = "README.md"
+requires-python = ">=3.12"
+license = "MIT"
+authors = [{ name = "Amr Abdel-Motaleb" }]
+dependencies = [
+  "fastapi",
+  "uvicorn",
+  "pydantic",
+  "pydantic-settings",
+  "ruamel.yaml",
+  "python-hcl2",
+  "sqlglot",
+  "typer",
+  "mcp",
+]
+
+[project.optional-dependencies]
+dev = ["pytest", "pytest-xdist", "httpx", "ruff", "jsonschema"]
+
+[project.scripts]
+archstudio = "archstudio.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/archstudio"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM", "RUF"]
+ignore = ["E501", "RUF001", "RUF002", "RUF003", "B008"]

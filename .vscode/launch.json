@@ -1,0 +1,51 @@
+// arch · .vscode/launch.json — fleet-vscode/v1 · 2026-12-23. Convention: the hub's .vscode/README.md.
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Debug: API (:8121)",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "archstudio",
+      "args": ["serve"],
+      "cwd": "${workspaceFolder}",
+      "python": "${workspaceFolder}/backend/.venv/bin/python",
+      "env": { "ARCH_SOURCE_ROOTS": "${workspaceFolder}" }
+    },
+    {
+      "name": "Debug: studio in Edge (Vite :5116)",
+      "type": "msedge",
+      "request": "launch",
+      "url": "http://localhost:5116",
+      "webRoot": "${workspaceFolder}/frontend",
+      "preLaunchTask": "Web: dev server"
+    },
+    {
+      "name": "Debug: pytest (current file)",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "pytest",
+      "args": ["${file}"],
+      "cwd": "${workspaceFolder}/backend",
+      "python": "${workspaceFolder}/backend/.venv/bin/python"
+    },
+    {
+      "name": "Debug: Vitest (current file)",
+      "type": "node",
+      "request": "launch",
+      "cwd": "${workspaceFolder}/frontend",
+      "program": "${workspaceFolder}/frontend/node_modules/vitest/vitest.mjs",
+      "args": ["run", "--no-file-parallelism", "${file}"],
+      "smartStep": true,
+      "console": "integratedTerminal",
+      "skipFiles": ["<node_internals>/**"]
+    }
+  ],
+  "compounds": [
+    {
+      "name": "Studio: API and web",
+      "configurations": ["Debug: API (:8121)", "Debug: studio in Edge (Vite :5116)"],
+      "stopAll": true
+    }
+  ]
+}
