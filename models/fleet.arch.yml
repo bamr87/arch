@@ -194,18 +194,6 @@ elements:
       - dev-tools
     url: https://github.com/bamr87/fleet-mobile
     source: _data/projects.yml
-  - id: fleet-observe
-    kind: system
-    type: system
-    name: fleet-observe
-    description: 'Observability stack for the bamr87 fleet: OpenTelemetry Collector, Prometheus and Grafana, wired
-      for every fleet service.'
-    technology: opentelemetry, prometheus, grafana, docker-compose
-    status: deprecated
-    tags:
-      - dev-tools
-    url: https://github.com/bamr87/fleet-observe
-    source: _data/projects.yml
   - id: fredgar-ai
     kind: system
     type: system
@@ -534,6 +522,16 @@ elements:
     url: https://zer0-mistakes.com
     source: _data/projects.yml
 relations:
+  - from: 1984-bookstore
+    to: hub
+    label: shared CI
+    technology: GitHub Actions
+    source: projects/1984-bookstore/.github/workflows/ci.yml
+  - from: 1984-bookstore
+    to: dot-github
+    label: shared CI
+    technology: GitHub Actions
+    source: projects/1984-bookstore/.github/workflows/release.yml
   - from: ai-world-view-github-io
     to: hub
     label: shared CI
@@ -627,11 +625,6 @@ relations:
     label: shared CI
     technology: GitHub Actions
     source: projects/fleet-mobile/.github/workflows/ci.yml
-  - from: fleet-observe
-    to: hub
-    label: shared CI
-    technology: GitHub Actions
-    source: projects/fleet-observe/.github/workflows/ci.yml
   - from: fredgar-ai
     to: dot-github
     label: shared CI
@@ -719,6 +712,11 @@ relations:
     label: shared CI
     technology: GitHub Actions
     source: projects/outbox/.github/workflows/ci.yml
+  - from: posthog-xe
+    to: hub
+    label: shared CI
+    technology: GitHub Actions
+    source: projects/posthog-xe/.github/workflows/release.yml
   - from: ragio-ai
     to: dot-github
     label: shared CI
@@ -864,7 +862,6 @@ views:
       - email
       - fleet-infra
       - fleet-mobile
-      - fleet-observe
       - gitorio
       - godotgo
       - kvlite
