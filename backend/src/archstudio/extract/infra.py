@@ -44,15 +44,29 @@ def link_by_env(b: Builder, source: str, env: dict[str, Any], hosts: dict[str, s
 
 
 def compose(b: Builder) -> None:
-    for path in b.tree.glob("docker-compose*.y*ml", "compose*.y*ml"):
-        for document in yaml_documents(b, path):
-            _compose_file(b, path, document)
+    built: dict[str, dict[str, bool]] = {}
+    for path in b.sources("docker-compose*.y*ml", "compose*.y*ml"):
+        with b.reading(path):
+            for document in yaml_documents(b, path):
+                _compose_file(b, path, document, built)
+
+    # One image often runs as a web process, a worker and a migration. The code belongs to the one that
+    # serves: not a job or a worker, not behind a profile, and with a port.
+    for folder, ids in built.items():
+
+        def rank(id: str, optional: dict[str, bool] = ids) -> tuple[bool, bool, bool]:
+            e = b.elements[id]
+            return e.type in ("job", "worker"), optional[id], e.port is None
+
+        b.folders.setdefault(folder, min(ids, key=rank))
 
 
-def _compose_file(b: Builder, path: str, document: dict[str, Any]) -> None:
+def _compose_file(b: Builder, path: str, document: dict[str, Any], built: dict[str, dict[str, bool]]) -> None:
+    """Add a file's services. `built` collects who is built from which folder, and whether a profile hides it."""
     services = document.get("services")
     if not isinstance(services, dict):
         return
+    services = {str(name): spec for name, spec in services.items()}
     ids: dict[str, str] = {}
     envs: dict[str, dict[str, Any]] = {}
     base = PurePosixPath(path).parent
@@ -73,7 +87,7 @@ def _compose_file(b: Builder, path: str, document: dict[str, Any]) -> None:
             technology=technology,
             image=image,
             port=_container_port(spec),
-            replicas=(deploy or {}).get("replicas"),
+            replicas=_default(str((deploy or {}).get("replicas"))),
             env=safe_env(env),
             source=path,
         )
@@ -82,14 +96,15 @@ def _compose_file(b: Builder, path: str, document: dict[str, Any]) -> None:
         if isinstance(context, str) and "://" not in context:
             folder = str(base / context)
             folder = "." if folder in (".", "") else str(PurePosixPath(folder))
-            dockerfile = build.get("dockerfile", "") if isinstance(build, dict) else ""
+            dockerfile = str(build.get("dockerfile") or "") if isinstance(build, dict) else ""
             inner = str(PurePosixPath(folder) / PurePosixPath(dockerfile).parent) if dockerfile else folder
-            b.folders.setdefault(inner, ids[name])
+            users = built.setdefault(inner, {})
+            users[ids[name]] = users.get(ids[name], True) and bool(spec.get("profiles"))
     for name, spec in services.items():
         if name not in ids:
             continue
         needs = spec.get("depends_on") or []
-        for target in needs:
+        for target in map(str, [needs] if isinstance(needs, str) else needs):
             if target in ids:
                 b.relate(ids[name], ids[target], kind_of_use(b.elements[ids[target]]), source=path)
         link_by_env(b, ids[name], envs[name], ids)
@@ -115,7 +130,7 @@ WORKLOADS = {"Deployment", "StatefulSet", "DaemonSet", "Job", "CronJob"}
 
 def kubernetes(b: Builder) -> None:
     found: list[tuple[str, dict[str, Any]]] = []
-    for path in b.tree.glob("*.yaml", "*.yml"):
+    for path in b.sources("*.yaml", "*.yml"):
         text = b.tree.read(path)
         if re.search(r"^apiVersion:", text, re.M) and re.search(r"^kind:", text, re.M):
             found += [(path, d) for d in yaml_documents(b, path) if isinstance(d.get("metadata"), dict)]
@@ -125,47 +140,50 @@ def kubernetes(b: Builder) -> None:
     for path, d in found:
         if d.get("kind") not in WORKLOADS:
             continue
-        name = str(d["metadata"].get("name", "workload"))
-        spec = d.get("spec") or {}
-        if d["kind"] == "CronJob":
-            spec = (spec.get("jobTemplate") or {}).get("spec") or {}
-        template = spec.get("template") or {}
-        containers = (template.get("spec") or {}).get("containers") or [{}]
-        main = containers[0]
-        image = str(main.get("image", ""))
-        kind, technology = role(name, image)
-        env = {
-            e["name"]: e.get("value", f"${{{e['name']}}}") if "valueFrom" not in e else f"${{{e['name']}}}"
-            for e in main.get("env") or []
-            if "name" in e
-        }
-        ports = main.get("ports") or []
-        namespace = str(d["metadata"].get("namespace", "default"))
-        place = b.element(f"ns-{namespace}", kind="node", type="namespace", name=namespace, technology="Kubernetes")
-        id = b.element(
-            name,
-            kind="container",
-            type="job" if d["kind"] in ("Job", "CronJob") else kind,
-            technology=technology,
-            image=image,
-            port=ports[0].get("containerPort") if ports else None,
-            replicas=spec.get("replicas"),
-            env=safe_env(env),
-            runs_on=[place],
-            source=path,
-        )
-        hosts[name] = id
-        labels.append(((template.get("metadata") or {}).get("labels") or {}, id))
-        envs.append((id, env))
-    for _, d in found:
+        with b.reading(path):
+            name = str(d["metadata"].get("name") or "workload")
+            spec = d.get("spec") or {}
+            if d["kind"] == "CronJob":
+                spec = (spec.get("jobTemplate") or {}).get("spec") or {}
+            template = spec.get("template") or {}
+            containers = (template.get("spec") or {}).get("containers") or [{}]
+            main = containers[0]
+            image = str(main.get("image", ""))
+            kind, technology = role(name, image)
+            env = {
+                e["name"]: e.get("value", f"${{{e['name']}}}") if "valueFrom" not in e else f"${{{e['name']}}}"
+                for e in main.get("env") or []
+                if "name" in e
+            }
+            ports = main.get("ports") or []
+            port = ports[0].get("containerPort") if ports else None
+            namespace = str(d["metadata"].get("namespace") or "default")
+            place = b.element(f"ns-{namespace}", kind="node", type="namespace", name=namespace, technology="Kubernetes")
+            id = b.element(
+                name,
+                kind="container",
+                type="job" if d["kind"] in ("Job", "CronJob") else kind,
+                technology=technology,
+                image=image,
+                port=port,
+                replicas=spec.get("replicas"),
+                env=safe_env(env),
+                runs_on=[place],
+                source=path,
+            )
+            hosts[name] = id
+            labels.append((dict((template.get("metadata") or {}).get("labels") or {}), id))
+            envs.append((id, env))
+    for path, d in found:
         if d.get("kind") == "Service":
-            selector = (d.get("spec") or {}).get("selector") or {}
-            for have, id in labels:
-                if selector and selector.items() <= have.items():
-                    hosts[str(d["metadata"].get("name"))] = id
+            with b.reading(path):
+                selector = (d.get("spec") or {}).get("selector") or {}
+                for have, id in labels:
+                    if selector and selector.items() <= have.items():
+                        hosts[str(d["metadata"].get("name"))] = id
     for path, d in found:
         if d.get("kind") == "Ingress":
-            name = str(d["metadata"].get("name", "ingress"))
+            name = str(d["metadata"].get("name") or "ingress")
             gateway = b.element(name, kind="container", type="gateway", technology="Ingress", zone="dmz", source=path)
             for service in re.findall(r'"service": \{"name": "([^"]+)"', json.dumps(d.get("spec") or {})):
                 if service in hosts:
@@ -235,7 +253,7 @@ def terraform(b: Builder) -> None:
     options = hcl2.SerializationOptions(strip_string_quotes=True, explicit_blocks=False, with_comments=False)
     bodies: dict[str, tuple[str, str]] = {}
     ids: dict[str, str] = {}
-    for path in b.tree.glob("*.tf"):
+    for path in b.sources("*.tf"):
         text = b.tree.read(path)
         if not text.strip():
             continue
@@ -244,31 +262,32 @@ def terraform(b: Builder) -> None:
         except Exception as e:  # the parser raises several unrelated types on bad input
             b.warn(f"{path}: not readable as HCL ({type(e).__name__})")
             continue
-        for block in data.get("resource", []):
-            for kind, named in block.items():
-                row = next((r for r in RESOURCES if kind.startswith(r[0])), None)
-                if row is None or PIECES.match(kind):
-                    continue
-                for name, body in named.items():
-                    label = name.replace("_", " ").replace("-", " ").strip().title()
-                    key = name if name not in ids.values() and name not in ("this", "main", "default") else ""
-                    ids[f"{kind}.{name}"] = b.element(
-                        key or f"{kind.split('_', 1)[1]}-{name}",
-                        kind=row[1],
-                        type=row[2],
-                        technology=row[3],
-                        name=label if key else row[3],
-                        source=path,
-                    )
-                    bodies[f"{kind}.{name}"] = (ids[f"{kind}.{name}"], json.dumps(body, default=str))
-        for block in data.get("module", []):
-            for name, body in block.items():
-                source = str(body.get("source", "")) if isinstance(body, dict) else ""
-                if source.startswith("."):
-                    continue
-                id = b.element(f"module-{name}", kind="container", name=name, technology=source, source=path)
-                ids[f"module.{name}"] = id
-                bodies[f"module.{name}"] = (id, json.dumps(body, default=str))
+        with b.reading(path):
+            for block in data.get("resource", []):
+                for kind, named in block.items():
+                    row = next((r for r in RESOURCES if kind.startswith(r[0])), None)
+                    if row is None or PIECES.match(kind):
+                        continue
+                    for name, body in named.items():
+                        label = name.replace("_", " ").replace("-", " ").strip().title()
+                        key = name if name not in ids.values() and name not in ("this", "main", "default") else ""
+                        ids[f"{kind}.{name}"] = b.element(
+                            key or f"{kind.split('_', 1)[1]}-{name}",
+                            kind=row[1],
+                            type=row[2],
+                            technology=row[3],
+                            name=label if key else row[3],
+                            source=path,
+                        )
+                        bodies[f"{kind}.{name}"] = (ids[f"{kind}.{name}"], json.dumps(body, default=str))
+            for block in data.get("module", []):
+                for name, body in block.items():
+                    source = str(body.get("source", "")) if isinstance(body, dict) else ""
+                    if source.startswith("."):
+                        continue
+                    id = b.element(f"module-{name}", kind="container", name=name, technology=source, source=path)
+                    ids[f"module.{name}"] = id
+                    bodies[f"module.{name}"] = (id, json.dumps(body, default=str))
     for address, (id, body) in bodies.items():
         for other, target in ids.items():
             if other == address or target == id or not re.search(rf"\b{re.escape(other)}\b", body):
@@ -294,8 +313,8 @@ def workflows(b: Builder) -> None:
         for d in yaml_documents(b, path):
             stem = PurePosixPath(path).stem
             jobs = d.get("jobs") if isinstance(d.get("jobs"), dict) else {}
-            triggers = d.get("on", d.get(True))
-            names = [triggers] if isinstance(triggers, str) else list(triggers or [])
+            triggers = d.get("on", d.get(True)) or []
+            names = list(triggers) if isinstance(triggers, dict | list) else [triggers]
             id = b.element(
                 f"wf-{stem}",
                 kind="component",

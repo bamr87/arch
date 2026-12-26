@@ -326,3 +326,105 @@ def test_a_folder_is_read_without_leaving_it(tmp_path):
     assert t.read("../outside.yml") == ""
     assert t.read("docker-compose.yml") == ""
     assert t.paths() == ["docker-compose.yml"]
+
+
+K8S = "apiVersion: apps/v1\nkind: Deployment\nmetadata: {name: api}\nspec:\n  "
+AWKWARD = {
+    "a port that is a placeholder": {
+        "a.yaml": K8S + "template: {spec: {containers: [{image: x, ports: [{containerPort: <port>}]}]}}\n"
+    },
+    "ports that are numbers": {"a.yaml": K8S + "template: {spec: {containers: [{image: x, ports: [80]}]}}\n"},
+    "replicas from a variable": {"a.yaml": K8S + "replicas: ${N}\n"},
+    "a workload without a spec": {"a.yaml": K8S.replace("spec:\n  ", "spec: todo\n")},
+    "a very long name": {"a.yaml": K8S.replace("name: api", f"name: {'a' * 200}") + "replicas: 1\n"},
+    "a service called by a number": {"a/compose.yml": "services: {1984: {image: x, depends_on: b}, b: {image: y}}"},
+    "too many replicas": {"a/compose.yml": "services: {a: {image: x, deploy: {replicas: 5000}}}"},
+    "a port that cannot be": {"a/compose.yml": "services: {a: {image: x, ports: ['99999:99999']}}"},
+    "openapi paths in a list": {"openapi.json": '{"paths": [1]}'},
+    "openapi with a text for info": {"openapi.json": '{"info": "x", "paths": {"/a": {"get": {}}}}'},
+    "dependencies in a list": {"package.json": '{"dependencies": ["react"]}', "src/a.ts": "", "src/b.ts": ""},
+    "two targets at once": {
+        "p/__init__.py": "",
+        "p/a.py": "from django.db import models\nclass A(models.Model):\n  a.b = models.TextField()\n",
+    },
+    "a trigger that is a number": {".github/workflows/a.yml": "on: 1\njobs: {}\n"},
+    "a registry that is not YAML": {"_data/projects.yml": "{{{"},
+}
+
+
+@pytest.mark.parametrize("files", AWKWARD.values(), ids=AWKWARD.keys())
+def test_one_odd_file_does_not_lose_the_rest(files):
+    x = extract(SourceTree(files={**files, "docker-compose.yml": "services: {fine: {image: x}}"}), "demo")
+    if "_data/projects.yml" in files:
+        assert "not readable as YAML" in x.warnings[0]
+    else:
+        assert "fine" in Index(x.model).by_id
+
+
+def test_a_file_that_is_read_in_part_is_named():
+    x = tree({"openapi.json": '{"paths": [1]}'})
+    assert x.warnings == ["openapi.json: read only in part, something in it has an unexpected shape (AttributeError)"]
+
+
+def test_a_default_in_a_variable_is_the_value():
+    x = tree({"compose.yml": "services: {a: {image: x, deploy: {replicas: '${N:-2}'}}}"})
+    assert Index(x.model).by_id["a"].replicas == 2
+
+
+def test_code_belongs_to_the_service_that_serves_it():
+    x = tree(
+        {
+            "compose.yml": """
+                services:
+                  migrate: {build: ., command: migrate}
+                  worker: {build: .}
+                  admin: {build: ., profiles: [tools], ports: ["9000:9000"]}
+                  shell: {build: .}
+                  app: {build: ., ports: ["8000:8000"]}
+            """,
+            "requirements.txt": "django",
+            "shop/__init__.py": "",
+            "shop/orders.py": "",
+        }
+    )
+    by = Index(x.model).by_id
+    assert by["app-orders"].parent == "app" and by["app"].technology == "Python, Django"
+
+
+def test_fixtures_and_examples_are_not_the_system():
+    other = "services: {%s: {image: x}}"
+    x = tree(
+        {
+            "compose.yml": other % "ours",
+            "src/test/fixtures/site/compose.yml": other % "fixture",
+            "examples/compose.yml": other % "example",
+            "examples/main.tf": 'resource "aws_db_instance" "example_db" {}',
+        }
+    )
+    assert {e.id for e in x.model.elements} == {"demo", "ours"}
+
+
+def test_a_graph_database_next_to_the_sql_one_does_not_hide_it():
+    x = tree(
+        {
+            "compose.yml": """
+                services:
+                  api: {build: ., ports: ["1:1"], depends_on: [graph, db]}
+                  graph: {image: "neo4j:5"}
+                  db: {image: "postgres:18"}
+            """,
+            "schema.sql": "CREATE TABLE users (id int PRIMARY KEY);",
+        }
+    )
+    assert x.model.entities[0].store == "db"
+
+
+def test_a_place_and_a_service_can_share_a_name():
+    x = tree(
+        {
+            "compose.yml": "services: {app: {image: x}}",
+            "main.tf": 'resource "aws_vpc" "app" {}\nresource "aws_ecs_service" "web" { network = aws_vpc.app.id }',
+        }
+    )
+    by = Index(x.model).by_id
+    assert (by["app"].kind, by["app-node"].kind, by["web"].runs_on) == ("container", "node", ["app-node"])
