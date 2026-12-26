@@ -143,6 +143,7 @@
             "service",
             "webapp",
             "mobile",
+            "desktop",
             "cli",
             "worker",
             "job",
@@ -150,6 +151,7 @@
             "gateway",
             "pipeline",
             "model",
+            "library",
             "database",
             "cache",
             "queue",
@@ -315,6 +317,20 @@
           "default": "",
           "title": "Url",
           "type": "string"
+        },
+        "design": {
+          "anyOf": [
+            {
+              "pattern": "^[a-z0-9][a-z0-9_-]{0,79}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The model that shows what is inside this system.",
+          "title": "Design"
         },
         "source": {
           "default": "",
@@ -741,6 +757,7 @@
                 "service",
                 "webapp",
                 "mobile",
+                "desktop",
                 "cli",
                 "worker",
                 "job",
@@ -748,6 +765,7 @@
                 "gateway",
                 "pipeline",
                 "model",
+                "library",
                 "database",
                 "cache",
                 "queue",

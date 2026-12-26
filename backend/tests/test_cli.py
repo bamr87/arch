@@ -89,3 +89,34 @@ def test_drift_can_take_the_codes_side(tmp_path):
     assert run("drift", str(model), str(code)).exit_code == 0
     after = loads(model.read_text())
     assert {(r.from_, r.to) for r in after.relations} == {("api", "cache")}
+
+
+def test_many_models_at_once(tmp_path):
+    waiting = tmp_path / "a.arch.yml"
+    waiting.write_text("schema: arch-model/v1\nname: A\ndecisions:\n  - {id: move, title: Move it}\n")
+    bad = tmp_path / "b.arch.yml"
+    bad.write_text(
+        "schema: arch-model/v1\nname: B\nelements:\n"
+        "  - {id: db, kind: container, type: database, name: db, zone: public, description: Holds it.}\n"
+    )
+    r = run("check", str(waiting), str(bad))
+    assert r.exit_code == 1 and "a.arch.yml: 0 error" in r.output and "b.arch.yml: 1 error" in r.output
+    assert set(json.loads(run("check", str(waiting), str(bad), "--json").stdout)) == {str(waiting), str(bad)}
+    assert "a/move\n  Move it\n1 proposed" in run("proposals", str(waiting), str(bad)).output
+
+
+def test_populate_makes_and_compares_designs(tmp_path):
+    hub = tmp_path / "hub"
+    (hub / "_data").mkdir(parents=True)
+    (hub / "_data/projects.yml").write_text(
+        "- {name: a, submodule_path: projects/a, repo_url: 'https://github.com/o/a'}\n"
+    )
+    (hub / "projects/a").mkdir(parents=True)
+    (hub / "projects/a/compose.yml").write_text("services: {api: {image: x}}")
+    fleet = tmp_path / "models" / "fleet.arch.yml"
+    fleet.parent.mkdir()
+    assert run("extract", str(hub), "-o", str(fleet)).exit_code == 0
+    assert run("populate", str(fleet), str(hub), "--dry-run").exit_code == 1
+    assert "made      a" in run("populate", str(fleet), str(hub)).output
+    assert run("populate", str(fleet), str(hub), "--system", "a").exit_code == 0
+    assert run("populate", str(fleet), str(hub), "--system", "zz").exit_code == 2

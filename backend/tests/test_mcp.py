@@ -89,7 +89,7 @@ TOOL_FOR = {
     "GET /api/v1/library/{section}/{page_id}": "read_library",
 }
 PROBES = {"GET /healthz", "GET /readyz"}
-WRITES = {"create_model", "edit_model", "save_model", "delete_model", "take_from_code"}
+WRITES = {"create_model", "edit_model", "save_model", "delete_model", "take_from_code", "populate_landscape"}
 
 
 def test_an_agent_can_do_everything_the_studio_can():
@@ -97,7 +97,7 @@ def test_an_agent_can_do_everything_the_studio_can():
     routes = {f"{method.upper()} {path}" for path, methods in paths.items() for method in methods}
     assert routes - PROBES == set(TOOL_FOR), "give the new route a tool in mcp_server.py, and name it here"
     tools = {t.name: t for t in ask(lambda c: c.list_tools()).tools}
-    assert set(TOOL_FOR.values()) | {"studio_link"} == set(tools)
+    assert set(TOOL_FOR.values()) | {"studio_link", "populate_landscape"} == set(tools)
     for name, tool in tools.items():
         assert tool.description and tool.annotations.read_only_hint == (name not in WRITES), name
 

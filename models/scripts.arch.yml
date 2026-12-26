@@ -1,0 +1,229 @@
+schema: arch-model/v1
+name: scripts
+description: Standalone Bash utilities for project scaffolding, GitHub repository management and multi-repo 
+  maintenance.
+owner: Amr
+elements:
+  - id: scripts
+    kind: system
+    type: system
+    name: scripts
+    description: Standalone Bash utilities for project scaffolding, GitHub repository management and 
+      multi-repo maintenance.
+    url: https://github.com/bamr87/scripts
+  - id: bamr87-bamr87
+    kind: system
+    type: system
+    name: bamr87/bamr87
+    external: true
+    design: hub
+    description: The fleet's hub. This repository calls its shared workflows.
+  - id: ci
+    kind: container
+    type: pipeline
+    name: CI
+    description: Automation on GitHub, started by pull request, push, workflow dispatch, issue comment.
+    technology: GitHub Actions
+    parent: scripts
+  - id: wf-ci
+    kind: component
+    type: pipeline
+    name: CI
+    description: Runs on pull_request, push.
+    parent: ci
+    source: .github/workflows/ci.yml
+  - id: wf-claude
+    kind: component
+    type: pipeline
+    name: Claude
+    description: Runs on issue_comment, pull_request_review_comment, pull_request_review, issues.
+    parent: ci
+    source: .github/workflows/claude.yml
+  - id: wf-conformance
+    kind: component
+    type: pipeline
+    name: Conformance
+    description: Runs on pull_request, push.
+    parent: ci
+    source: .github/workflows/conformance.yml
+  - id: wf-markdown-oneline
+    kind: component
+    type: pipeline
+    name: markdown-oneline
+    description: Runs on pull_request, push.
+    parent: ci
+    source: .github/workflows/markdown-oneline.yml
+  - id: wf-pr-review
+    kind: component
+    type: pipeline
+    name: PR review
+    description: Runs on workflow_run.
+    parent: ci
+    source: .github/workflows/pr-review.yml
+  - id: wf-release
+    kind: component
+    type: pipeline
+    name: Release
+    description: Runs on push, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/release.yml
+  - id: wf-smoke
+    kind: component
+    type: pipeline
+    name: smoke
+    description: Runs on pull_request, push.
+    parent: ci
+    source: .github/workflows/smoke.yml
+  - id: wf-verify
+    kind: component
+    type: pipeline
+    name: Verify
+    description: Runs on pull_request, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/verify.yml
+  - id: project-init
+    kind: container
+    type: cli
+    name: project-init
+    description: A wizard that creates a new project for one of several stacks.
+    technology: Bash
+    parent: scripts
+  - id: forkme
+    kind: container
+    type: cli
+    name: forkme
+    description: Lists, filters, forks and clones the GitHub repositories of a user or organization.
+    technology: Bash
+    parent: scripts
+  - id: stashme
+    kind: container
+    type: cli
+    name: stashme
+    description: Saves uncommitted work from many repositories to backup branches on their remotes.
+    technology: Bash
+    parent: scripts
+  - id: git-init
+    kind: container
+    type: cli
+    name: git_init
+    description: Creates a repository on this machine and on GitHub.
+    technology: Bash
+    parent: scripts
+  - id: create-package
+    kind: container
+    type: cli
+    name: create_package
+    description: Starts a Python package from Microsoft's template.
+    technology: Bash
+    parent: scripts
+  - id: rename-directory
+    kind: container
+    type: cli
+    name: rename-directory
+    description: Renames a folder safely, with a backup and care for Git repositories.
+    technology: Bash
+    parent: scripts
+  - id: developer
+    kind: person
+    type: user
+    name: Developer
+    description: Runs the scripts from a shell. The hub's setup links them into the path.
+  - id: github
+    kind: system
+    type: system
+    name: GitHub
+    description: Where repositories are created, forked and cloned.
+    external: true
+    url: https://github.com
+  - id: gitignore-io
+    kind: system
+    type: system
+    name: gitignore.io
+    description: Returns a .gitignore for the chosen languages.
+    external: true
+relations:
+  - from: wf-ci
+    to: bamr87-bamr87
+    label: standard-ci.yml
+    source: .github/workflows/ci.yml
+  - from: wf-conformance
+    to: bamr87-bamr87
+    label: fleet-conformance.yml
+    source: .github/workflows/conformance.yml
+  - from: wf-pr-review
+    to: bamr87-bamr87
+    label: pr-review.yml
+    source: .github/workflows/pr-review.yml
+  - from: wf-release
+    to: bamr87-bamr87
+    label: release-please.yml
+    source: .github/workflows/release.yml
+  - from: wf-verify
+    to: bamr87-bamr87
+    label: fleet-verify.yml
+    source: .github/workflows/verify.yml
+  - from: developer
+    to: project-init
+    label: runs
+    technology: CLI
+  - from: developer
+    to: forkme
+    label: runs
+    technology: CLI
+  - from: developer
+    to: stashme
+    label: runs
+    technology: CLI
+  - from: developer
+    to: git-init
+    label: runs
+    technology: CLI
+  - from: developer
+    to: create-package
+    label: runs
+    technology: CLI
+  - from: developer
+    to: rename-directory
+    label: runs
+    technology: CLI
+  - from: forkme
+    to: github
+    kind: calls
+    label: forks and clones
+    technology: gh, Git
+  - from: git-init
+    to: github
+    kind: calls
+    label: creates the repository
+    technology: gh, Git
+  - from: stashme
+    to: github
+    kind: writes
+    label: backup branches
+    technology: Git
+  - from: project-init
+    to: github
+    kind: calls
+    label: creates the repository
+    technology: gh, Git
+  - from: git-init
+    to: gitignore-io
+    kind: calls
+    label: fetches a template
+    technology: HTTPS
+    encrypted: true
+  - from: create-package
+    to: github
+    kind: calls
+    label: fetches the template
+    technology: Git
+views:
+  - id: landscape
+    name: Landscape
+    kind: landscape
+  - id: containers
+    name: Containers
+  - id: ci-components
+    name: CI components
+    kind: component
+    scope: ci

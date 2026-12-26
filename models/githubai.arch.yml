@@ -1,0 +1,984 @@
+schema: arch-model/v1
+name: githubai
+description: 'Claude Code SDLC framework: reusable GitHub Actions that triage issues, implement work, review PRs
+  and cut releases.'
+owner: Amr
+elements:
+  - id: githubai
+    kind: system
+    type: system
+    name: githubai
+    description: 'Claude Code SDLC framework: reusable GitHub Actions that triage issues, implement work, review
+      PRs and cut releases.'
+    url: https://github.com/bamr87/githubai
+  - id: ai-engine
+    kind: container
+    name: ai-engine
+    parent: githubai
+    port: 5000
+    env:
+      AI_SEED_ENV: development
+      DATABASE_URL: ${DATABASE_URL}
+      REDIS_URL: redis://cache:6379/1
+    source: ai-seed/docker/docker-compose.yml
+    description: Part of the ai-seed demo. A Flask app that returns fixed example metrics.
+    tags:
+      - dev
+  - id: ai-seed
+    kind: container
+    type: webapp
+    name: AI-Seed Documentation
+    description: The autonomous AI orchestration framework — plant, germinate, grow
+    technology: MkDocs
+    parent: githubai
+    url: https://bamr87.github.io/ai-seed
+    source: ai-seed/mkdocs.yml
+    tags:
+      - dev
+  - id: api
+    kind: container
+    name: api
+    description: AI-Seed API - Backend service with path-aware architecture
+    technology: JavaScript, Express
+    parent: githubai
+    port: 3001
+    env:
+      NODE_ENV: development
+      AI_SEED_ENV: development
+      DATABASE_URL: ${DATABASE_URL}
+      REDIS_URL: redis://cache:6379/0
+      AI_ENGINE_URL: http://ai-engine:5000
+      PORT: '3001'
+      API_PORT: '3001'
+      LOG_LEVEL: DEBUG
+      API_DEBUG: 'true'
+    source: ai-seed/docker-compose.override.yml
+    tags:
+      - dev
+  - id: api-index
+    kind: component
+    type: module
+    name: index
+    technology: JavaScript
+    parent: api
+    source: ai-seed/src/api/src/index.js
+  - id: api-routes
+    kind: component
+    type: module
+    name: routes
+    technology: JavaScript
+    parent: api
+    source: ai-seed/src/api/src/routes
+  - id: bamr87-bamr87
+    kind: system
+    type: system
+    name: bamr87/bamr87
+    external: true
+    design: hub
+    description: The fleet hub. Its reusable workflows run this repository's checks, reviews and releases.
+  - id: cache
+    kind: container
+    type: cache
+    name: cache
+    technology: Redis
+    parent: githubai
+    image: redis:8-alpine
+    port: 6379
+    source: ai-seed/docker/docker-compose.yml
+    description: The cache of the ai-seed demo.
+    tags:
+      - dev
+  - id: ci
+    kind: container
+    type: pipeline
+    name: CI
+    description: Automation on GitHub, started by workflow dispatch, push, pull request, issues.
+    technology: GitHub Actions
+    parent: githubai
+  - id: wf-agent-handoff
+    kind: component
+    type: pipeline
+    name: Agent Handoff
+    description: Runs on push, workflow_call.
+    parent: ci
+    source: .github/workflows/agent-handoff.yml
+  - id: wf-ci
+    kind: component
+    type: pipeline
+    name: CI
+    description: Runs on pull_request, push.
+    parent: ci
+    source: .github/workflows/ci.yml
+  - id: wf-claude
+    kind: component
+    type: pipeline
+    name: Claude
+    description: Runs on issue_comment, pull_request_review_comment, pull_request_review, issues, 
+      workflow_call.
+    parent: ci
+    source: .github/workflows/claude.yml
+  - id: wf-claude-auto-merge
+    kind: component
+    type: pipeline
+    name: Claude Auto-Merge
+    description: Runs on pull_request, workflow_dispatch, workflow_call.
+    parent: ci
+    source: .github/workflows/claude-auto-merge.yml
+  - id: wf-claude-implement
+    kind: component
+    type: pipeline
+    name: Claude Implement
+    description: Runs on issues, workflow_dispatch, workflow_call.
+    parent: ci
+    source: .github/workflows/claude-implement.yml
+  - id: wf-claude-maintenance
+    kind: component
+    type: pipeline
+    name: Claude Maintenance
+    description: Runs on schedule, workflow_dispatch, workflow_call.
+    parent: ci
+    source: .github/workflows/claude-maintenance.yml
+  - id: wf-claude-release
+    kind: component
+    type: pipeline
+    name: Claude Release
+    description: Runs on push, workflow_dispatch, workflow_call.
+    parent: ci
+    source: .github/workflows/claude-release.yml
+  - id: wf-claude-review
+    kind: component
+    type: pipeline
+    name: Claude Review
+    description: Runs on pull_request, workflow_dispatch, workflow_call.
+    parent: ci
+    source: .github/workflows/claude-review.yml
+  - id: wf-claude-triage
+    kind: component
+    type: pipeline
+    name: Claude Triage
+    description: Runs on issues, workflow_dispatch, workflow_call.
+    parent: ci
+    source: .github/workflows/claude-triage.yml
+  - id: wf-conformance
+    kind: component
+    type: pipeline
+    name: Conformance
+    description: Runs on pull_request, push.
+    parent: ci
+    source: .github/workflows/conformance.yml
+  - id: wf-markdown-oneline
+    kind: component
+    type: pipeline
+    name: markdown-oneline
+    description: Runs on pull_request, push.
+    parent: ci
+    source: .github/workflows/markdown-oneline.yml
+  - id: wf-pr-review
+    kind: component
+    type: pipeline
+    name: PR review
+    description: Runs on workflow_run.
+    parent: ci
+    source: .github/workflows/pr-review.yml
+  - id: wf-release
+    kind: component
+    type: pipeline
+    name: Release
+    description: Runs on push, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/release.yml
+  - id: wf-verify
+    kind: component
+    type: pipeline
+    name: Verify
+    description: Runs on pull_request, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/verify.yml
+  - id: database
+    kind: container
+    type: database
+    name: database
+    technology: PostgreSQL
+    parent: githubai
+    image: postgres:18-alpine
+    port: 5432
+    env:
+      POSTGRES_DB: ai_seed_dev
+      POSTGRES_USER: seed_user
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_HOST_AUTH_METHOD: md5
+    source: ai-seed/docker-compose.yml
+    description: The database of the ai-seed demo. The demo code gets its address but never connects.
+    tags:
+      - dev
+  - id: evolution
+    kind: container
+    name: evolution
+    parent: githubai
+    env:
+      PYTHON_ENV: development
+      DATABASE_URL: ${DATABASE_URL}
+      LOG_LEVEL: DEBUG
+      FLASK_DEBUG: 'true'
+    source: ai-seed/docker-compose.override.yml
+    description: The ai-engine code again, as the other ai-seed compose file starts it.
+    tags:
+      - dev
+  - id: frontend
+    kind: container
+    type: webapp
+    name: frontend
+    description: AI-Seed Frontend - User Interface with Path-Based Navigation
+    technology: JavaScript, React
+    parent: githubai
+    port: 3000
+    env:
+      NODE_ENV: development
+      AI_SEED_ENV: development
+      API_URL: http://api:8000
+      AI_ENGINE_URL: http://ai-engine:5000
+      VITE_API_URL: http://localhost:${AI_SEED_API_PORT:-3001}
+      LOG_LEVEL: DEBUG
+      HOT_RELOAD: 'true'
+    source: ai-seed/docker-compose.override.yml
+    tags:
+      - dev
+  - id: frontend-app
+    kind: component
+    type: module
+    name: App
+    technology: JavaScript
+    parent: frontend
+    source: ai-seed/src/frontend/src/App.jsx
+  - id: frontend-components
+    kind: component
+    type: module
+    name: components
+    technology: JavaScript
+    parent: frontend
+    source: ai-seed/src/frontend/src/components
+  - id: frontend-main
+    kind: component
+    type: module
+    name: main
+    technology: JavaScript
+    parent: frontend
+    source: ai-seed/src/frontend/src/main.jsx
+  - id: githubai-relay
+    kind: container
+    name: githubai-relay
+    description: The hosted side of the GitHub App, a Cloudflare Worker. It checks webhooks, applies the 
+      organisation policy and starts the right workflow. It never sees code or model traffic.
+    technology: Cloudflare Workers
+    parent: githubai
+    source: app/relay/package.json
+    zone: dmz
+    data: internal
+  - id: githubai-relay-dashboard
+    kind: component
+    type: module
+    name: dashboard
+    technology: JavaScript
+    parent: githubai-relay
+    source: app/relay/src/dashboard.js
+  - id: githubai-relay-github
+    kind: component
+    type: module
+    name: github
+    technology: JavaScript
+    parent: githubai-relay
+    source: app/relay/src/github.js
+  - id: githubai-relay-http
+    kind: component
+    type: module
+    name: http
+    technology: JavaScript
+    parent: githubai-relay
+    source: app/relay/src/http.js
+  - id: githubai-relay-index
+    kind: component
+    type: module
+    name: index
+    technology: JavaScript
+    parent: githubai-relay
+    source: app/relay/src/index.js
+  - id: githubai-relay-policy
+    kind: component
+    type: module
+    name: policy
+    technology: JavaScript
+    parent: githubai-relay
+    source: app/relay/src/policy.js
+  - id: githubai-relay-routing
+    kind: component
+    type: module
+    name: routing
+    technology: JavaScript
+    parent: githubai-relay
+    source: app/relay/src/routing.js
+  - id: githubai-relay-session
+    kind: component
+    type: module
+    name: session
+    technology: JavaScript
+    parent: githubai-relay
+    source: app/relay/src/session.js
+  - id: githubai-relay-store
+    kind: component
+    type: module
+    name: store
+    technology: JavaScript
+    parent: githubai-relay
+    source: app/relay/src/store.js
+  - id: githubai-relay-webhook
+    kind: component
+    type: module
+    name: webhook
+    technology: JavaScript
+    parent: githubai-relay
+    source: app/relay/src/webhook.js
+  - id: githubai-relay-yaml
+    kind: component
+    type: module
+    name: yaml
+    technology: JavaScript
+    parent: githubai-relay
+    source: app/relay/src/yaml.js
+  - id: monitor
+    kind: container
+    type: gateway
+    name: monitor
+    technology: Nginx
+    parent: githubai
+    image: nginx:alpine
+    port: 80
+    source: ai-seed/docker/docker-compose.yml
+    description: The entry point of the ai-seed demo. It sends requests to the frontend, the API and the 
+      ai-engine.
+    tags:
+      - dev
+  - id: relay-db
+    kind: container
+    type: database
+    name: relay database
+    description: 'What the relay keeps: installations, their repositories, cached policy, and 30 days of activity
+      and delivery ids.'
+    technology: Cloudflare D1
+    parent: githubai
+    zone: private
+    data: internal
+  - id: maintainer
+    kind: person
+    type: user
+    name: Repository maintainer
+    description: Installs the workflows, starts work with a label or a comment, and merges the pull requests.
+  - id: org-owner
+    kind: person
+    type: user
+    name: Organisation owner
+    description: Installs the GitHub App and writes the policy for all repositories of the organisation.
+  - id: github
+    kind: system
+    type: system
+    name: GitHub
+    description: Hosts the repositories, runs the workflows, sends the webhooks and signs people in.
+    external: true
+    zone: public
+  - id: claude
+    kind: system
+    type: system
+    name: Claude Code
+    description: Does the work inside a workflow run, through `anthropics/claude-code-action`, with the 
+      repository owner's OAuth token.
+    external: true
+  - id: ai-seed-agents
+    kind: component
+    type: module
+    name: agents
+    technology: Python
+    parent: ai-seed
+    source: ai-seed/agents
+  - id: ai-seed-src
+    kind: component
+    type: module
+    name: src
+    technology: Python
+    parent: ai-seed
+    source: ai-seed/src
+  - id: ai-seed-utils
+    kind: component
+    type: module
+    name: utils
+    technology: Python
+    parent: ai-seed
+    source: ai-seed/utils
+  - id: docker-api
+    kind: container
+    name: docker api
+    parent: githubai
+    port: 8000
+    env:
+      NODE_ENV: development
+      AI_SEED_ENV: development
+      DATABASE_URL: ${DATABASE_URL}
+      REDIS_URL: redis://cache:6379/0
+      AI_ENGINE_URL: http://ai-engine:5000
+    source: ai-seed/docker/docker-compose.yml
+    description: The API of the ai-seed demo again, as its second compose file starts it.
+  - id: docker-database
+    kind: container
+    type: database
+    name: docker database
+    technology: PostgreSQL
+    parent: githubai
+    image: postgres:18-alpine
+    port: 5432
+    env:
+      POSTGRES_DB: ai_seed_dev
+      POSTGRES_USER: ai_seed
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_HOST_AUTH_METHOD: md5
+    source: ai-seed/docker/docker-compose.yml
+    description: A second database for the ai-seed demo, from its second compose file.
+  - id: docker-frontend
+    kind: container
+    type: webapp
+    name: docker frontend
+    parent: githubai
+    port: 3000
+    env:
+      NODE_ENV: development
+      AI_SEED_ENV: development
+      API_URL: http://api:8000
+      AI_ENGINE_URL: http://ai-engine:5000
+    source: ai-seed/docker/docker-compose.yml
+    description: The web interface of the ai-seed demo again, as its second compose file starts it.
+  - id: githubai-database
+    kind: container
+    type: database
+    name: Relay database
+    description: Activity and delivery ids of the relay. A nightly job deletes what is older than 30 days.
+    technology: Cloudflare D1
+    parent: githubai
+    source: app/relay/wrangler.toml
+relations:
+  - from: ai-engine
+    to: cache
+    technology: RESP
+    source: ai-seed/docker/docker-compose.yml
+  - from: api
+    to: ai-engine
+    kind: calls
+    technology: HTTP
+  - from: api
+    to: database
+    technology: SQL
+    source: ai-seed/docker-compose.yml
+  - from: api-index
+    to: api-routes
+    kind: depends
+    source: ai-seed/src/api/src/index.js
+  - from: evolution
+    to: database
+    technology: SQL
+    source: ai-seed/docker-compose.yml
+  - from: frontend
+    to: api
+    kind: calls
+    source: ai-seed/docker-compose.yml
+  - from: frontend-app
+    to: frontend-components
+    kind: depends
+    source: ai-seed/src/frontend/src/App.jsx
+  - from: frontend-main
+    to: frontend-app
+    kind: depends
+    source: ai-seed/src/frontend/src/main.jsx
+  - from: githubai-relay-dashboard
+    to: githubai-relay-http
+    kind: depends
+    source: app/relay/src/dashboard.js
+  - from: githubai-relay-index
+    to: githubai-relay-dashboard
+    kind: depends
+    source: app/relay/src/index.js
+  - from: githubai-relay-index
+    to: githubai-relay-github
+    kind: depends
+    source: app/relay/src/index.js
+  - from: githubai-relay-index
+    to: githubai-relay-http
+    kind: depends
+    source: app/relay/src/index.js
+  - from: githubai-relay-index
+    to: githubai-relay-session
+    kind: depends
+    source: app/relay/src/index.js
+  - from: githubai-relay-index
+    to: githubai-relay-store
+    kind: depends
+    source: app/relay/src/index.js
+  - from: githubai-relay-index
+    to: githubai-relay-webhook
+    kind: depends
+    source: app/relay/src/index.js
+  - from: githubai-relay-policy
+    to: githubai-relay-routing
+    kind: depends
+    source: app/relay/src/policy.js
+  - from: githubai-relay-policy
+    to: githubai-relay-yaml
+    kind: depends
+    source: app/relay/src/policy.js
+  - from: githubai-relay-session
+    to: githubai-relay-github
+    kind: depends
+    source: app/relay/src/session.js
+  - from: githubai-relay-webhook
+    to: githubai-relay-http
+    kind: depends
+    source: app/relay/src/webhook.js
+  - from: githubai-relay-webhook
+    to: githubai-relay-policy
+    kind: depends
+    source: app/relay/src/webhook.js
+  - from: githubai-relay-webhook
+    to: githubai-relay-routing
+    kind: depends
+    source: app/relay/src/webhook.js
+  - from: githubai-relay-webhook
+    to: githubai-relay-session
+    kind: depends
+    source: app/relay/src/webhook.js
+  - from: githubai-relay-webhook
+    to: githubai-relay-store
+    kind: depends
+    source: app/relay/src/webhook.js
+  - from: monitor
+    to: ai-engine
+    kind: calls
+    source: ai-seed/docker/docker-compose.yml
+  - from: wf-ci
+    to: bamr87-bamr87
+    label: standard-ci.yml
+    source: .github/workflows/ci.yml
+  - from: wf-conformance
+    to: bamr87-bamr87
+    label: fleet-conformance.yml
+    source: .github/workflows/conformance.yml
+  - from: wf-pr-review
+    to: bamr87-bamr87
+    label: pr-review.yml
+    source: .github/workflows/pr-review.yml
+  - from: wf-release
+    to: bamr87-bamr87
+    label: release-please.yml
+    source: .github/workflows/release.yml
+  - from: wf-verify
+    to: bamr87-bamr87
+    label: fleet-verify.yml
+    source: .github/workflows/verify.yml
+  - from: maintainer
+    to: github
+    label: labels, comments and merges
+    technology: HTTPS
+  - from: org-owner
+    to: githubai-relay
+    label: reads the activity dashboard
+    technology: HTTPS
+  - from: github
+    to: githubai-relay
+    kind: calls
+    label: sends signed events
+    technology: Webhook
+    authenticated: true
+  - from: githubai-relay
+    to: github
+    kind: calls
+    label: reads policy, starts workflows
+    technology: REST
+    encrypted: true
+    authenticated: true
+  - from: githubai-relay
+    to: relay-db
+    label: keeps installations and activity
+    technology: SQL
+  - from: github
+    to: ci
+    kind: calls
+    label: starts the workflows
+  - from: ci
+    to: claude
+    kind: calls
+    label: asks for triage, code and reviews
+    technology: GitHub Action
+  - from: ai-engine
+    to: docker-database
+    technology: SQL
+    source: ai-seed/docker/docker-compose.yml
+  - from: ai-seed-agents
+    to: ai-seed-utils
+    kind: depends
+    source: ai-seed/agents/crew_manager.py
+  - from: docker-api
+    to: ai-engine
+    kind: calls
+    technology: HTTP
+  - from: docker-api
+    to: cache
+    technology: RESP
+    source: ai-seed/docker/docker-compose.yml
+  - from: docker-api
+    to: docker-database
+    technology: SQL
+    source: ai-seed/docker/docker-compose.yml
+  - from: docker-frontend
+    to: ai-engine
+    kind: calls
+    source: ai-seed/docker/docker-compose.yml
+  - from: docker-frontend
+    to: docker-api
+    kind: calls
+    source: ai-seed/docker/docker-compose.yml
+  - from: githubai-relay
+    to: githubai-database
+    technology: Cloudflare D1
+    encrypted: true
+    source: app/relay/wrangler.toml
+  - from: monitor
+    to: docker-api
+    kind: calls
+    source: ai-seed/docker/docker-compose.yml
+  - from: monitor
+    to: docker-frontend
+    kind: calls
+    source: ai-seed/docker/docker-compose.yml
+entities:
+  - id: activity
+    name: activity
+    store: relay-db
+    fields:
+      - name: id
+        type: integer
+        pk: true
+      - name: installation_id
+        type: integer
+      - name: repo_full_name
+        type: text
+      - name: event
+        type: text
+      - name: action
+        type: text
+      - name: dispatch_type
+        type: text
+      - name: subject
+        type: text
+      - name: outcome
+        type: text
+      - name: detail
+        type: text
+      - name: created_at
+        type: text
+    source: app/relay/schema.sql
+  - id: ai_suggestions
+    name: ai_suggestions
+    store: database
+    fields:
+      - name: id
+        type: uuid
+        pk: true
+      - name: title
+      - name: description
+        type: text
+      - name: suggestion_type
+      - name: priority
+        nullable: true
+      - name: complexity
+        nullable: true
+      - name: estimated_impact
+        type: text
+        nullable: true
+      - name: estimated_time
+        nullable: true
+      - name: paths_affected
+        type: json
+        nullable: true
+      - name: status
+        nullable: true
+      - name: created_at
+        type: datetime
+        nullable: true
+      - name: applied_at
+        type: datetime
+        nullable: true
+      - name: created_by
+        nullable: true
+    source: ai-seed/src/data/init.sql
+  - id: deliveries
+    name: deliveries
+    store: relay-db
+    fields:
+      - name: delivery_id
+        type: text
+        pk: true
+      - name: received_at
+        type: text
+    source: app/relay/schema.sql
+  - id: evolution_cycles
+    name: evolution_cycles
+    store: database
+    fields:
+      - name: id
+        type: uuid
+        pk: true
+      - name: cycle_number
+        type: integer
+      - name: status
+      - name: start_time
+        type: datetime
+        nullable: true
+      - name: end_time
+        type: datetime
+        nullable: true
+      - name: improvements_count
+        type: integer
+        nullable: true
+      - name: paths_affected
+        type: json
+        nullable: true
+      - name: metrics
+        type: json
+        nullable: true
+      - name: created_at
+        type: datetime
+        nullable: true
+    source: ai-seed/src/data/init.sql
+  - id: installation_repos
+    name: installation_repos
+    store: relay-db
+    fields:
+      - name: installation_id
+        type: integer
+        pk: true
+      - name: full_name
+        type: text
+        pk: true
+      - name: added_at
+        type: text
+    source: app/relay/schema.sql
+  - id: installations
+    name: installations
+    store: relay-db
+    fields:
+      - name: id
+        type: integer
+        pk: true
+      - name: account_login
+        type: text
+      - name: account_type
+        type: text
+      - name: target_type
+        type: text
+      - name: repository_selection
+        type: text
+      - name: plan
+        type: text
+      - name: suspended_at
+        type: text
+        nullable: true
+      - name: created_at
+        type: text
+      - name: updated_at
+        type: text
+    source: app/relay/schema.sql
+  - id: path_executions
+    name: path_executions
+    store: database
+    fields:
+      - name: id
+        type: uuid
+        pk: true
+      - name: path_id
+        type: uuid
+        nullable: true
+        ref: paths.id
+      - name: status
+      - name: start_time
+        type: datetime
+        nullable: true
+      - name: end_time
+        type: datetime
+        nullable: true
+      - name: duration_ms
+        type: integer
+        nullable: true
+      - name: error_message
+        type: text
+        nullable: true
+      - name: metadata
+        type: json
+        nullable: true
+      - name: created_at
+        type: datetime
+        nullable: true
+    source: ai-seed/src/data/init.sql
+  - id: paths
+    name: paths
+    store: database
+    fields:
+      - name: id
+        type: uuid
+        pk: true
+      - name: name
+        unique: true
+      - name: description
+        type: text
+        nullable: true
+      - name: steps
+        type: json
+      - name: status
+        nullable: true
+      - name: efficiency
+        type: decimal
+        nullable: true
+      - name: created_at
+        type: datetime
+        nullable: true
+      - name: updated_at
+        type: datetime
+        nullable: true
+    source: ai-seed/src/data/init.sql
+  - id: policy_cache
+    name: policy_cache
+    store: relay-db
+    fields:
+      - name: installation_id
+        type: integer
+        pk: true
+      - name: source
+        type: text
+      - name: document
+        type: text
+      - name: error
+        type: text
+      - name: fetched_at
+        type: text
+    source: app/relay/schema.sql
+  - id: rate_limits
+    name: rate_limits
+    store: relay-db
+    fields:
+      - name: installation_id
+        type: integer
+        pk: true
+      - name: window_start
+        type: integer
+      - name: count
+        type: integer
+    source: app/relay/schema.sql
+  - id: system_metrics
+    name: system_metrics
+    store: database
+    fields:
+      - name: id
+        type: uuid
+        pk: true
+      - name: metric_name
+      - name: metric_value
+        type: decimal
+      - name: metric_unit
+        nullable: true
+      - name: tags
+        type: json
+        nullable: true
+      - name: recorded_at
+        type: datetime
+        nullable: true
+    source: ai-seed/src/data/init.sql
+operations:
+  - element: ai-seed
+    method: GET
+    path: /
+    summary: Root endpoint that returns a welcome message.
+    source: ai-seed/src/main.py:69
+  - element: ai-seed
+    method: POST
+    path: /analyze
+    summary: Analyze paths for optimization opportunities
+    source: ai-seed/src/ai/main.py:133
+  - element: ai-seed
+    method: GET
+    path: /evolution-log
+    summary: Get the log of all evolution events processed by AI agents.
+    source: ai-seed/src/main.py:118
+  - element: ai-seed
+    method: POST
+    path: /evolution-log
+    summary: Add a new evolution entry to the log (typically called by AI agents).
+    source: ai-seed/src/main.py:128
+  - element: ai-seed
+    method: GET
+    path: /features
+    summary: Get the current list of application features.
+    source: ai-seed/src/main.py:147
+  - element: ai-seed
+    method: POST
+    path: /features
+    summary: Add a new feature to the application (typically called by AI agents).
+    source: ai-seed/src/main.py:157
+  - element: ai-seed
+    method: GET
+    path: /health
+    summary: Health check endpoint for monitoring and deployment verification.
+    source: ai-seed/src/main.py:84
+  - element: ai-seed
+    method: GET
+    path: /info
+    summary: Get application information including current features and evolution status.
+    source: ai-seed/src/main.py:98
+  - element: ai-seed
+    method: GET
+    path: /metrics
+    summary: Get evolution engine metrics
+    source: ai-seed/src/ai/main.py:229
+  - element: ai-seed
+    method: POST
+    path: /optimize
+    summary: Apply optimizations to paths
+    source: ai-seed/src/ai/main.py:149
+  - element: ai-seed
+    method: GET
+    path: /status
+    summary: Get evolution engine status
+    source: ai-seed/src/ai/main.py:124
+  - element: ai-seed
+    method: GET
+    path: /suggestions
+    summary: Get AI-generated improvement suggestions
+    source: ai-seed/src/ai/main.py:183
+views:
+  - id: landscape
+    name: Landscape
+    kind: landscape
+  - id: containers
+    name: Containers
+  - id: ai-seed-components
+    name: AI-Seed Documentation components
+    kind: component
+    scope: ai-seed
+  - id: api-components
+    name: api components
+    kind: component
+    scope: api
+  - id: ci-components
+    name: CI components
+    kind: component
+    scope: ci
+  - id: frontend-components
+    name: frontend components
+    kind: component
+    scope: frontend
+  - id: githubai-relay-components
+    name: githubai-relay components
+    kind: component
+    scope: githubai-relay

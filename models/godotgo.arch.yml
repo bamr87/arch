@@ -1,0 +1,260 @@
+schema: arch-model/v1
+name: godotgo
+description: 'Godot 4 game workspace: one reusable framework, five sample games and tooling that treats every project
+  the same.'
+owner: Amr
+elements:
+  - id: godotgo
+    kind: system
+    type: system
+    name: godotgo
+    description: 'Godot 4 game workspace: one reusable framework, six sample games and tooling that treats every
+      project the same.'
+    url: https://github.com/bamr87/godotgo
+  - id: bamr87-bamr87
+    kind: system
+    type: system
+    name: bamr87/bamr87
+    external: true
+    design: hub
+    description: The fleet's hub. Its shared workflows run in this repository's automation.
+  - id: cascade
+    kind: container
+    type: desktop
+    name: Cascade
+    description: 'Collapse puzzle: pop colour groups, watch the board fall and the columns close up.'
+    technology: Godot 4.7
+    parent: godotgo
+    source: games/cascade/project.godot
+  - id: ci
+    kind: container
+    type: pipeline
+    name: CI
+    description: Automation on GitHub, started by pull request, push, workflow dispatch, schedule.
+    technology: GitHub Actions
+    parent: godotgo
+  - id: wf-ci
+    kind: component
+    type: pipeline
+    name: CI
+    description: Runs on push, pull_request.
+    parent: ci
+    source: .github/workflows/ci.yml
+  - id: wf-claude
+    kind: component
+    type: pipeline
+    name: Claude
+    description: Runs on issue_comment, pull_request_review_comment, pull_request_review, issues.
+    parent: ci
+    source: .github/workflows/claude.yml
+  - id: wf-claude-code-review
+    kind: component
+    type: pipeline
+    name: Claude Code Review
+    description: Runs on pull_request.
+    parent: ci
+    source: .github/workflows/claude-code-review.yml
+  - id: wf-claude-improve
+    kind: component
+    type: pipeline
+    name: Claude Improve
+    description: Runs on schedule, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/claude-improve.yml
+  - id: wf-conformance
+    kind: component
+    type: pipeline
+    name: Conformance
+    description: Runs on pull_request, push.
+    parent: ci
+    source: .github/workflows/conformance.yml
+  - id: wf-markdown-oneline
+    kind: component
+    type: pipeline
+    name: markdown-oneline
+    description: Runs on pull_request, push.
+    parent: ci
+    source: .github/workflows/markdown-oneline.yml
+  - id: wf-pr-review
+    kind: component
+    type: pipeline
+    name: PR review
+    description: Runs on workflow_run.
+    parent: ci
+    source: .github/workflows/pr-review.yml
+  - id: wf-release
+    kind: component
+    type: pipeline
+    name: Release
+    description: Runs on push, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/release.yml
+  - id: wf-verify
+    kind: component
+    type: pipeline
+    name: Verify
+    description: Runs on pull_request, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/verify.yml
+  - id: framework
+    kind: container
+    type: library
+    name: GodotGo Framework
+    description: 'Reusable Godot 4 game framework: session lifecycle, save system, pooling, state machines, deterministic
+      RNG, grid parsing and a headless test runner.'
+    technology: Godot 4.7
+    parent: godotgo
+    source: framework/project.godot
+  - id: godot
+    kind: container
+    name: godot
+    parent: godotgo
+    image: godotgo-tools:local
+    env:
+      GODOT_BIN: /usr/local/bin/godot
+    source: docker/compose.yml
+    type: job
+    description: 'Runs one tool and stops: check, test, start or export a game.'
+    tags:
+      - dev
+  - id: leap
+    kind: container
+    type: desktop
+    name: Leap
+    description: '2D platformer sample: run, jump and collect through an ASCII-authored level.'
+    technology: Godot 4.7
+    parent: godotgo
+    source: games/leap/project.godot
+  - id: material-maker
+    kind: container
+    name: material-maker
+    parent: godotgo
+    image: godotgo-material-maker:local
+    source: docker/compose.yml
+    type: job
+    description: Exports Material Maker materials to textures, then stops.
+    tags:
+      - dev
+  - id: mcp
+    kind: container
+    name: mcp
+    parent: godotgo
+    image: godotgo-tools:local
+    env:
+      GODOT_BIN: /usr/local/bin/godot
+    source: docker/compose.yml
+    description: Lets a coding agent run and inspect a game through the Godot MCP server.
+    tags:
+      - dev
+  - id: orb-run
+    kind: container
+    type: desktop
+    name: Orb Run
+    description: 'First-person game: collect the orbs and escape. Also shows the Material Maker workflow for materials.'
+    technology: Godot 4.7
+    parent: godotgo
+    source: games/orb-run/project.godot
+  - id: shellkeep
+    kind: container
+    type: desktop
+    name: Shellkeep
+    description: First-person dungeon crawl where the dungeon is a filesystem and your spells are real shell 
+      commands.
+    technology: Godot 4.7
+    parent: godotgo
+    source: games/shellkeep/project.godot
+  - id: shift
+    kind: container
+    type: desktop
+    name: Shift
+    description: 'Grid puzzle: push every crate onto a target, with undo and saved progress.'
+    technology: Godot 4.7
+    parent: godotgo
+    source: games/shift/project.godot
+  - id: swarm
+    kind: container
+    type: desktop
+    name: Swarm
+    description: 'Top-down arena shooter: survive waves of drones with a pooled bullet system and deterministic
+      spawns.'
+    technology: Godot 4.7
+    parent: godotgo
+    source: games/swarm/project.godot
+  - id: game-developer
+    kind: person
+    type: user
+    name: Game developer
+    description: Builds, tests and exports games, by hand or with a coding agent.
+relations:
+  - from: wf-ci
+    to: bamr87-bamr87
+    label: standard-ci.yml
+    source: .github/workflows/ci.yml
+  - from: wf-conformance
+    to: bamr87-bamr87
+    label: fleet-conformance.yml
+    source: .github/workflows/conformance.yml
+  - from: wf-pr-review
+    to: bamr87-bamr87
+    label: pr-review.yml
+    source: .github/workflows/pr-review.yml
+  - from: wf-release
+    to: bamr87-bamr87
+    label: release-please.yml
+    source: .github/workflows/release.yml
+  - from: wf-verify
+    to: bamr87-bamr87
+    label: fleet-verify.yml
+    source: .github/workflows/verify.yml
+  - from: cascade
+    to: framework
+    kind: depends
+    label: uses the shared add-on
+    technology: Symlink addons/godotgo
+  - from: leap
+    to: framework
+    kind: depends
+    label: uses the shared add-on
+    technology: Symlink addons/godotgo
+  - from: orb-run
+    to: framework
+    kind: depends
+    label: uses the shared add-on
+    technology: Symlink addons/godotgo
+  - from: shellkeep
+    to: framework
+    kind: depends
+    label: uses the shared add-on
+    technology: Symlink addons/godotgo
+  - from: shift
+    to: framework
+    kind: depends
+    label: uses the shared add-on
+    technology: Symlink addons/godotgo
+  - from: swarm
+    to: framework
+    kind: depends
+    label: uses the shared add-on
+    technology: Symlink addons/godotgo
+  - from: game-developer
+    to: godot
+    label: checks, tests and exports
+    technology: tools/docker.sh
+  - from: game-developer
+    to: mcp
+    label: lets an agent run games
+    technology: MCP over stdio
+  - from: game-developer
+    to: material-maker
+    label: exports materials
+    technology: Docker
+views:
+  - id: landscape
+    name: Landscape
+    kind: landscape
+  - id: containers
+    name: Containers
+  - id: ci-components
+    name: CI components
+    kind: component
+    scope: ci

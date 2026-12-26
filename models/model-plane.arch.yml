@@ -1,0 +1,256 @@
+schema: arch-model/v1
+name: model-plane
+description: "The fleet's Hugging Face model plane: the open-weight model catalog, each repo's model profile and
+  eval stack, the x870e node's runtimes, and the Hugging Face account with one collection per specialization (ADR
+  0033)."
+owner: Amr
+elements:
+  - id: model-plane
+    kind: system
+    type: system
+    name: model-plane
+    description: "The fleet's Hugging Face model plane: the open-weight model catalog, each repo's model profile
+      and eval stack, the x870e node's runtimes, and the Hugging Face account with one collection per specialization
+      (ADR 0033)."
+    url: https://github.com/bamr87/model-plane
+  - id: ci
+    kind: container
+    type: pipeline
+    name: CI
+    description: Automation on GitHub, started by push, pull request.
+    technology: GitHub Actions
+    parent: model-plane
+  - id: wf-ci
+    kind: component
+    type: pipeline
+    name: ci
+    description: Runs on push, pull_request.
+    parent: ci
+    source: .github/workflows/ci.yml
+  - id: model_plane
+    kind: container
+    type: cli
+    name: model_plane
+    description: The command that checks the catalogue and the profiles, downloads pinned models, loads them 
+      on the servers and records benchmark runs.
+    technology: Python
+    parent: model-plane
+    source: src/model_plane
+  - id: model_plane-account
+    kind: component
+    type: module
+    name: account
+    description: The Hugging Face account the model plane acts as (account/huggingface.yml).
+    technology: Python
+    parent: model_plane
+    source: src/model_plane/account.py
+  - id: model_plane-catalog
+    kind: component
+    type: module
+    name: catalog
+    description: The Hugging Face model plane on a fleet node (ADR 0033, docs/PLANE.md).
+    technology: Python
+    parent: model_plane
+    source: src/model_plane/catalog.py
+  - id: model_plane-fleet
+    kind: component
+    type: module
+    name: fleet
+    description: 'The fleet this repository serves: the bamr87 hub checkout it answers to.'
+    technology: Python
+    parent: model_plane
+    source: src/model_plane/fleet.py
+  - id: model_plane-profiles
+    kind: component
+    type: module
+    name: profiles
+    description: Model profiles on the Hugging Face model plane (ADR 0033, docs/PLANE.md#profiles).
+    technology: Python
+    parent: model_plane
+    source: src/model_plane/profiles.py
+  - id: model_plane-yamlio
+    kind: component
+    type: module
+    name: yamlio
+    description: "yamlio — one YAML reader for every surface: libyaml's parser when PyYAML was built with it, and
+      one parse per version of a file, not one per request."
+    technology: Python
+    parent: model_plane
+    source: src/model_plane/yamlio.py
+  - id: model-store
+    kind: container
+    type: storage
+    name: model store
+    description: Every pulled model at its pinned commit. Only `pull --apply` writes it, and the runtimes 
+      mount it read-only.
+    technology: Hugging Face cache layout
+    parent: model-plane
+    zone: private
+  - id: llama-server
+    kind: container
+    type: model
+    name: llama-server
+    description: Serves chat, vision, embedding and reranking models from the store, through an API like 
+      OpenAI's. It listens on loopback.
+    technology: Local LLM
+    parent: model-plane
+    zone: private
+  - id: speaches
+    kind: container
+    type: model
+    name: speaches
+    description: Serves speech to text and text to speech on the processor. It listens on loopback.
+    technology: speaches
+    parent: model-plane
+    zone: private
+  - id: hf-lab
+    kind: container
+    type: job
+    name: hf-lab
+    description: Runs batch jobs such as image generation and adapter training on the graphics card, without a
+      network.
+    technology: PyTorch, ROCm
+    parent: model-plane
+    status: planned
+    zone: private
+  - id: bamr87-bamr87
+    kind: system
+    type: system
+    name: bamr87/bamr87
+    description: The fleet hub. It holds the list of repositories, the models allowed for harness work and the
+      port numbers.
+    external: true
+  - id: huggingface
+    kind: system
+    type: system
+    name: Hugging Face Hub
+    description: Publishes the open-weight models and keeps one private collection per specialization.
+    external: true
+    zone: public
+  - id: ollama
+    kind: system
+    type: system
+    name: Ollama on the node
+    description: Serves the models of its own library. The hub describes and runs it.
+    external: true
+  - id: maintainer
+    kind: person
+    type: user
+    name: Maintainer
+    description: Chooses the models and approves every step that changes the node.
+relations:
+  - from: model_plane-account
+    to: model_plane-catalog
+    kind: depends
+    source: src/model_plane/account.py
+  - from: model_plane-account
+    to: model_plane-profiles
+    kind: depends
+    source: src/model_plane/account.py
+  - from: model_plane-catalog
+    to: model_plane-fleet
+    kind: depends
+    source: src/model_plane/catalog.py
+  - from: model_plane-catalog
+    to: model_plane-profiles
+    kind: depends
+    source: src/model_plane/catalog.py
+  - from: model_plane-catalog
+    to: model_plane-yamlio
+    kind: depends
+    source: src/model_plane/catalog.py
+  - from: model_plane-profiles
+    to: model_plane-catalog
+    kind: depends
+    source: src/model_plane/profiles.py
+  - from: model_plane-profiles
+    to: model_plane-fleet
+    kind: depends
+    source: src/model_plane/profiles.py
+  - from: model_plane-profiles
+    to: model_plane-yamlio
+    kind: depends
+    source: src/model_plane/profiles.py
+  - from: maintainer
+    to: model_plane
+    label: plans, pulls and measures models
+    technology: CLI
+  - from: model_plane
+    to: huggingface
+    kind: calls
+    label: downloads pinned files, writes collections
+    technology: HTTPS
+    authenticated: true
+  - from: model_plane
+    to: model-store
+    kind: writes
+    label: stores checked files
+  - from: model_plane
+    to: llama-server
+    kind: calls
+    label: asks what is served, runs benchmarks
+    technology: HTTP
+  - from: model_plane
+    to: speaches
+    kind: calls
+    label: asks what is served
+    technology: HTTP
+  - from: model_plane
+    to: ollama
+    kind: calls
+    label: imports and warms models
+    technology: HTTP
+  - from: model_plane
+    to: bamr87-bamr87
+    kind: reads
+    label: checks against its lists
+    technology: Files
+  - from: llama-server
+    to: model-store
+    kind: reads
+    label: loads models
+  - from: speaches
+    to: model-store
+    kind: reads
+    label: loads models
+  - from: hf-lab
+    to: model-store
+    kind: reads
+    label: loads models
+views:
+  - id: containers
+    name: Containers
+  - id: model_plane-components
+    name: model_plane components
+    kind: component
+    scope: model_plane
+decisions:
+  - id: check-profiles-against-the-repos
+    title: Check each model profile against the repository it describes
+    date: '2026-12-26'
+    context: '`catalog/profiles.yml` says which model each repository loads and which variables point it at the
+      plane. The next phase makes one pull request per repository from it (`docs/PLANE.md`, H3). No repository reads
+      the plane yet, and `check` compares the file only with the catalogue and the hub, never with the code (`src/model_plane/profiles.py:174`).
+      Three profiles are wrong. 1984-bookstore is listed with "no model" (`catalog/profiles.yml:709`), but it loads
+      `nomic-embed-text` and `qwen3:8b` from Ollama (`src/bookstore/conf.py:196` there). bashos is given `OLLAMA_URL`
+      (`:546`), but it reads `BASHOS_OLLAMA_URL` (`src/bashos/opencode/fallback.py:24` there). githubai is given
+      `LLM_MODEL` (`:584`), which no code there reads. It stands only in the example settings of `ai-seed`, which
+      its README calls "not part of the framework".'
+    options:
+      - Correct the three profiles by hand and change nothing else.
+      - Correct them, and let `check` also read the repositories in the hub checkout. Each variable of a 
+        profile must be named in the code, and a repository that calls Ollama must not be listed without a 
+        model.
+      - Let each repository declare its models in a file of its own, and build the profiles from those files.
+    decision: Take the second option. The command already finds the hub checkout, where the repositories are 
+      submodules. A text search is enough for both rules. The third option needs a change in nineteen 
+      repositories before any of them gains from it.
+    consequences: The pull requests of the next phase start from facts, and a repository that changes its 
+      model shows up. Variables that a library reads, such as `HF_HOME`, need a short list of exceptions. The 
+      check must skip repositories that are not checked out, as in its own CI.
+    elements:
+      - model_plane-profiles
+      - model_plane-fleet
+accepted:
+  dependency-cycle:model_plane-catalog+model_plane-profiles: 'The code says so on purpose: "the demand side reads
+    this module; imported here, not at the top" (src/model_plane/catalog.py:395).'

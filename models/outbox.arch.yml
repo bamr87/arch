@@ -1,0 +1,257 @@
+schema: arch-model/v1
+name: outbox
+description: 'Async competitive outbox harness for three agents: mailbox protocol, injected lag, confidence race
+  and replay scorer.'
+owner: Amr
+elements:
+  - id: outbox-system
+    kind: system
+    type: system
+    name: outbox
+    description: 'Async competitive outbox harness for three agents: mailbox protocol, injected lag, confidence
+      race and replay scorer.'
+    url: https://github.com/bamr87/outbox
+  - id: bamr87-bamr87
+    kind: system
+    type: system
+    name: bamr87/bamr87
+    external: true
+    design: hub
+    description: The fleet hub. Its reusable workflows run this repository's checks, reviews and releases.
+  - id: ci
+    kind: container
+    type: pipeline
+    name: CI
+    description: Automation on GitHub, started by push, pull request, workflow dispatch, issue comment.
+    technology: GitHub Actions
+    parent: outbox-system
+  - id: wf-ci
+    kind: component
+    type: pipeline
+    name: CI
+    description: Runs on pull_request, push.
+    parent: ci
+    source: .github/workflows/ci.yml
+  - id: wf-claude
+    kind: component
+    type: pipeline
+    name: Claude
+    description: Runs on issue_comment, pull_request_review_comment, pull_request_review, issues.
+    parent: ci
+    source: .github/workflows/claude.yml
+  - id: wf-markdown-oneline
+    kind: component
+    type: pipeline
+    name: markdown-oneline
+    description: Runs on pull_request, push.
+    parent: ci
+    source: .github/workflows/markdown-oneline.yml
+  - id: wf-pr-review
+    kind: component
+    type: pipeline
+    name: PR review
+    description: Runs on workflow_run.
+    parent: ci
+    source: .github/workflows/pr-review.yml
+  - id: wf-release
+    kind: component
+    type: pipeline
+    name: Release
+    description: Runs on push, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/release.yml
+  - id: wf-test
+    kind: component
+    type: pipeline
+    name: test
+    description: Runs on push, pull_request, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/test.yml
+  - id: wf-verify
+    kind: component
+    type: pipeline
+    name: Verify
+    description: Runs on pull_request, push, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/verify.yml
+  - id: outbox
+    kind: container
+    type: cli
+    name: outbox
+    description: Competitive async outbox harness for three Grok-class agents.
+    technology: Python
+    parent: outbox-system
+    source: src/outbox
+  - id: outbox-agents
+    kind: component
+    type: module
+    name: agents
+    description: Policy agents that stand in for three Grok bots when no API key is set.
+    technology: Python
+    parent: outbox
+    source: src/outbox/agents.py
+  - id: outbox-arena
+    kind: component
+    type: module
+    name: arena
+    description: 'Tick-based arena: agents act, relay delivers, observer never synthesizes mid-race.'
+    technology: Python
+    parent: outbox
+    source: src/outbox/arena.py
+  - id: outbox-belt
+    kind: component
+    type: module
+    name: belt
+    description: 'Belt profile: stage-to-stage handoffs as immutable outbox messages.'
+    technology: Python
+    parent: outbox
+    source: src/outbox/belt.py
+  - id: outbox-claimdesk
+    kind: component
+    type: module
+    name: claimdesk
+    description: "Claim desk: race two verifiers on a draft's factual claims before it merges."
+    technology: Python
+    parent: outbox
+    source: src/outbox/claimdesk.py
+  - id: outbox-cli
+    kind: component
+    type: module
+    name: cli
+    description: 'CLI: init an arena, run policy bots, watch a ledger, score a closed trial.'
+    technology: Python
+    parent: outbox
+    source: src/outbox/cli.py
+  - id: outbox-mailbox
+    kind: component
+    type: module
+    name: mailbox
+    description: Filesystem inbox/outbox with atomic writes and a private state file.
+    technology: Python
+    parent: outbox
+    source: src/outbox/mailbox.py
+  - id: outbox-protocol
+    kind: component
+    type: module
+    name: protocol
+    description: Message contract for the competitive outbox.
+    technology: Python
+    parent: outbox
+    source: src/outbox/protocol.py
+  - id: outbox-score
+    kind: component
+    type: module
+    name: score
+    description: 'Close a task: pick a winner from the ledger, score against ground truth.'
+    technology: Python
+    parent: outbox
+    source: src/outbox/score.py
+  - id: arena
+    kind: container
+    type: storage
+    name: arena
+    description: One folder per trial. It holds each agent's inbox, outbox and private state, the ledger and 
+      the rejected messages.
+    technology: JSON files
+    parent: outbox-system
+    data: public
+  - id: experimenter
+    kind: person
+    type: user
+    name: Experimenter
+    description: Runs a trial or a task family and reads who was right, and when.
+relations:
+  - from: outbox-agents
+    to: outbox-protocol
+    kind: depends
+    source: src/outbox/agents.py
+  - from: outbox-arena
+    to: outbox-agents
+    kind: depends
+    source: src/outbox/arena.py
+  - from: outbox-arena
+    to: outbox-mailbox
+    kind: depends
+    source: src/outbox/arena.py
+  - from: outbox-arena
+    to: outbox-protocol
+    kind: depends
+    source: src/outbox/arena.py
+  - from: outbox-arena
+    to: outbox-score
+    kind: depends
+    source: src/outbox/arena.py
+  - from: outbox-belt
+    to: outbox-mailbox
+    kind: depends
+    source: src/outbox/belt.py
+  - from: outbox-belt
+    to: outbox-score
+    kind: depends
+    source: src/outbox/belt.py
+  - from: outbox-claimdesk
+    to: outbox-arena
+    kind: depends
+    source: src/outbox/claimdesk.py
+  - from: outbox-claimdesk
+    to: outbox-mailbox
+    kind: depends
+    source: src/outbox/claimdesk.py
+  - from: outbox-claimdesk
+    to: outbox-score
+    kind: depends
+    source: src/outbox/claimdesk.py
+  - from: outbox-cli
+    to: outbox-arena
+    kind: depends
+    source: src/outbox/cli.py
+  - from: outbox-cli
+    to: outbox-mailbox
+    kind: depends
+    source: src/outbox/cli.py
+  - from: outbox-cli
+    to: outbox-score
+    kind: depends
+    source: src/outbox/cli.py
+  - from: outbox-mailbox
+    to: outbox-protocol
+    kind: depends
+    source: src/outbox/mailbox.py
+  - from: wf-ci
+    to: bamr87-bamr87
+    label: standard-ci.yml
+    source: .github/workflows/ci.yml
+  - from: wf-pr-review
+    to: bamr87-bamr87
+    label: pr-review.yml
+    source: .github/workflows/pr-review.yml
+  - from: wf-release
+    to: bamr87-bamr87
+    label: release-please.yml
+    source: .github/workflows/release.yml
+  - from: wf-verify
+    to: bamr87-bamr87
+    label: fleet-verify.yml
+    source: .github/workflows/verify.yml
+  - from: experimenter
+    to: outbox
+    label: runs and replays trials
+    technology: CLI
+  - from: outbox
+    to: arena
+    label: writes messages, replays the ledger
+    technology: JSON
+views:
+  - id: landscape
+    name: Landscape
+    kind: landscape
+  - id: containers
+    name: Containers
+  - id: ci-components
+    name: CI components
+    kind: component
+    scope: ci
+  - id: outbox-components
+    name: outbox components
+    kind: component
+    scope: outbox

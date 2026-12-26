@@ -1,0 +1,260 @@
+schema: arch-model/v1
+name: posthog-xe
+description: "Self-hosted PostHog on the XE node: the pinned hobby Compose stack, env templates, PostgreSQL and
+  ClickHouse backups, monitoring notes and a rollback runbook, as shared fleet infrastructure for the fleet's public
+  web surfaces."
+owner: Amr
+elements:
+  - id: posthog-xe
+    kind: system
+    type: system
+    name: posthog-xe
+    description: "Self-hosted PostHog on the XE node: the pinned hobby Compose stack, env templates, PostgreSQL
+      and ClickHouse backups, monitoring notes and a rollback runbook, as shared fleet infrastructure for the fleet's
+      public web surfaces."
+    url: https://github.com/bash-365/posthog-xe
+  - id: bamr87-bamr87
+    kind: system
+    type: system
+    name: bamr87/bamr87
+    external: true
+    design: hub
+    description: The fleet's hub. This repository calls its shared workflows.
+  - id: ci
+    kind: container
+    type: pipeline
+    name: CI
+    description: Automation on GitHub, started by push, pull request, workflow dispatch.
+    technology: GitHub Actions
+    parent: posthog-xe
+  - id: wf-ci
+    kind: component
+    type: pipeline
+    name: CI
+    description: Runs on push, pull_request.
+    parent: ci
+    source: .github/workflows/ci.yml
+  - id: wf-release
+    kind: component
+    type: pipeline
+    name: Release
+    description: Runs on push, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/release.yml
+  - id: owner
+    kind: person
+    type: user
+    name: Owner
+    description: Approves the deployment, runs it and reads the analytics.
+  - id: visitor
+    kind: person
+    type: user
+    name: Site visitor
+    description: Someone who opens a public site of the fleet that has opted in.
+  - id: public-sites
+    kind: system
+    type: system
+    name: Public web surfaces
+    description: Public sites and browser apps of the fleet that send analytics with posthog-js. Gitorio is 
+      the first candidate.
+    external: true
+    design: fleet
+  - id: posthog-upstream
+    kind: system
+    type: system
+    name: PostHog upstream
+    description: The PostHog repository. scripts/fetch-upstream.sh checks out one pinned commit of it.
+    external: true
+    url: https://github.com/PostHog/posthog
+  - id: lets-encrypt
+    kind: system
+    type: system
+    name: Let's Encrypt
+    description: Issues the certificate for the domain the stack is served on.
+    external: true
+  - id: stack-tools
+    kind: container
+    type: cli
+    name: Stack scripts
+    description: Fetches the pinned PostHog release, writes its settings, starts and stops the stack, checks 
+      its health and makes backups.
+    technology: Bash
+    parent: posthog-xe
+  - id: proxy
+    kind: container
+    type: gateway
+    name: Proxy
+    description: 'The one door to the stack: serves the PostHog page and takes in events over TLS.'
+    technology: Caddy
+    parent: posthog-xe
+    status: planned
+  - id: posthog
+    kind: container
+    name: PostHog
+    description: 'The analytics product, about 54 containers in all: event capture, processing, session replay and
+      the web page.'
+    technology: Python, Django, Rust
+    parent: posthog-xe
+    status: planned
+  - id: queue
+    kind: container
+    type: queue
+    name: Event queue
+    description: Holds events between capture and processing.
+    technology: Redpanda
+    parent: posthog-xe
+    status: planned
+  - id: clickhouse
+    kind: container
+    type: database
+    name: ClickHouse
+    description: Stores events and what is computed from them. It grows with use.
+    technology: ClickHouse
+    parent: posthog-xe
+    status: planned
+  - id: db
+    kind: container
+    type: database
+    name: Postgres
+    description: Stores PostHog's accounts, project and settings. It is the stack's own server, not the 
+      fleet's shared one.
+    technology: PostgreSQL
+    parent: posthog-xe
+    status: planned
+  - id: redis
+    kind: container
+    type: cache
+    name: Redis
+    description: Cache and short-lived state of the stack.
+    technology: Redis
+    parent: posthog-xe
+    status: planned
+  - id: object-store
+    kind: container
+    type: storage
+    name: Object storage
+    description: Stores session recordings and uploads.
+    technology: SeaweedFS
+    parent: posthog-xe
+    status: planned
+  - id: backup-files
+    kind: container
+    type: storage
+    name: Backups
+    description: Checksummed dumps of Postgres and archives of ClickHouse. The scripts have not run against a 
+      live stack yet.
+    technology: Files
+    parent: posthog-xe
+    status: planned
+relations:
+  - from: wf-release
+    to: bamr87-bamr87
+    label: release-please.yml
+    source: .github/workflows/release.yml
+  - from: visitor
+    to: public-sites
+    label: opens
+    technology: HTTPS
+  - from: public-sites
+    to: proxy
+    kind: calls
+    label: page views, replays, errors
+    technology: HTTPS, posthog-js
+    encrypted: true
+  - from: owner
+    to: proxy
+    label: reads analytics
+    technology: HTTPS
+    encrypted: true
+  - from: owner
+    to: stack-tools
+    label: runs the stack
+    technology: CLI
+  - from: proxy
+    to: posthog
+    kind: calls
+    label: passes requests on
+    technology: HTTP
+  - from: proxy
+    to: lets-encrypt
+    kind: calls
+    label: gets a certificate
+    technology: ACME
+  - from: posthog
+    to: queue
+    kind: publishes
+    label: events
+    technology: Kafka protocol
+  - from: posthog
+    to: clickhouse
+    label: stores and queries events
+  - from: posthog
+    to: db
+    label: accounts and settings
+    technology: PostgreSQL
+  - from: posthog
+    to: redis
+    label: cache
+    technology: Redis
+  - from: posthog
+    to: object-store
+    label: recordings
+    technology: S3 API
+  - from: stack-tools
+    to: posthog-upstream
+    kind: calls
+    label: fetches the pinned commit
+    technology: Git
+  - from: stack-tools
+    to: db
+    kind: reads
+    label: dumps for backup
+    technology: pg_dumpall
+  - from: stack-tools
+    to: clickhouse
+    kind: reads
+    label: archives the volume
+    technology: tar
+  - from: stack-tools
+    to: backup-files
+    kind: writes
+    label: backups
+views:
+  - id: landscape
+    name: Landscape
+    kind: landscape
+  - id: containers
+    name: Containers
+  - id: ci-components
+    name: CI components
+    kind: component
+    scope: ci
+decisions:
+  - id: public-ingest-door
+    title: Decide how public browsers reach the stack before installing it
+    date: '2026-12-26'
+    context: "Browsers on public sites must be able to send events, so capture needs an HTTPS address on the internet
+      (hub docs/adr/0032-posthog-self-hosted-on-xe.md:48). The settings assume that Caddy answers on a real hostname
+      whose DNS points at the host and gets a certificate from Let's Encrypt (.env.example:6-8). The planned host
+      is a home node that runs rootless Podman (README.md:11). There, a container cannot bind a port below 1024
+      (hub projects/fleet-infra/hardware/runbooks/steamos-containers/README.md:74), and nothing on the node may
+      listen on the LAN without a token (hub _data/ports.yml:281-288). The stack as written would therefore be unreachable,
+      or would open the home network with its admin page on the same address as capture. Hub issue #1371 tracks
+      networking and has no recorded answer in this repository."
+    options:
+      - A named Cloudflare tunnel that forwards only the capture and replay paths. The PostHog page stays on 
+        loopback.
+      - Run the stack on a cloud virtual machine with ports 80 and 443 open.
+      - Use PostHog Cloud for public sites, which ADR 0032 keeps as an option, and do not install the stack.
+    decision: 'Take the first option if the stack stays on the node. The hub already runs cloudflared for its MCP
+      server, so the tool and its runbook exist. It needs no open port and keeps the admin page off the internet.
+      If the platform check of #1369 fails, take the third option rather than the second, because it costs nothing
+      to run.'
+    consequences: Only event capture is public. Certificates move from Caddy to the tunnel, so TLS_BLOCK and 
+      the DOMAIN note change. Analytics then depend on Cloudflare and on the home connection, which the sites 
+      already have to tolerate.
+    elements:
+      - proxy
+      - public-sites
+      - posthog
+      - visitor

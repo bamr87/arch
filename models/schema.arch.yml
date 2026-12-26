@@ -1,0 +1,121 @@
+schema: arch-model/v1
+name: SCHEMA
+description: 'Pyramid Schema: the SCHEMA.md protocol and linter that let AI agents look up repo structure instead
+  of guessing it.'
+owner: Amr
+elements:
+  - id: schema
+    kind: system
+    type: system
+    name: SCHEMA
+    description: 'Pyramid Schema: the SCHEMA.md protocol and linter that let AI agents look up repo structure instead
+      of guessing it.'
+    url: https://github.com/bamr87/SCHEMA
+  - id: ci
+    kind: container
+    type: pipeline
+    name: CI
+    description: Automation on GitHub, started by push, pull request, issue comment, pull request review 
+      comment.
+    technology: GitHub Actions
+    parent: schema
+  - id: wf-ci
+    kind: component
+    type: pipeline
+    name: ci
+    description: Runs on push, pull_request.
+    parent: ci
+    source: .github/workflows/ci.yml
+  - id: wf-claude
+    kind: component
+    type: pipeline
+    name: Claude
+    description: Runs on issue_comment, pull_request_review_comment, pull_request_review, issues.
+    parent: ci
+    source: .github/workflows/claude.yml
+  - id: wf-maintenance
+    kind: component
+    type: pipeline
+    name: maintenance
+    description: Runs on schedule, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/maintenance.yml
+  - id: spec
+    kind: container
+    type: storage
+    name: Specification
+    description: "The SCHEMA.md protocol: what each folder's map must say, and the templates for it."
+    technology: Markdown
+    parent: schema
+    data: public
+  - id: schema-lint
+    kind: container
+    type: cli
+    name: schema_lint
+    description: Creates, checks and repairs the maps of a repository.
+    technology: Python
+    parent: schema
+  - id: schema-dist
+    kind: container
+    type: cli
+    name: schema_dist
+    description: Records a hash for every file that other repositories copy, and checks their copies against 
+      it.
+    technology: Python
+    parent: schema
+  - id: schema-bench
+    kind: container
+    type: cli
+    name: schema_bench
+    description: Compares how many tokens an agent reads with the maps and with a full file listing.
+    technology: Python
+    parent: schema
+  - id: author
+    kind: person
+    type: user
+    name: Repository author
+    description: A person or an agent that writes and reads the maps.
+  - id: consumers
+    kind: system
+    type: system
+    name: Repositories with maps
+    description: The hub and other repositories that keep a copy of the linter.
+    external: true
+    design: fleet
+views:
+  - id: containers
+    name: Containers
+  - id: ci-components
+    name: CI components
+    kind: component
+    scope: ci
+relations:
+  - from: author
+    to: spec
+    kind: reads
+    label: the protocol
+  - from: author
+    to: schema-lint
+    label: checks a repository
+    technology: CLI
+  - from: author
+    to: schema-bench
+    label: measures
+    technology: CLI
+  - from: schema-lint
+    to: spec
+    label: implements
+  - from: schema-dist
+    to: consumers
+    kind: reads
+    label: checks the copies
+    technology: files
+  - from: schema-dist
+    to: schema-lint
+    kind: reads
+    label: the source of the copies
+    technology: files
+  - from: ci
+    to: schema-lint
+    label: checks this repository
+    technology: Python

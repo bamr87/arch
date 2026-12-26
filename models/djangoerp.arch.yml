@@ -1,0 +1,1821 @@
+schema: arch-model/v1
+name: djangoerp
+description: 'Modular Django REST ERP: double-entry accounting, inventory, purchasing, sales, manufacturing and
+  MRP planning.'
+owner: Amr
+elements:
+  - id: djangoerp
+    kind: system
+    type: system
+    name: djangoerp
+    description: 'Modular Django REST ERP: double-entry accounting, inventory, purchasing, sales, manufacturing
+      and MRP planning.'
+    url: https://github.com/bash-365/djangoerp
+  - id: bamr87-bamr87
+    kind: system
+    type: system
+    name: bamr87/bamr87
+    external: true
+    design: hub
+    description: The fleet's hub. Its shared workflows run in this repository's automation.
+  - id: ci
+    kind: container
+    type: pipeline
+    name: CI
+    description: Automation on GitHub, started by push, pull request, workflow dispatch, issue comment.
+    technology: GitHub Actions
+    parent: djangoerp
+  - id: wf-ci
+    kind: component
+    type: pipeline
+    name: CI
+    description: Runs on pull_request, push.
+    parent: ci
+    source: .github/workflows/ci.yml
+  - id: wf-claude
+    kind: component
+    type: pipeline
+    name: Claude
+    description: Runs on issue_comment, pull_request_review_comment, pull_request_review, issues.
+    parent: ci
+    source: .github/workflows/claude.yml
+  - id: wf-conformance
+    kind: component
+    type: pipeline
+    name: Conformance
+    description: Runs on pull_request, push.
+    parent: ci
+    source: .github/workflows/conformance.yml
+  - id: wf-markdown-oneline
+    kind: component
+    type: pipeline
+    name: markdown-oneline
+    description: Runs on pull_request, push.
+    parent: ci
+    source: .github/workflows/markdown-oneline.yml
+  - id: wf-pr-review
+    kind: component
+    type: pipeline
+    name: PR review
+    description: Runs on workflow_run.
+    parent: ci
+    source: .github/workflows/pr-review.yml
+  - id: wf-release
+    kind: component
+    type: pipeline
+    name: Release
+    description: Runs on push, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/release.yml
+  - id: wf-verify
+    kind: component
+    type: pipeline
+    name: Verify
+    description: Runs on pull_request, push, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/verify.yml
+  - id: db
+    kind: container
+    type: database
+    name: db
+    technology: PostgreSQL
+    parent: djangoerp
+    image: postgres:18-alpine
+    port: 5432
+    env:
+      POSTGRES_USER: djangoerp
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: djangoerp
+    source: docker-compose.yml
+    description: "Holds the company's books: ledger, invoices, partners, stock, orders and users."
+    data: confidential
+  - id: redis
+    kind: container
+    type: cache
+    name: redis
+    technology: Redis
+    parent: djangoerp
+    image: redis:8-alpine
+    port: 6379
+    source: docker-compose.yml
+    description: Celery's broker and result store.
+  - id: web
+    kind: container
+    type: webapp
+    name: web
+    technology: Python, Django
+    parent: djangoerp
+    port: 8000
+    env:
+      DJANGO_SETTINGS_MODULE: djangoerp.settings.dev
+      SECRET_KEY: ${SECRET_KEY}
+      ALLOWED_HOSTS: localhost,127.0.0.1,0.0.0.0,web,[::1]
+      DATABASE_URL: ${DATABASE_URL}
+      REDIS_URL: redis://redis:6379/0
+      CELERY_TASK_ALWAYS_EAGER: ${CELERY_TASK_ALWAYS_EAGER}
+      PYTHONBREAKPOINT: debugpy.breakpoint
+      DJANGO_SUPERUSER_USERNAME: ${DJANGO_SUPERUSER_USERNAME}
+      DJANGO_SUPERUSER_EMAIL: ${DJANGO_SUPERUSER_EMAIL}
+      DJANGO_SUPERUSER_PASSWORD: ${DJANGO_SUPERUSER_PASSWORD}
+      DJANGO_SUPERUSER_ROLE: ${DJANGO_SUPERUSER_ROLE}
+      DEBUGPY_ENABLE: ${DEBUGPY_ENABLE}
+      DEBUGPY_WAIT: ${DEBUGPY_WAIT}
+    source: docker-compose.yml
+    description: 'Serves the ERP: the REST API for every module, the workspace at /app/, the simulation console
+      and the admin.'
+    data: confidential
+  - id: worker
+    kind: container
+    type: worker
+    name: worker
+    parent: djangoerp
+    env:
+      DJANGO_SETTINGS_MODULE: djangoerp.settings.dev
+      SECRET_KEY: ${SECRET_KEY}
+      ALLOWED_HOSTS: localhost,127.0.0.1,0.0.0.0,web,[::1]
+      DATABASE_URL: ${DATABASE_URL}
+      REDIS_URL: redis://redis:6379/0
+      CELERY_TASK_ALWAYS_EAGER: 'False'
+      PYTHONBREAKPOINT: debugpy.breakpoint
+      DJANGO_SUPERUSER_USERNAME: ${DJANGO_SUPERUSER_USERNAME}
+      DJANGO_SUPERUSER_EMAIL: ${DJANGO_SUPERUSER_EMAIL}
+      DJANGO_SUPERUSER_PASSWORD: ${DJANGO_SUPERUSER_PASSWORD}
+      DJANGO_SUPERUSER_ROLE: ${DJANGO_SUPERUSER_ROLE}
+      DEBUGPY_ENABLE: ${DEBUGPY_ENABLE}
+      RUN_MIGRATIONS: '0'
+      BOOTSTRAP_ADMIN: '0'
+    source: docker-compose.yml
+    description: Runs reports, MRP and simulation experiments with Celery. Optional in development, where web 
+      runs them itself.
+    data: confidential
+  - id: accountant
+    kind: person
+    type: user
+    name: Accountant
+    description: Posts entries and invoices, runs orders, stock and planning, and reads reports.
+  - id: auditor
+    kind: person
+    type: user
+    name: Auditor
+    description: Reads journal lines, invoices and payments. Cannot change them.
+  - id: erp-admin
+    kind: person
+    type: user
+    name: Administrator
+    description: Manages users and roles and reads the audit log. Can also do what an accountant does.
+  - id: claude-api
+    kind: system
+    type: system
+    name: Claude API
+    description: Makes the agents' decisions in the simulation when a scenario uses the llm driver.
+    external: true
+  - id: web-accounts
+    kind: component
+    type: module
+    name: accounts
+    technology: Python
+    parent: web
+    source: accounts
+  - id: web-coa
+    kind: component
+    type: module
+    name: coa
+    technology: Python
+    parent: web
+    source: coa
+  - id: web-company
+    kind: component
+    type: module
+    name: company
+    technology: Python
+    parent: web
+    source: company
+  - id: web-core
+    kind: component
+    type: module
+    name: core
+    technology: Python
+    parent: web
+    source: core
+  - id: web-djangoerp
+    kind: component
+    type: module
+    name: djangoerp
+    technology: Python
+    parent: web
+    source: djangoerp
+  - id: web-inventory
+    kind: component
+    type: module
+    name: inventory
+    technology: Python
+    parent: web
+    source: inventory
+  - id: web-invoices
+    kind: component
+    type: module
+    name: invoices
+    technology: Python
+    parent: web
+    source: invoices
+  - id: web-journal
+    kind: component
+    type: module
+    name: journal
+    technology: Python
+    parent: web
+    source: journal
+  - id: web-manufacturing
+    kind: component
+    type: module
+    name: manufacturing
+    technology: Python
+    parent: web
+    source: manufacturing
+  - id: web-mrp
+    kind: component
+    type: module
+    name: mrp
+    technology: Python
+    parent: web
+    source: mrp
+  - id: web-partners
+    kind: component
+    type: module
+    name: partners
+    technology: Python
+    parent: web
+    source: partners
+  - id: web-products
+    kind: component
+    type: module
+    name: products
+    technology: Python
+    parent: web
+    source: products
+  - id: web-purchasing
+    kind: component
+    type: module
+    name: purchasing
+    technology: Python
+    parent: web
+    source: purchasing
+  - id: web-reports
+    kind: component
+    type: module
+    name: reports
+    technology: Python
+    parent: web
+    source: reports
+  - id: web-sales
+    kind: component
+    type: module
+    name: sales
+    technology: Python
+    parent: web
+    source: sales
+  - id: web-simulation
+    kind: component
+    type: module
+    name: simulation
+    technology: Python
+    parent: web
+    source: simulation
+  - id: web-workspace
+    kind: component
+    type: module
+    name: workspace
+    technology: Python
+    parent: web
+    source: workspace
+relations:
+  - from: web
+    to: db
+    technology: SQL
+    source: docker-compose.yml
+    label: reads and posts the books
+  - from: web
+    to: redis
+    technology: RESP
+    source: docker-compose.yml
+    label: queues tasks
+  - from: wf-ci
+    to: bamr87-bamr87
+    label: standard-ci.yml
+    source: .github/workflows/ci.yml
+  - from: wf-conformance
+    to: bamr87-bamr87
+    label: fleet-conformance.yml
+    source: .github/workflows/conformance.yml
+  - from: wf-pr-review
+    to: bamr87-bamr87
+    label: pr-review.yml
+    source: .github/workflows/pr-review.yml
+  - from: wf-release
+    to: bamr87-bamr87
+    label: release-please.yml
+    source: .github/workflows/release.yml
+  - from: wf-verify
+    to: bamr87-bamr87
+    label: fleet-verify.yml
+    source: .github/workflows/verify.yml
+  - from: worker
+    to: db
+    technology: SQL
+    source: docker-compose.yml
+    label: reads the books, writes results
+  - from: worker
+    to: redis
+    technology: RESP
+    source: docker-compose.yml
+    label: takes tasks from the queue
+  - from: accountant
+    to: web
+    label: keeps the books and runs operations
+    technology: HTTP, JWT
+    authenticated: true
+  - from: auditor
+    to: web
+    kind: reads
+    label: reviews posted documents
+    technology: HTTP, JWT
+    authenticated: true
+  - from: erp-admin
+    to: web
+    label: manages users and roles
+    technology: HTTP, JWT
+    authenticated: true
+  - from: worker
+    to: claude-api
+    kind: calls
+    label: asks for simulated decisions (optional)
+    technology: HTTPS
+    encrypted: true
+    authenticated: true
+  - from: web
+    to: claude-api
+    kind: calls
+    label: asks for simulated decisions (optional)
+    technology: HTTPS
+    encrypted: true
+    authenticated: true
+  - from: web-accounts
+    to: web-core
+    kind: depends
+    source: accounts/models.py
+  - from: web-coa
+    to: web-accounts
+    kind: depends
+    source: coa/tests.py
+  - from: web-coa
+    to: web-core
+    kind: depends
+    source: coa/models.py
+  - from: web-coa
+    to: web-journal
+    kind: depends
+    source: coa/tests.py
+  - from: web-coa
+    to: web-reports
+    kind: depends
+    source: coa/tests.py
+  - from: web-company
+    to: web-accounts
+    kind: depends
+    source: company/tests.py
+  - from: web-company
+    to: web-core
+    kind: depends
+    source: company/models.py
+  - from: web-core
+    to: web-accounts
+    kind: depends
+    source: core/audit.py
+  - from: web-core
+    to: web-coa
+    kind: depends
+    source: core/demo.py
+  - from: web-core
+    to: web-inventory
+    kind: depends
+    source: core/demo.py
+  - from: web-core
+    to: web-invoices
+    kind: depends
+    source: core/tests.py
+  - from: web-core
+    to: web-journal
+    kind: depends
+    source: core/tests.py
+  - from: web-core
+    to: web-manufacturing
+    kind: depends
+    source: core/demo.py
+  - from: web-core
+    to: web-mrp
+    kind: depends
+    source: core/tests.py
+  - from: web-core
+    to: web-partners
+    kind: depends
+    source: core/demo.py
+  - from: web-core
+    to: web-products
+    kind: depends
+    source: core/demo.py
+  - from: web-core
+    to: web-purchasing
+    kind: depends
+    source: core/tests.py
+  - from: web-core
+    to: web-reports
+    kind: depends
+    source: core/tests.py
+  - from: web-core
+    to: web-sales
+    kind: depends
+    source: core/tests.py
+  - from: web-inventory
+    to: web-accounts
+    kind: depends
+    source: inventory/tests.py
+  - from: web-inventory
+    to: web-core
+    kind: depends
+    source: inventory/models.py
+  - from: web-inventory
+    to: web-products
+    kind: depends
+    source: inventory/tests.py
+  - from: web-invoices
+    to: web-accounts
+    kind: depends
+    source: invoices/tests.py
+  - from: web-invoices
+    to: web-core
+    kind: depends
+    source: invoices/models.py
+  - from: web-invoices
+    to: web-journal
+    kind: depends
+    source: invoices/services.py
+  - from: web-journal
+    to: web-accounts
+    kind: depends
+    source: journal/tests.py
+  - from: web-journal
+    to: web-coa
+    kind: depends
+    source: journal/models.py
+  - from: web-journal
+    to: web-core
+    kind: depends
+    source: journal/services.py
+  - from: web-journal
+    to: web-reports
+    kind: depends
+    source: journal/tests.py
+  - from: web-manufacturing
+    to: web-accounts
+    kind: depends
+    source: manufacturing/tests.py
+  - from: web-manufacturing
+    to: web-coa
+    kind: depends
+    source: manufacturing/tests.py
+  - from: web-manufacturing
+    to: web-core
+    kind: depends
+    source: manufacturing/models.py
+  - from: web-manufacturing
+    to: web-inventory
+    kind: depends
+    source: manufacturing/services.py
+  - from: web-manufacturing
+    to: web-journal
+    kind: depends
+    source: manufacturing/services.py
+  - from: web-mrp
+    to: web-accounts
+    kind: depends
+    source: mrp/tests.py
+  - from: web-mrp
+    to: web-core
+    kind: depends
+    source: mrp/models.py
+  - from: web-mrp
+    to: web-inventory
+    kind: depends
+    source: mrp/engine.py
+  - from: web-mrp
+    to: web-manufacturing
+    kind: depends
+    source: mrp/engine.py
+  - from: web-mrp
+    to: web-products
+    kind: depends
+    source: mrp/engine.py
+  - from: web-mrp
+    to: web-purchasing
+    kind: depends
+    source: mrp/engine.py
+  - from: web-mrp
+    to: web-sales
+    kind: depends
+    source: mrp/engine.py
+  - from: web-partners
+    to: web-accounts
+    kind: depends
+    source: partners/tests.py
+  - from: web-partners
+    to: web-core
+    kind: depends
+    source: partners/models.py
+  - from: web-products
+    to: web-accounts
+    kind: depends
+    source: products/tests.py
+  - from: web-products
+    to: web-core
+    kind: depends
+    source: products/models.py
+  - from: web-products
+    to: web-partners
+    kind: depends
+    source: products/tests.py
+  - from: web-purchasing
+    to: web-accounts
+    kind: depends
+    source: purchasing/tests.py
+  - from: web-purchasing
+    to: web-core
+    kind: depends
+    source: purchasing/models.py
+  - from: web-purchasing
+    to: web-inventory
+    kind: depends
+    source: purchasing/services.py
+  - from: web-purchasing
+    to: web-journal
+    kind: depends
+    source: purchasing/services.py
+  - from: web-reports
+    to: web-accounts
+    kind: depends
+    source: reports/tests.py
+  - from: web-reports
+    to: web-coa
+    kind: depends
+    source: reports/report_generators.py
+  - from: web-reports
+    to: web-core
+    kind: depends
+    source: reports/models.py
+  - from: web-reports
+    to: web-journal
+    kind: depends
+    source: reports/report_generators.py
+  - from: web-sales
+    to: web-accounts
+    kind: depends
+    source: sales/tests.py
+  - from: web-sales
+    to: web-core
+    kind: depends
+    source: sales/models.py
+  - from: web-sales
+    to: web-inventory
+    kind: depends
+    source: sales/services.py
+  - from: web-sales
+    to: web-invoices
+    kind: depends
+    source: sales/services.py
+  - from: web-sales
+    to: web-journal
+    kind: depends
+    source: sales/services.py
+  - from: web-simulation
+    to: web-accounts
+    kind: depends
+    source: simulation/services.py
+  - from: web-simulation
+    to: web-coa
+    kind: depends
+    source: simulation/finance.py
+  - from: web-simulation
+    to: web-core
+    kind: depends
+    source: simulation/engine.py
+  - from: web-simulation
+    to: web-inventory
+    kind: depends
+    source: simulation/engine.py
+  - from: web-simulation
+    to: web-invoices
+    kind: depends
+    source: simulation/catalog.py
+  - from: web-simulation
+    to: web-journal
+    kind: depends
+    source: simulation/catalog.py
+  - from: web-simulation
+    to: web-manufacturing
+    kind: depends
+    source: simulation/catalog.py
+  - from: web-simulation
+    to: web-mrp
+    kind: depends
+    source: simulation/catalog.py
+  - from: web-simulation
+    to: web-partners
+    kind: depends
+    source: simulation/finance.py
+  - from: web-simulation
+    to: web-products
+    kind: depends
+    source: simulation/engine.py
+  - from: web-simulation
+    to: web-purchasing
+    kind: depends
+    source: simulation/catalog.py
+  - from: web-simulation
+    to: web-reports
+    kind: depends
+    source: simulation/finance.py
+  - from: web-simulation
+    to: web-sales
+    kind: depends
+    source: simulation/catalog.py
+  - from: web-workspace
+    to: web-accounts
+    kind: depends
+    source: workspace/services.py
+  - from: web-workspace
+    to: web-inventory
+    kind: depends
+    source: workspace/services.py
+  - from: web-workspace
+    to: web-invoices
+    kind: depends
+    source: workspace/tests.py
+  - from: web-workspace
+    to: web-journal
+    kind: depends
+    source: workspace/services.py
+  - from: web-workspace
+    to: web-manufacturing
+    kind: depends
+    source: workspace/tests.py
+  - from: web-workspace
+    to: web-partners
+    kind: depends
+    source: workspace/tests.py
+  - from: web-workspace
+    to: web-purchasing
+    kind: depends
+    source: workspace/tests.py
+  - from: web-workspace
+    to: web-reports
+    kind: depends
+    source: workspace/services.py
+  - from: web-workspace
+    to: web-sales
+    kind: depends
+    source: workspace/tests.py
+entities:
+  - id: account_type
+    name: AccountType
+    store: db
+    description: Account types such as Asset, Liability, Equity, Revenue, Expense
+    fields:
+      - name: id
+        type: bigint
+        pk: true
+      - name: name
+        unique: true
+      - name: code
+        unique: true
+      - name: description
+        type: text
+    source: coa/models.py:6
+  - id: agent_decision
+    name: AgentDecision
+    store: db
+    description: 'The semantic trace: one row per thing an agent decided or did, with what it'
+    fields:
+      - name: id
+        type: bigint
+        pk: true
+      - name: scenario_id
+        type: bigint
+      - name: agent_id
+        type: bigint
+      - name: tick
+        type: integer
+      - name: sim_date
+        type: date
+      - name: kind
+      - name: action
+      - name: summary
+      - name: rationale
+        type: text
+      - name: observation
+        type: json
+      - name: payload
+        type: json
+      - name: documents
+        type: json
+      - name: driver
+      - name: status
+      - name: error
+        type: text
+      - name: model
+      - name: input_tokens
+        type: integer
+      - name: output_tokens
+        type: integer
+      - name: cost
+        type: decimal
+      - name: created_at
+        type: datetime
+    source: simulation/models.py:178
+  - id: audit_log
+    name: AuditLog
+    store: db
+    description: Audit trail for security monitoring
+    fields:
+      - name: id
+        type: bigint
+        pk: true
+      - name: user_id
+        type: bigint
+        nullable: true
+      - name: timestamp
+        type: datetime
+      - name: action
+      - name: model_name
+      - name: object_id
+        nullable: true
+      - name: object_repr
+      - name: ip_address
+        nullable: true
+      - name: user_agent
+        type: text
+      - name: details
+        type: json
+        nullable: true
+    source: accounts/models.py:27
+  - id: bomline
+    name: BOMLine
+    store: db
+    fields:
+      - name: id
+        type: bigint
+        pk: true
+      - name: bom_id
+        type: bigint
+      - name: component_id
+        type: bigint
+      - name: quantity
+        type: decimal
+    source: manufacturing/models.py:35
+  - id: invoice_line_item
+    name: InvoiceLineItem
+    store: db
+    fields:
+      - name: id
+        type: bigint
+        pk: true
+      - name: invoice_id
+        type: bigint
+      - name: product_id
+        type: bigint
+        nullable: true
+      - name: description
+      - name: quantity
+        type: decimal
+      - name: unit_price
+        type: decimal
+      - name: total
+        type: decimal
+    source: invoices/models.py:46
+  - id: journal_entry
+    name: JournalEntry
+    store: db
+    fields:
+      - name: id
+        type: bigint
+        pk: true
+      - name: entry_number
+        unique: true
+      - name: date
+        type: date
+      - name: description
+        type: text
+      - name: status
+      - name: created_by_id
+        type: bigint
+        nullable: true
+      - name: source_reference
+        nullable: true
+        unique: true
+      - name: reverses_id
+        type: bigint
+        nullable: true
+        unique: true
+    source: journal/models.py:7
+  - id: journal_line
+    name: JournalLine
+    store: db
+    fields:
+      - name: id
+        type: bigint
+        pk: true
+      - name: entry_id
+        type: bigint
+        ref: journal_entry.id
+      - name: account_id
+        type: bigint
+      - name: debit
+        type: decimal
+      - name: credit
+        type: decimal
+      - name: reference
+        nullable: true
+    source: journal/models.py:36
+  - id: payment
+    name: Payment
+    store: db
+    fields:
+      - name: id
+        type: bigint
+        pk: true
+      - name: payment_reference
+        unique: true
+      - name: invoice_id
+        type: bigint
+      - name: amount
+        type: decimal
+      - name: payment_method
+      - name: payment_date
+        type: date
+      - name: deposit_account_id
+        type: bigint
+        nullable: true
+      - name: journal_entry_id
+        type: bigint
+        nullable: true
+        ref: journal_entry.id
+      - name: created_by_id
+        type: bigint
+        nullable: true
+      - name: created_at
+        type: datetime
+    source: invoices/models.py:62
+  - id: purchase_order_line
+    name: PurchaseOrderLine
+    store: db
+    fields:
+      - name: id
+        type: bigint
+        pk: true
+      - name: order_id
+        type: bigint
+      - name: product_id
+        type: bigint
+      - name: description
+      - name: quantity
+        type: decimal
+      - name: unit_price
+        type: decimal
+      - name: received_quantity
+        type: decimal
+    source: purchasing/models.py:52
+  - id: sales_order_line
+    name: SalesOrderLine
+    store: db
+    fields:
+      - name: id
+        type: bigint
+        pk: true
+      - name: order_id
+        type: bigint
+      - name: product_id
+        type: bigint
+      - name: description
+      - name: quantity
+        type: decimal
+      - name: unit_price
+        type: decimal
+      - name: shipped_quantity
+        type: decimal
+    source: sales/models.py:52
+  - id: saved_report
+    name: SavedReport
+    store: db
+    description: Saved report instances generated from templates
+    fields:
+      - name: id
+        type: bigint
+        pk: true
+      - name: template_id
+        type: bigint
+      - name: name
+      - name: parameters
+        type: json
+      - name: result_data
+        type: json
+      - name: status
+      - name: error_message
+        type: text
+      - name: created_by_id
+        type: bigint
+        nullable: true
+      - name: created_at
+        type: datetime
+    source: reports/models.py:35
+  - id: stock_level
+    name: StockLevel
+    store: db
+    description: Cached on-hand quantity and moving-average cost per product/warehouse,
+    fields:
+      - name: id
+        type: bigint
+        pk: true
+      - name: product_id
+        type: bigint
+      - name: warehouse_id
+        type: bigint
+      - name: quantity_on_hand
+        type: decimal
+      - name: average_cost
+        type: decimal
+    source: inventory/models.py:83
+  - id: tick_snapshot
+    name: TickSnapshot
+    store: db
+    description: 'Analytics only: the KPIs the controller compiled from the ledger at the end'
+    fields:
+      - name: id
+        type: bigint
+        pk: true
+      - name: scenario_id
+        type: bigint
+      - name: tick
+        type: integer
+      - name: sim_date
+        type: date
+      - name: kpis
+        type: json
+      - name: created_at
+        type: datetime
+    source: simulation/models.py:292
+  - id: account
+    name: Account
+    store: db
+    description: Chart of Accounts model with hierarchical structure
+    fields:
+      - name: id
+        type: bigint
+        pk: true
+      - name: code
+        unique: true
+      - name: name
+      - name: account_type_id
+        type: bigint
+        ref: account_type.id
+      - name: is_active
+        type: boolean
+      - name: parent_account_id
+        type: bigint
+        nullable: true
+      - name: description
+        type: text
+      - name: created_at
+        type: datetime
+      - name: updated_at
+        type: datetime
+    source: coa/models.py:22
+  - id: agent
+    name: Agent
+    store: db
+    description: An actor in the sandbox and, for the company's own agents, a resource with a
+    fields:
+      - name: id
+        type: bigint
+        pk: true
+      - name: scenario_id
+        type: bigint
+        ref: scenario.id
+      - name: code
+      - name: name
+      - name: role
+      - name: resource_kind
+      - name: partner_id
+        type: bigint
+        nullable: true
+        ref: business_partner.id
+      - name: line_id
+        type: bigint
+        nullable: true
+        ref: production_line.id
+      - name: user_id
+        type: bigint
+        nullable: true
+        unique: true
+      - name: brain
+      - name: model
+      - name: daily_cost
+        type: decimal
+      - name: cost_account_id
+        type: bigint
+        nullable: true
+        ref: account.id
+      - name: decision_interval
+      - name: policy
+        type: json
+      - name: state
+        type: json
+      - name: is_active
+        type: boolean
+      - name: decisions_count
+        type: integer
+      - name: llm_calls
+        type: integer
+      - name: ai_cost
+        type: decimal
+      - name: created_at
+        type: datetime
+      - name: updated_at
+        type: datetime
+    source: simulation/models.py:104
+  - id: bill_of_materials
+    name: BillOfMaterials
+    store: db
+    description: 'Recipe for one product: the component quantities that produce `quantity`'
+    fields:
+      - name: id
+        type: bigint
+        pk: true
+      - name: product_id
+        type: bigint
+        ref: product.id
+      - name: reference
+      - name: quantity
+        type: decimal
+      - name: is_active
+        type: boolean
+      - name: created_by_id
+        type: bigint
+        nullable: true
+      - name: created_at
+        type: datetime
+      - name: updated_at
+        type: datetime
+    source: manufacturing/models.py:7
+  - id: business_partner
+    name: BusinessPartner
+    store: db
+    description: 'A customer and/or supplier. Single-partner pattern (as in Odoo/Tryton): one'
+    fields:
+      - name: id
+        type: bigint
+        pk: true
+      - name: code
+        unique: true
+      - name: name
+      - name: is_customer
+        type: boolean
+      - name: is_supplier
+        type: boolean
+      - name: email
+      - name: phone
+      - name: address
+        type: text
+      - name: tax_id
+      - name: receivable_account_id
+        type: bigint
+        nullable: true
+        ref: account.id
+      - name: payable_account_id
+        type: bigint
+        nullable: true
+        ref: account.id
+      - name: is_active
+        type: boolean
+      - name: created_by_id
+        type: bigint
+        nullable: true
+      - name: created_at
+        type: datetime
+      - name: updated_at
+        type: datetime
+    source: partners/models.py:7
+  - id: company
+    name: Company
+    store: db
+    description: The legal entity whose books this installation keeps.
+    fields:
+      - name: id
+        type: bigint
+        pk: true
+      - name: name
+      - name: legal_name
+      - name: currency_code
+      - name: email
+      - name: phone
+      - name: address
+        type: text
+      - name: tax_id
+      - name: founded_on
+        type: date
+        nullable: true
+      - name: is_active
+        type: boolean
+      - name: created_by_id
+        type: bigint
+        nullable: true
+      - name: created_at
+        type: datetime
+      - name: updated_at
+        type: datetime
+    source: company/models.py:7
+  - id: document_sequence
+    name: DocumentSequence
+    store: db
+    description: Atomic per-prefix document numbering (JE-00001, PO-00001, SO-00001, ...).
+    fields:
+      - name: id
+        type: bigint
+        pk: true
+      - name: prefix
+        unique: true
+      - name: next_value
+        type: integer
+      - name: padding
+      - name: created_at
+        type: datetime
+      - name: updated_at
+        type: datetime
+    source: core/models.py:12
+  - id: experiment
+    name: Experiment
+    store: db
+    description: "A what-if: from the scenario's current state, run `horizon_ticks` ticks as"
+    fields:
+      - name: id
+        type: bigint
+        pk: true
+      - name: scenario_id
+        type: bigint
+        ref: scenario.id
+      - name: name
+      - name: description
+        type: text
+      - name: horizon_ticks
+      - name: changes
+        type: json
+      - name: driver
+      - name: status
+      - name: base_tick
+        type: integer
+        nullable: true
+      - name: base_date
+        type: date
+        nullable: true
+      - name: baseline
+        type: json
+      - name: variant
+        type: json
+      - name: summary
+        type: json
+      - name: error_message
+        type: text
+      - name: completed_at
+        type: datetime
+        nullable: true
+      - name: created_by_id
+        type: bigint
+        nullable: true
+      - name: created_at
+        type: datetime
+      - name: updated_at
+        type: datetime
+    source: simulation/models.py:315
+  - id: invoice
+    name: Invoice
+    store: db
+    fields:
+      - name: id
+        type: bigint
+        pk: true
+      - name: invoice_number
+        unique: true
+      - name: customer
+      - name: vendor
+        nullable: true
+      - name: partner_id
+        type: bigint
+        nullable: true
+        ref: business_partner.id
+      - name: sales_order_id
+        type: bigint
+        nullable: true
+        ref: sales_order.id
+      - name: due_date
+        type: date
+      - name: status
+      - name: total
+        type: decimal
+      - name: revenue_account_id
+        type: bigint
+        nullable: true
+        ref: account.id
+      - name: journal_entry_id
+        type: bigint
+        nullable: true
+        ref: journal_entry.id
+      - name: created_by_id
+        type: bigint
+        nullable: true
+      - name: created_at
+        type: datetime
+      - name: updated_at
+        type: datetime
+    source: invoices/models.py:7
+  - id: mrprun
+    name: MRPRun
+    store: db
+    description: One regenerative planning run for one warehouse, executed asynchronously by
+    fields:
+      - name: id
+        type: bigint
+        pk: true
+      - name: number
+        unique: true
+      - name: warehouse_id
+        type: bigint
+        ref: warehouse.id
+      - name: status
+      - name: as_of_date
+        type: date
+      - name: log
+        type: json
+      - name: error_message
+        type: text
+      - name: completed_at
+        type: datetime
+        nullable: true
+      - name: created_by_id
+        type: bigint
+        nullable: true
+      - name: created_at
+        type: datetime
+      - name: updated_at
+        type: datetime
+    source: mrp/models.py:7
+  - id: planned_order
+    name: PlannedOrder
+    store: db
+    description: 'A supply proposal: buy or make `quantity` of `product`, releasing on'
+    fields:
+      - name: id
+        type: bigint
+        pk: true
+      - name: run_id
+        type: bigint
+        ref: mrprun.id
+      - name: product_id
+        type: bigint
+        ref: product.id
+      - name: order_type
+      - name: quantity
+        type: decimal
+      - name: due_date
+        type: date
+      - name: release_date
+        type: date
+      - name: expedited
+        type: boolean
+      - name: demand_reference
+      - name: parent_id
+        type: bigint
+        nullable: true
+      - name: status
+      - name: converted_reference
+      - name: created_at
+        type: datetime
+      - name: updated_at
+        type: datetime
+    source: mrp/models.py:41
+  - id: product
+    name: Product
+    store: db
+    description: "The item master. procurement_type drives MRP: 'buy' shortages become planned"
+    fields:
+      - name: id
+        type: bigint
+        pk: true
+      - name: sku
+        unique: true
+      - name: name
+      - name: description
+        type: text
+      - name: category_id
+        type: bigint
+        nullable: true
+        ref: product_category.id
+      - name: uom_id
+        type: bigint
+        ref: unit_of_measure.id
+      - name: product_type
+      - name: procurement_type
+      - name: standard_cost
+        type: decimal
+      - name: sales_price
+        type: decimal
+      - name: lead_time_days
+        type: integer
+      - name: safety_stock
+        type: decimal
+      - name: min_order_qty
+        type: decimal
+      - name: order_multiple
+        type: decimal
+      - name: default_supplier_id
+        type: bigint
+        nullable: true
+        ref: business_partner.id
+      - name: is_active
+        type: boolean
+      - name: created_by_id
+        type: bigint
+        nullable: true
+      - name: created_at
+        type: datetime
+      - name: updated_at
+        type: datetime
+    source: products/models.py:51
+  - id: product_category
+    name: ProductCategory
+    store: db
+    description: Groups products and carries their GL posting defaults (the "item group
+    fields:
+      - name: id
+        type: bigint
+        pk: true
+      - name: name
+        unique: true
+      - name: description
+        type: text
+      - name: inventory_account_id
+        type: bigint
+        nullable: true
+        ref: account.id
+      - name: revenue_account_id
+        type: bigint
+        nullable: true
+        ref: account.id
+      - name: cogs_account_id
+        type: bigint
+        nullable: true
+        ref: account.id
+      - name: created_at
+        type: datetime
+      - name: updated_at
+        type: datetime
+    source: products/models.py:24
+  - id: production_job
+    name: ProductionJob
+    store: db
+    description: 'A work order scheduled on a production line: the hours it needs, the hours'
+    fields:
+      - name: id
+        type: bigint
+        pk: true
+      - name: scenario_id
+        type: bigint
+        ref: scenario.id
+      - name: line_id
+        type: bigint
+        ref: production_line.id
+      - name: work_order_id
+        type: bigint
+        unique: true
+        ref: work_order.id
+      - name: hours_required
+        type: decimal
+      - name: hours_done
+        type: decimal
+      - name: status
+      - name: queued_on
+        type: date
+      - name: started_on
+        type: date
+        nullable: true
+      - name: completed_on
+        type: date
+        nullable: true
+      - name: absorbed_value
+        type: decimal
+      - name: created_at
+        type: datetime
+      - name: updated_at
+        type: datetime
+    source: simulation/models.py:233
+  - id: production_line
+    name: ProductionLine
+    store: db
+    description: 'A capacity resource: `machines` parallel stations running `shifts` shifts a'
+    fields:
+      - name: id
+        type: bigint
+        pk: true
+      - name: scenario_id
+        type: bigint
+        ref: scenario.id
+      - name: code
+      - name: name
+      - name: family_id
+        type: bigint
+        ref: product_category.id
+      - name: machines
+      - name: shifts
+      - name: crew_per_machine
+        type: decimal
+      - name: capex
+        type: decimal
+      - name: useful_life_days
+        type: integer
+      - name: commissioned_on
+        type: date
+      - name: retired_on
+        type: date
+        nullable: true
+      - name: status
+      - name: wear
+        type: decimal
+      - name: run_hours
+        type: decimal
+      - name: accumulated_depreciation
+        type: decimal
+      - name: capex_entry
+      - name: created_at
+        type: datetime
+      - name: updated_at
+        type: datetime
+    source: simulation/models.py:57
+  - id: purchase_order
+    name: PurchaseOrder
+    store: db
+    description: 'Procure-to-pay document. Lifecycle: draft -> confirmed -> (partially_received)'
+    fields:
+      - name: id
+        type: bigint
+        pk: true
+      - name: number
+        unique: true
+      - name: supplier_id
+        type: bigint
+        ref: business_partner.id
+      - name: warehouse_id
+        type: bigint
+        ref: warehouse.id
+      - name: status
+      - name: order_date
+        type: date
+      - name: expected_date
+        type: date
+        nullable: true
+      - name: notes
+        type: text
+      - name: source_reference
+      - name: created_by_id
+        type: bigint
+        nullable: true
+      - name: created_at
+        type: datetime
+      - name: updated_at
+        type: datetime
+    source: purchasing/models.py:9
+  - id: report_template
+    name: ReportTemplate
+    store: db
+    description: Templates for financial reports
+    fields:
+      - name: id
+        type: bigint
+        pk: true
+      - name: name
+      - name: report_type
+      - name: description
+        type: text
+      - name: configuration
+        type: json
+      - name: is_system
+        type: boolean
+      - name: created_by_id
+        type: bigint
+        nullable: true
+      - name: created_at
+        type: datetime
+      - name: updated_at
+        type: datetime
+    source: reports/models.py:8
+  - id: sales_order
+    name: SalesOrder
+    store: db
+    description: 'Order-to-cash document and the demand source for MRP. Lifecycle:'
+    fields:
+      - name: id
+        type: bigint
+        pk: true
+      - name: number
+        unique: true
+      - name: customer_id
+        type: bigint
+        ref: business_partner.id
+      - name: warehouse_id
+        type: bigint
+        ref: warehouse.id
+      - name: status
+      - name: order_date
+        type: date
+      - name: requested_date
+        type: date
+        nullable: true
+      - name: notes
+        type: text
+      - name: created_by_id
+        type: bigint
+        nullable: true
+      - name: created_at
+        type: datetime
+      - name: updated_at
+        type: datetime
+    source: sales/models.py:9
+  - id: scenario
+    name: Scenario
+    store: db
+    description: 'One sandboxed economy: its clock, its random seed, the parameters the agents'
+    fields:
+      - name: id
+        type: bigint
+        pk: true
+      - name: name
+        unique: true
+      - name: description
+        type: text
+      - name: seed
+        type: integer
+      - name: start_date
+        type: date
+      - name: current_date
+        type: date
+      - name: tick
+        type: integer
+      - name: tick_days
+      - name: status
+      - name: driver
+      - name: agent_model
+      - name: parameters
+        type: json
+      - name: state
+        type: json
+      - name: warehouse_id
+        type: bigint
+        ref: warehouse.id
+      - name: error_message
+        type: text
+      - name: created_by_id
+        type: bigint
+        nullable: true
+      - name: created_at
+        type: datetime
+      - name: updated_at
+        type: datetime
+    source: simulation/models.py:15
+  - id: stock_move
+    name: StockMove
+    store: db
+    description: 'The stock ledger — the quantity twin of journal.JournalLine. Append-only:'
+    fields:
+      - name: id
+        type: bigint
+        pk: true
+      - name: reference
+        unique: true
+      - name: product_id
+        type: bigint
+        ref: product.id
+      - name: warehouse_id
+        type: bigint
+        ref: warehouse.id
+      - name: move_type
+      - name: quantity
+        type: decimal
+      - name: unit_cost
+        type: decimal
+      - name: total_value
+        type: decimal
+      - name: status
+      - name: move_date
+        type: date
+      - name: source_reference
+      - name: created_by_id
+        type: bigint
+        nullable: true
+      - name: created_at
+        type: datetime
+      - name: updated_at
+        type: datetime
+    source: inventory/models.py:20
+  - id: supplier_payable
+    name: SupplierPayable
+    store: db
+    description: 'The accounts-payable subledger for sandbox receipts: one row per goods'
+    fields:
+      - name: id
+        type: bigint
+        pk: true
+      - name: scenario_id
+        type: bigint
+        ref: scenario.id
+      - name: supplier_id
+        type: bigint
+        ref: business_partner.id
+      - name: purchase_order_id
+        type: bigint
+        ref: purchase_order.id
+      - name: grn
+        unique: true
+      - name: amount
+        type: decimal
+      - name: received_on
+        type: date
+      - name: due_on
+        type: date
+      - name: paid_on
+        type: date
+        nullable: true
+      - name: payment_entry
+      - name: created_at
+        type: datetime
+      - name: updated_at
+        type: datetime
+    source: simulation/models.py:266
+  - id: unit_of_measure
+    name: UnitOfMeasure
+    store: db
+    description: Base unit a product is stocked and planned in (EA, KG, M, HR...). Quantities
+    fields:
+      - name: id
+        type: bigint
+        pk: true
+      - name: code
+        unique: true
+      - name: name
+      - name: created_at
+        type: datetime
+      - name: updated_at
+        type: datetime
+    source: products/models.py:7
+  - id: user_role
+    name: UserRole
+    store: db
+    description: 'Custom user roles as specified in the design document:'
+    fields:
+      - name: id
+        type: bigint
+        pk: true
+      - name: user_id
+        type: bigint
+        unique: true
+      - name: role
+      - name: created_at
+        type: datetime
+      - name: updated_at
+        type: datetime
+    source: accounts/models.py:8
+  - id: warehouse
+    name: Warehouse
+    store: db
+    fields:
+      - name: id
+        type: bigint
+        pk: true
+      - name: code
+        unique: true
+      - name: name
+      - name: is_active
+        type: boolean
+      - name: created_by_id
+        type: bigint
+        nullable: true
+      - name: created_at
+        type: datetime
+      - name: updated_at
+        type: datetime
+    source: inventory/models.py:7
+  - id: work_order
+    name: WorkOrder
+    store: db
+    description: 'Make document. Lifecycle: draft -> confirmed -> in_progress -> completed;'
+    fields:
+      - name: id
+        type: bigint
+        pk: true
+      - name: number
+        unique: true
+      - name: product_id
+        type: bigint
+        ref: product.id
+      - name: bom_id
+        type: bigint
+        ref: bill_of_materials.id
+      - name: warehouse_id
+        type: bigint
+        ref: warehouse.id
+      - name: quantity
+        type: decimal
+      - name: status
+      - name: due_date
+        type: date
+        nullable: true
+      - name: started_at
+        type: datetime
+        nullable: true
+      - name: completed_at
+        type: datetime
+        nullable: true
+      - name: source_reference
+      - name: created_by_id
+        type: bigint
+        nullable: true
+      - name: created_at
+        type: datetime
+      - name: updated_at
+        type: datetime
+    source: manufacturing/models.py:49
+views:
+  - id: landscape
+    name: Landscape
+    kind: landscape
+  - id: containers
+    name: Containers
+  - id: ci-components
+    name: CI components
+    kind: component
+    scope: ci
+  - id: web-components
+    name: web components
+    kind: component
+    scope: web
+decisions:
+  - id: post-stock-adjustments-to-the-ledger
+    title: Post stock adjustments to the general ledger
+    date: '2026-12-26'
+    context: "The stock service promises that callers post each move's value to the general ledger, so that the
+      two can never disagree (inventory/services.py:57-59). Goods receipts, shipments and work orders do that. The
+      API does not: the complete action of a stock move changes stock and its value and posts nothing (inventory/views.py:49-52).
+      No signal posts it either (inventory/signals.py). The move type can be set by the caller (inventory/serializers.py:22-26),
+      so a receipt or a shipment can be entered this way too, not only an adjustment. The posting matrix has no
+      row for adjustments (docs/ARCHITECTURE.md:97-111), and a product category has no account for them (products/models.py:33-41).
+      Every count correction therefore leaves the inventory account wrong. The check that would show it exists only
+      in the simulation (simulation/finance.py:130-135 and :147)."
+    options:
+      - Give the category an adjustment account, add one service that completes an adjustment and posts it, 
+        and let the API create adjustments only.
+      - Ask for the opposite account on each adjustment.
+      - Remove the complete action and let only business documents move stock.
+    decision: 'Add the account and the service. This is how receipts and shipments work already: the account is
+      configured, and a missing one stops the posting with a clear message. Restrict the API to the two adjustment
+      types, because receipts and shipments have their own documents. Move the check of stock value against the
+      inventory account out of the simulation, so that real books have it too.'
+    consequences: 'Better: the stock value and the inventory account agree by construction, and adjustments show
+      in the income statement. Cost: a migration, one posting row, and a one-time entry for books that already have
+      adjustments. Clients that create receipts through this route must use purchase orders.'
+    elements:
+      - web
+      - db
+  - id: leave-sec-filings-to-fredgar-ai
+    title: Leave SEC filings to fredgar-ai instead of porting the EDGAR module
+    date: '2026-12-26'
+    context: "The roadmap plans to port an EDGAR app into the ERP (README.md:114, docs/ARCHITECTURE.md:193), with
+      two report types and account helpers waiting for it (reports/models.py:12-14, AGENTS.md:142). fredgar-ai already
+      has the SEC client, the filings, the company facts and a map of accounting concepts, and it refreshes them
+      every week. The port would be a second SEC client in the fleet with its own cache, contact and rate limit.
+      It would also mix two kinds of data: other companies' published figures and the books of the company that
+      runs the ERP."
+    options:
+      - Drop the port. When a comparison with published figures is needed, import it from fredgar-ai's API or 
+        its weekly dataset.
+      - Port it as an optional module, as planned.
+      - Move the mapping from filings to a chart of accounts into fredgar-ai, as an export the ERP can import.
+    decision: Drop the port. The ERP's job is a company's own books. A comparison report can read fredgar-ai 
+      when somebody needs one, and it does not need filings in the ledger's database.
+    consequences: 'Better: one owner of SEC data in the fleet, and less code beside the ledger. Cost: the mapping
+      work in the old edgar app is not carried over, and a later comparison depends on another service or file.'
+    elements:
+      - web

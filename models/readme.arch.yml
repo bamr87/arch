@@ -1,0 +1,372 @@
+schema: arch-model/v1
+name: README
+description: 'Context engine for the bamr87 fleet: crawlers and distillers that build queryable docs for every project,
+  incl. MCP.'
+owner: Amr
+elements:
+  - id: readme
+    kind: system
+    type: system
+    name: README
+    description: 'Context engine for the bamr87 fleet: crawlers and distillers that build queryable docs for every
+      project, incl. MCP.'
+    url: https://bamr87.github.io/README/
+  - id: bamr87-bamr87
+    kind: system
+    type: system
+    name: bamr87/bamr87
+    external: true
+    design: hub
+    description: "The fleet's hub: shared workflows, standards and the registry of projects."
+  - id: ci
+    kind: container
+    type: pipeline
+    name: CI
+    description: "GitHub Actions: the weekly rebuild of the corpus, the site's deploy to GitHub Pages and the checks
+      on both."
+    technology: GitHub Actions
+    parent: readme
+  - id: wf-aggregate-docs
+    kind: component
+    type: pipeline
+    name: Aggregate Documentation
+    description: Runs on schedule, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/aggregate-docs.yaml
+  - id: wf-ci
+    kind: component
+    type: pipeline
+    name: CI
+    description: Runs on pull_request, push.
+    parent: ci
+    source: .github/workflows/ci.yml
+  - id: wf-claude
+    kind: component
+    type: pipeline
+    name: Claude
+    description: Runs on issue_comment, pull_request_review_comment, pull_request_review, issues.
+    parent: ci
+    source: .github/workflows/claude.yml
+  - id: wf-conformance
+    kind: component
+    type: pipeline
+    name: Conformance
+    description: Runs on pull_request, push.
+    parent: ci
+    source: .github/workflows/conformance.yml
+  - id: wf-deploy-pages
+    kind: component
+    type: pipeline
+    name: Deploy GitHub Pages
+    description: Runs on push, workflow_run, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/deploy-pages.yaml
+  - id: wf-docs-quality-check
+    kind: component
+    type: pipeline
+    name: Docs Quality Check
+    description: Runs on push, pull_request, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/docs-quality-check.yaml
+  - id: wf-markdown-oneline
+    kind: component
+    type: pipeline
+    name: markdown-oneline
+    description: Runs on pull_request, push.
+    parent: ci
+    source: .github/workflows/markdown-oneline.yml
+  - id: wf-pr-review
+    kind: component
+    type: pipeline
+    name: PR review
+    description: Runs on workflow_run.
+    parent: ci
+    source: .github/workflows/pr-review.yml
+  - id: wf-release
+    kind: component
+    type: pipeline
+    name: Release
+    description: Runs on push, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/release.yml
+  - id: wf-verify
+    kind: component
+    type: pipeline
+    name: Verify
+    description: Runs on pull_request, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/verify.yml
+  - id: db
+    kind: container
+    type: database
+    name: db
+    technology: PostgreSQL
+    parent: readme
+    image: postgres:18-alpine
+    env:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_INITDB_ARGS: --encoding=UTF8 --lc-collate=C --lc-ctype=C
+    source: docker-compose.yml
+    description: The Wiki.js database. Nothing else uses it.
+    status: deprecated
+    tags:
+      - legacy
+    zone: private
+  - id: engine
+    kind: container
+    name: engine
+    parent: readme
+    image: readme-engine:local
+    env:
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY}
+      CLAUDE_CODE_OAUTH_TOKEN: ${CLAUDE_CODE_OAUTH_TOKEN}
+      XAI_API_KEY: ${XAI_API_KEY}
+      CONTEXT_AI_MODEL: ''
+      CONTEXT_AI_MAX_CALLS: ''
+      OPENAI_BASE_URL: ''
+      QDRANT_URL: ''
+      OTEL_EXPORTER_OTLP_ENDPOINT: ''
+    source: docker-compose.yml
+    type: job
+    description: "One command per run: clones the fleet's repositories, reads their documentation and writes the
+      cards, indexes and vault under context/."
+    zone: private
+    data: public
+  - id: mcp
+    kind: container
+    name: mcp
+    parent: readme
+    image: readme-engine:local
+    source: docker-compose.yml
+    description: "Answers an agent's questions from the committed corpus: search, project cards and pages. It is
+      read-only and starts with its client."
+    zone: private
+    data: public
+  - id: pgadmin
+    kind: container
+    name: pgadmin
+    parent: readme
+    image: dpage/pgadmin4:latest
+    port: 80
+    env:
+      PGADMIN_DEFAULT_EMAIL: ${PGADMIN_DEFAULT_EMAIL}
+      PGADMIN_DEFAULT_PASSWORD: ${PGADMIN_DEFAULT_PASSWORD}
+      PGADMIN_LISTEN_PORT: '80'
+    source: docker-compose.yml
+    description: Browser tool to look into the Wiki.js database.
+    status: deprecated
+    tags:
+      - legacy
+      - dev
+    zone: private
+  - id: site
+    kind: container
+    type: webapp
+    name: site
+    description: The fleet's documentation as one site. The container here is for local reading; the public 
+      copy is built by CI.
+    technology: MkDocs
+    parent: readme
+    image: readme-site:local
+    port: 8000
+    url: https://bamr87.github.io/README/
+    source: docker-compose.yml
+    zone: public
+    data: public
+  - id: wiki
+    kind: container
+    name: wiki
+    parent: readme
+    image: requarks/wiki:2
+    port: 3000
+    env:
+      DB_TYPE: postgres
+      DB_HOST: db
+      DB_PORT: '5432'
+      DB_USER: ${DB_USER}
+      DB_PASS: ${DB_PASS}
+      DB_NAME: ${DB_NAME}
+      WIKI_ADMIN_EMAIL: ${WIKI_ADMIN_EMAIL}
+      WIKI_SITE_URL: ${WIKI_SITE_URL}
+      WIKI_UPGRADE_COMPANION: ${WIKI_UPGRADE_COMPANION}
+    source: docker-compose.yml
+    description: The older Wiki.js over the same documents. It is to be retired.
+    status: deprecated
+    tags:
+      - legacy
+    zone: private
+  - id: reader
+    kind: person
+    type: user
+    name: Reader
+    description: Reads the fleet's documentation on the site.
+  - id: maintainer
+    kind: person
+    type: user
+    name: Maintainer
+    description: Runs the engine, reviews what it wrote and merges it.
+  - id: ai-client
+    kind: person
+    type: user
+    name: AI client
+    description: An agent such as Claude Code that asks the MCP server about a project.
+  - id: github
+    kind: system
+    type: system
+    name: GitHub
+    description: Holds the fleet's repositories, which the engine clones, and serves the published site with 
+      GitHub Pages.
+    external: true
+  - id: anthropic-api
+    kind: system
+    type: system
+    name: Anthropic API
+    description: Claude models that can improve the generated texts.
+    external: true
+  - id: xai-api
+    kind: system
+    type: system
+    name: xAI API
+    description: Grok models that can improve the generated texts.
+    external: true
+  - id: corpus
+    kind: container
+    type: storage
+    name: corpus
+    description: 'The generated knowledge: project cards, facts, indexes and vault, committed as files under context/
+      and docs/.'
+    technology: Markdown and JSON files in Git
+    parent: readme
+    data: public
+  - id: site-context_engine
+    kind: component
+    type: module
+    name: context_engine
+    description: Context engine for the bamr87 monorepo's consolidated README.
+    technology: Python
+    parent: site
+    source: scripts/context_engine
+  - id: site-harmonize
+    kind: component
+    type: module
+    name: harmonize
+    description: Documentation Harmonization Package.
+    technology: Python
+    parent: site
+    source: scripts/harmonize
+relations:
+  - from: wf-ci
+    to: bamr87-bamr87
+    label: standard-ci.yml
+    source: .github/workflows/ci.yml
+  - from: wf-conformance
+    to: bamr87-bamr87
+    label: fleet-conformance.yml
+    source: .github/workflows/conformance.yml
+  - from: wf-pr-review
+    to: bamr87-bamr87
+    label: pr-review.yml
+    source: .github/workflows/pr-review.yml
+  - from: wf-release
+    to: bamr87-bamr87
+    label: release-please.yml
+    source: .github/workflows/release.yml
+  - from: wf-verify
+    to: bamr87-bamr87
+    label: fleet-verify.yml
+    source: .github/workflows/verify.yml
+  - from: wiki
+    to: db
+    source: docker-compose.yml
+  - from: reader
+    to: site
+    label: reads
+    technology: HTTPS
+    encrypted: true
+  - from: maintainer
+    to: engine
+    label: runs
+  - from: ai-client
+    to: mcp
+    kind: calls
+    label: asks about a project
+    technology: MCP over stdio
+  - from: engine
+    to: github
+    kind: calls
+    label: clones the repositories
+    technology: Git over HTTPS
+    encrypted: true
+  - from: engine
+    to: anthropic-api
+    kind: calls
+    label: improves texts, when a key is set
+    technology: HTTPS
+    encrypted: true
+  - from: engine
+    to: xai-api
+    kind: calls
+    label: improves texts, when a key is set
+    technology: HTTPS
+    encrypted: true
+  - from: ci
+    to: engine
+    kind: calls
+    label: rebuilds the corpus every week
+    technology: Python
+  - from: ci
+    to: site
+    kind: calls
+    label: builds and publishes
+    technology: MkDocs
+  - from: ci
+    to: github
+    kind: calls
+    label: commits the corpus, deploys the site
+    technology: HTTPS
+    encrypted: true
+  - from: pgadmin
+    to: db
+    label: inspects
+    technology: SQL
+  - from: engine
+    to: corpus
+    kind: writes
+    label: writes
+    technology: files
+  - from: mcp
+    to: corpus
+    kind: reads
+    label: reads
+    technology: files
+  - from: ci
+    to: corpus
+    kind: writes
+    label: commits the weekly rebuild
+    technology: Git
+  - from: ci
+    to: corpus
+    kind: reads
+    label: builds the site from it
+    technology: MkDocs
+  - from: site
+    to: corpus
+    kind: depends
+    label: is built from
+    technology: MkDocs
+views:
+  - id: landscape
+    name: Landscape
+    kind: landscape
+  - id: containers
+    name: Containers
+  - id: ci-components
+    name: CI components
+    kind: component
+    scope: ci
+  - id: site-components
+    name: site components
+    kind: component
+    scope: site

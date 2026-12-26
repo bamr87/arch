@@ -1,0 +1,188 @@
+schema: arch-model/v1
+name: fleet-infra
+description: 'GitOps infrastructure for the bamr87 fleet: Terraform/HCL provisioning, a k3s cluster, and Helm charts
+  reconciled from git.'
+owner: Amr
+elements:
+  - id: fleet-infra
+    kind: system
+    type: system
+    name: fleet-infra
+    description: 'GitOps infrastructure for the bamr87 fleet: Terraform/HCL provisioning, a k3s cluster, and Helm
+      charts reconciled from git.'
+    url: https://github.com/bamr87/fleet-infra
+  - id: bamr87-bamr87
+    kind: system
+    type: system
+    name: bamr87/bamr87
+    external: true
+    design: hub
+    description: The fleet's hub. This repository calls its shared workflows.
+  - id: ci
+    kind: container
+    type: pipeline
+    name: CI
+    description: Automation on GitHub, started by pull request, push, workflow dispatch, issue comment.
+    technology: GitHub Actions
+    parent: fleet-infra
+  - id: wf-ci
+    kind: component
+    type: pipeline
+    name: CI
+    description: Runs on pull_request, push.
+    parent: ci
+    source: .github/workflows/ci.yml
+  - id: wf-claude
+    kind: component
+    type: pipeline
+    name: Claude
+    description: Runs on issue_comment, pull_request_review_comment, pull_request_review, issues.
+    parent: ci
+    source: .github/workflows/claude.yml
+  - id: wf-conformance
+    kind: component
+    type: pipeline
+    name: Conformance
+    description: Runs on pull_request, push.
+    parent: ci
+    source: .github/workflows/conformance.yml
+  - id: wf-evolve
+    kind: component
+    type: pipeline
+    name: evolve
+    description: Runs on schedule, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/evolve.yml
+  - id: wf-markdown-oneline
+    kind: component
+    type: pipeline
+    name: markdown-oneline
+    description: Runs on pull_request, push.
+    parent: ci
+    source: .github/workflows/markdown-oneline.yml
+  - id: wf-pr-review
+    kind: component
+    type: pipeline
+    name: PR review
+    description: Runs on workflow_run.
+    parent: ci
+    source: .github/workflows/pr-review.yml
+  - id: wf-smoke
+    kind: component
+    type: pipeline
+    name: Smoke
+    description: Runs on pull_request, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/smoke.yml
+  - id: operator
+    kind: person
+    type: user
+    name: Operator
+    description: Runs Terraform and Helm by hand. No pipeline deploys anything.
+  - id: cluster-config
+    kind: container
+    type: module
+    name: Cluster module
+    description: Names the cluster and its namespaces and checks those names. It creates nothing yet.
+    technology: Terraform
+    parent: fleet-infra
+  - id: fleet-base
+    kind: container
+    name: fleet-base
+    description: A placeholder web server that proves the base chart installs, with its namespace, probes and 
+      limits.
+    technology: Helm, nginx
+    parent: fleet-infra
+    runs_on:
+      - cluster
+  - id: cluster
+    kind: node
+    type: cluster
+    name: Fleet cluster
+    description: The planned cluster for ragio-ai, fredgar-ai and law-ai, kept in step with git by a GitOps 
+      controller.
+    technology: k3s
+    status: planned
+  - id: runbooks
+    kind: container
+    type: storage
+    name: Node runbooks
+    description: How a SteamOS node runs containers with rootless Podman.
+    technology: Markdown
+    parent: fleet-infra
+relations:
+  - from: wf-ci
+    to: bamr87-bamr87
+    label: standard-ci.yml
+    source: .github/workflows/ci.yml
+  - from: wf-conformance
+    to: bamr87-bamr87
+    label: fleet-conformance.yml
+    source: .github/workflows/conformance.yml
+  - from: wf-evolve
+    to: bamr87-bamr87
+    label: ai-lane.yml
+    source: .github/workflows/evolve.yml
+  - from: wf-pr-review
+    to: bamr87-bamr87
+    label: pr-review.yml
+    source: .github/workflows/pr-review.yml
+  - from: operator
+    to: cluster-config
+    label: plans
+    technology: Terraform
+  - from: operator
+    to: fleet-base
+    label: installs
+    technology: Helm
+  - from: operator
+    to: runbooks
+    kind: reads
+    label: sets up a node
+  - from: cluster-config
+    to: fleet-base
+    label: sets the namespace name
+    technology: checked by a test
+  - from: ci
+    to: fleet-base
+    label: installs it on a throwaway cluster
+    technology: k3d
+views:
+  - id: landscape
+    name: Landscape
+    kind: landscape
+  - id: containers
+    name: Containers
+  - id: ci-components
+    name: CI components
+    kind: component
+    scope: ci
+decisions:
+  - id: one-owner-for-the-cluster
+    title: Give the fleet's cluster one owner
+    date: '2026-12-26'
+    context: Two repositories plan the same cluster. This one promises a k3s cluster from Terraform that 
+      replaces compose for the fleet's services (README.md:5, :24), but main.tf declares a variable, a list 
+      and two outputs and no resource (main.tf:5-31), and provisioning, GitOps and secrets are still planned 
+      (features/features.yml:31-55). The hub already owns infrastructure as code in infra/, with OpenTofu, and
+      its ADR 0003 plans the cluster as phase 10, with manifests generated from the compose files and a pilot 
+      on the same node (hub docs/adr/0003-fleet-platform-nodes-iac-and-scale-out.md:155-160 and :178, 
+      docs/PLATFORM.md:105 and :157-161). The two differ in the tool, Terraform here and OpenTofu there, and 
+      in where manifests come from, charts written by hand here and generated files there. ADR 0029 leaves 
+      open whether this repository folds into the hub (hub docs/adr/0029-xui-terminal-toolkit.md:54).
+    options:
+      - "Fold this repository into the hub: move the node runbook beside docs/XE-RUNBOOK.md and the chart's smoke
+        test beside infra/, then archive the repository."
+      - Move the hub's infra/ here and let the hub only register nodes.
+      - 'Keep both and write the boundary down: the hub owns machines and networks, this repository owns what runs
+        on a cluster.'
+    decision: Take the first option. The hub's design is further along, is the one its ADRs decide, and its 
+      generated manifests make charts written by hand unnecessary. What is useful here is one runbook and one 
+      smoke test, and both move without a rewrite.
+    consequences: One place says how the fleet is hosted, and one repository less needs CI and care. The cost 
+      is the practice project that this repository also is. Its open features close or move to phase 10.
+    elements:
+      - cluster-config
+      - cluster
+      - fleet-base
+      - runbooks

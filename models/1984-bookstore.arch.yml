@@ -1,0 +1,2531 @@
+schema: arch-model/v1
+name: 1984-bookstore
+description: "Back from the memory hole: scan, catalog, track, search, organize and analyze a bookstore's stock,
+  with barcode and inventory-card intake, Open Library matching with a review queue, a web app and an API."
+owner: Amr
+elements:
+  - id: 1984-bookstore
+    kind: system
+    type: system
+    name: 1984-bookstore
+    description: "Back from the memory hole: scan, catalog, track, search, organize and analyze a bookstore's stock,
+      with barcode and inventory-card intake, Open Library matching with a review queue, a web app and an API."
+    url: https://github.com/bash-365/1984-bookstore
+  - id: app
+    kind: container
+    name: app
+    description: Serves the online store, the staff app with the till, and the API. It also receives the 
+      webhooks of Stripe, Shopify and eBay.
+    technology: Python, Django
+    parent: 1984-bookstore
+    image: 1984-bookstore:local
+    port: 8040
+    env:
+      APP_ENV: production
+      BOOKSTORE_DEBUG: 'false'
+      BOOKSTORE_SITE_URL: http://127.0.0.1:${BOOKSTORE_APP_PORT:-8040}
+      BOOKSTORE_BEHIND_PROXY: 'true'
+      DATABASE_URL: postgres://bookstore:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@db:5432/bookstore
+      REDIS_URL: redis://redis:6379/0
+    source: compose.prod.yml
+    zone: dmz
+    data: confidential
+  - id: app-accounts
+    kind: component
+    type: module
+    name: accounts
+    technology: Python
+    parent: app
+    source: src/bookstore/accounts
+  - id: app-analytics
+    kind: component
+    type: module
+    name: analytics
+    technology: Python
+    parent: app
+    source: src/bookstore/analytics
+  - id: app-api
+    kind: component
+    type: module
+    name: api
+    technology: Python
+    parent: app
+    source: src/bookstore/api
+  - id: app-asgi
+    kind: component
+    type: module
+    name: asgi
+    technology: Python
+    parent: app
+    source: src/bookstore/asgi.py
+  - id: app-catalog
+    kind: component
+    type: module
+    name: catalog
+    technology: Python
+    parent: app
+    source: src/bookstore/catalog
+  - id: app-celery
+    kind: component
+    type: module
+    name: celery
+    description: 'The task queue: Celery on Redis (``REDIS_URL``). Without Redis, tasks run in-process as they are
+      called (``CELERY_TASK_ALWAYS_EAGER``), which is what tests and a laptop get.'
+    technology: Python
+    parent: app
+    source: src/bookstore/celery.py
+  - id: app-channels
+    kind: component
+    type: module
+    name: channels
+    description: "The sales channels: the shop's stock listed on Shopify, eBay, AbeBooks and Biblio, their orders
+      brought in as ``sales.Order``s, and every copy that leaves the shop withdrawn from every channel (docs/sales-channels.md)."
+    technology: Python
+    parent: app
+    source: src/bookstore/channels
+  - id: app-conf
+    kind: component
+    type: module
+    name: conf
+    description: The shop's settings, read once from the environment (and an optional ``.env``) into a typed 
+      object (UPS-OPS-01). Django's own settings module is built from it; domain code takes a ``Settings`` 
+      argument so a test can pass its own.
+    technology: Python
+    parent: app
+    source: src/bookstore/conf.py
+  - id: app-core
+    kind: component
+    type: module
+    name: core
+    technology: Python
+    parent: app
+    source: src/bookstore/core
+  - id: app-enrich
+    kind: component
+    type: module
+    name: enrich
+    description: "Metadata enrichment: providers (Open Library, Google Books), the matcher that scores them, the
+      local Open Library mirror, a book's editions from its card's evidence, and local covers."
+    technology: Python
+    parent: app
+    source: src/bookstore/enrich
+  - id: app-graph
+    kind: component
+    type: module
+    name: graph
+    description: Open Library and the shop as a property graph (Neo4j), for retrieval by people and by AI.
+    technology: Python
+    parent: app
+    source: src/bookstore/graph.py
+  - id: app-intake
+    kind: component
+    type: module
+    name: intake
+    technology: Python
+    parent: app
+    source: src/bookstore/intake
+  - id: app-inventory
+    kind: component
+    type: module
+    name: inventory
+    technology: Python
+    parent: app
+    source: src/bookstore/inventory
+  - id: app-library
+    kind: component
+    type: module
+    name: library
+    technology: Python
+    parent: app
+    source: src/bookstore/library
+  - id: app-manage
+    kind: component
+    type: module
+    name: manage
+    description: "The ``bookstore`` command: Django's management commands, with the shop's own (``bookstore scan``,
+      ``bookstore review list``, ``bookstore market collect`` ...) beside ``migrate`` and ``createsuperuser``."
+    technology: Python
+    parent: app
+    source: src/bookstore/manage.py
+  - id: app-market
+    kind: component
+    type: module
+    name: market
+    technology: Python
+    parent: app
+    source: src/bookstore/market
+  - id: app-mcp
+    kind: component
+    type: module
+    name: mcp
+    description: "The MCP server (``bookstore-mcp``): read-only tools over the Open Library mirror, the Neo4j graph
+      and the shop's catalog, for AI assistants. ``server`` speaks MCP; ``tools`` holds the tools' logic."
+    technology: Python
+    parent: app
+    source: src/bookstore/mcp
+  - id: app-sales
+    kind: component
+    type: module
+    name: sales
+    technology: Python
+    parent: app
+    source: src/bookstore/sales
+  - id: app-scan
+    kind: component
+    type: module
+    name: scan
+    description: 'Reading scans: barcode photos, inventory-card text, the digitized cards and Document AI JSON.'
+    technology: Python
+    parent: app
+    source: src/bookstore/scan
+  - id: app-settings
+    kind: component
+    type: module
+    name: settings
+    description: Django settings, built once from the shop's typed settings (``bookstore.conf``). Change a 
+      value by setting its environment variable (``.env.example``), never by editing this file per machine.
+    technology: Python
+    parent: app
+    source: src/bookstore/settings.py
+  - id: app-staff
+    kind: component
+    type: module
+    name: staff
+    technology: Python
+    parent: app
+    source: src/bookstore/staff
+  - id: app-storefront
+    kind: component
+    type: module
+    name: storefront
+    technology: Python
+    parent: app
+    source: src/bookstore/storefront
+  - id: app-urls
+    kind: component
+    type: module
+    name: urls
+    description: 'The site: operations endpoints, the JSON API (``/api/v1``), the webhooks of Stripe and the sales
+      channels (``/webhooks/``), the staff workbench (``/staff/``), the admin back office (``/admin/``), accounts
+      (``/accounts/``, allauth) and, at t'
+    technology: Python
+    parent: app
+    source: src/bookstore/urls.py
+  - id: app-wsgi
+    kind: component
+    type: module
+    name: wsgi
+    technology: Python
+    parent: app
+    source: src/bookstore/wsgi.py
+  - id: bamr87-bamr87
+    kind: system
+    type: system
+    name: bamr87/bamr87
+    external: true
+    design: hub
+    description: The fleet's hub. Its shared workflows run in this repository's automation.
+  - id: bamr87-github
+    kind: system
+    type: system
+    name: bamr87/.github
+    external: true
+    design: dot-github
+    description: The fleet's shared release and publish workflows.
+  - id: beat
+    kind: container
+    type: worker
+    name: beat
+    parent: 1984-bookstore
+    image: 1984-bookstore:local
+    env:
+      APP_ENV: production
+      BOOKSTORE_DEBUG: 'false'
+      BOOKSTORE_SITE_URL: http://127.0.0.1:${BOOKSTORE_APP_PORT:-8040}
+      BOOKSTORE_BEHIND_PROXY: 'true'
+      DATABASE_URL: postgres://bookstore:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@db:5432/bookstore
+      REDIS_URL: redis://redis:6379/0
+    source: compose.prod.yml
+    description: 'Starts the timed work: expired holds every minute, channel orders every 5 minutes, channel checks
+      every 15 minutes.'
+    zone: private
+  - id: ci
+    kind: container
+    type: pipeline
+    name: CI
+    description: Automation on GitHub, started by push, pull request, workflow dispatch, schedule.
+    technology: GitHub Actions
+    parent: 1984-bookstore
+  - id: wf-ci
+    kind: component
+    type: pipeline
+    name: CI
+    description: Runs on pull_request, push.
+    parent: ci
+    source: .github/workflows/ci.yml
+  - id: wf-codeql
+    kind: component
+    type: pipeline
+    name: CodeQL
+    description: Runs on pull_request, push, schedule.
+    parent: ci
+    source: .github/workflows/codeql.yml
+  - id: wf-deploy
+    kind: component
+    type: pipeline
+    name: Deploy
+    description: Runs on workflow_dispatch.
+    parent: ci
+    source: .github/workflows/deploy.yml
+  - id: wf-release
+    kind: component
+    type: pipeline
+    name: Release
+    description: Runs on push, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/release.yml
+  - id: db
+    kind: container
+    type: database
+    name: db
+    technology: PostgreSQL
+    parent: 1984-bookstore
+    image: pgvector/pgvector:pg18
+    env:
+      POSTGRES_USER: bookstore
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: bookstore
+    source: compose.prod.yml
+    description: Holds the catalog, copies, orders, customers, staff accounts and the vectors for search by 
+      meaning.
+    zone: private
+    data: confidential
+  - id: migrate
+    kind: container
+    type: job
+    name: migrate
+    parent: 1984-bookstore
+    image: 1984-bookstore:local
+    env:
+      APP_ENV: production
+      BOOKSTORE_DEBUG: 'false'
+      BOOKSTORE_SITE_URL: http://127.0.0.1:${BOOKSTORE_APP_PORT:-8040}
+      BOOKSTORE_BEHIND_PROXY: 'true'
+      DATABASE_URL: postgres://bookstore:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@db:5432/bookstore
+      REDIS_URL: redis://redis:6379/0
+    source: compose.prod.yml
+    description: Updates the database schema, then stops. The other containers wait for it.
+    zone: private
+  - id: redis
+    kind: container
+    type: cache
+    name: redis
+    technology: Redis
+    parent: 1984-bookstore
+    image: redis:7-alpine
+    source: compose.prod.yml
+    description: Holds the task queue, the cache and the rate limit counters. It is kept on disk.
+    zone: private
+  - id: worker
+    kind: container
+    type: worker
+    name: worker
+    parent: 1984-bookstore
+    image: 1984-bookstore:local
+    env:
+      APP_ENV: production
+      BOOKSTORE_DEBUG: 'false'
+      BOOKSTORE_SITE_URL: http://127.0.0.1:${BOOKSTORE_APP_PORT:-8040}
+      BOOKSTORE_BEHIND_PROXY: 'true'
+      DATABASE_URL: postgres://bookstore:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@db:5432/bookstore
+      REDIS_URL: redis://redis:6379/0
+    source: compose.prod.yml
+    description: 'Runs background work with Celery: channel listings, imported orders, webhook processing and emails.'
+    zone: private
+    data: confidential
+  - id: media
+    kind: container
+    type: storage
+    name: Uploaded files
+    description: Photos and other uploads of the shop, on a volume of the node.
+    technology: Docker volume
+    parent: 1984-bookstore
+    zone: private
+  - id: openlibrary-mirror
+    kind: container
+    type: database
+    name: Open Library mirror
+    description: 'A read-only copy of Open Library in one 29 GB file. Optional: it replaces the live lookups.'
+    technology: SQLite
+    parent: 1984-bookstore
+    data: public
+  - id: bookstore-mcp
+    kind: container
+    name: MCP server
+    description: Gives agents read-only tools over the Open Library mirror, the book graph and the shop's 
+      catalog.
+    technology: Python, MCP over stdio
+    parent: 1984-bookstore
+    type: cli
+  - id: backup
+    kind: container
+    type: job
+    name: Backup
+    description: Dumps the database and packs the uploads on the node. Copies them to a bucket when one is 
+      set.
+    technology: Shell, pg_dump
+    parent: 1984-bookstore
+    zone: private
+    data: confidential
+  - id: customer
+    kind: person
+    type: user
+    name: Customer
+    description: Browses, buys, asks about books and keeps a list of wanted books.
+  - id: shop-staff
+    kind: person
+    type: user
+    name: Shop staff
+    description: Catalogs books, runs the till, ships orders and manages channels. Signs in with a second 
+      factor.
+  - id: reverse-proxy
+    kind: system
+    type: gateway
+    name: Reverse proxy
+    description: Runs on the fleet's node, ends TLS and passes requests on to the app.
+    external: true
+    zone: public
+  - id: stripe
+    kind: system
+    type: system
+    name: Stripe
+    description: Takes card payments on its own page and calculates tax. Card data never reaches the shop.
+    external: true
+  - id: shopify
+    kind: system
+    type: system
+    name: Shopify
+    description: 'A sales channel: listings go out, orders come back.'
+    external: true
+  - id: ebay
+    kind: system
+    type: system
+    name: eBay
+    description: A sales channel, and a source of market prices.
+    external: true
+  - id: abebooks
+    kind: system
+    type: system
+    name: AbeBooks
+    description: 'A sales channel: inventory goes out, orders come back.'
+    external: true
+  - id: biblio
+    kind: system
+    type: system
+    name: Biblio
+    description: A sales channel fed by file uploads.
+    external: true
+  - id: open-library
+    kind: system
+    type: system
+    name: Open Library
+    description: Book data, covers and links to price offers. No key needed.
+    external: true
+    data: public
+  - id: google-books
+    kind: system
+    type: system
+    name: Google Books
+    description: Second source of book data, used when Open Library has nothing and a key is set.
+    external: true
+    data: public
+  - id: claude-api
+    kind: system
+    type: system
+    name: Claude API
+    description: Answers customers' questions about books when it is chosen as the chat provider.
+    external: true
+  - id: ollama
+    kind: system
+    type: model
+    name: Ollama
+    description: Makes the vectors for search by meaning and can answer questions. Optional.
+    external: true
+  - id: neo4j
+    kind: system
+    type: database
+    name: Neo4j
+    description: The book graph, loaded from the mirror and the shop's catalog. Optional.
+    external: true
+  - id: mail-server
+    kind: system
+    type: system
+    name: Mail server
+    description: Sends order and want-list emails.
+    external: true
+  - id: backup-bucket
+    kind: system
+    type: storage
+    name: Backup bucket
+    description: Google Cloud Storage bucket for copies of the backups. Optional.
+    external: true
+    data: confidential
+  - id: ocrmd
+    kind: system
+    type: system
+    name: ocrmd
+    description: Scans book pages and sends their text to the shop.
+    external: true
+    design: ocrmd
+relations:
+  - from: app
+    to: db
+    technology: SQL
+    label: reads and writes the shop's records
+  - from: app
+    to: migrate
+    source: compose.prod.yml
+    label: starts after it
+  - from: app
+    to: redis
+    technology: RESP
+    source: compose.prod.yml
+    label: queues work, caches, counts requests
+  - from: app-analytics
+    to: app-catalog
+    kind: depends
+    source: src/bookstore/analytics/management/commands/report.py
+  - from: app-analytics
+    to: app-core
+    kind: depends
+    source: src/bookstore/analytics/api.py
+  - from: app-api
+    to: app-accounts
+    kind: depends
+    source: src/bookstore/api/urls.py
+  - from: app-catalog
+    to: app-conf
+    kind: depends
+    source: src/bookstore/catalog/cli.py
+  - from: app-catalog
+    to: app-core
+    kind: depends
+    source: src/bookstore/catalog/api.py
+  - from: app-catalog
+    to: app-enrich
+    kind: depends
+    source: src/bookstore/catalog/api.py
+  - from: app-catalog
+    to: app-intake
+    kind: depends
+    source: src/bookstore/catalog/services.py
+  - from: app-catalog
+    to: app-inventory
+    kind: depends
+    source: src/bookstore/catalog/api.py
+  - from: app-catalog
+    to: app-library
+    kind: depends
+    source: src/bookstore/catalog/services.py
+  - from: app-catalog
+    to: app-market
+    kind: depends
+    source: src/bookstore/catalog/api.py
+  - from: app-catalog
+    to: app-sales
+    kind: depends
+    source: src/bookstore/catalog/services.py
+  - from: app-catalog
+    to: app-scan
+    kind: depends
+    source: src/bookstore/catalog/api.py
+  - from: app-channels
+    to: app-accounts
+    kind: depends
+    source: src/bookstore/channels/api.py
+  - from: app-channels
+    to: app-catalog
+    kind: depends
+    source: src/bookstore/channels/api.py
+  - from: app-channels
+    to: app-celery
+    kind: depends
+    source: src/bookstore/channels/apps.py
+  - from: app-channels
+    to: app-conf
+    kind: depends
+    source: src/bookstore/channels/abebooks.py
+  - from: app-channels
+    to: app-core
+    kind: depends
+    source: src/bookstore/channels/api.py
+  - from: app-channels
+    to: app-inventory
+    kind: depends
+    source: src/bookstore/channels/apps.py
+  - from: app-channels
+    to: app-sales
+    kind: depends
+    source: src/bookstore/channels/api.py
+  - from: app-conf
+    to: app-core
+    kind: depends
+    source: src/bookstore/conf.py
+  - from: app-core
+    to: app-catalog
+    kind: depends
+    source: src/bookstore/core/sqlite_import.py
+  - from: app-core
+    to: app-conf
+    kind: depends
+    source: src/bookstore/core/context.py
+  - from: app-core
+    to: app-enrich
+    kind: depends
+    source: src/bookstore/core/sqlite_import.py
+  - from: app-core
+    to: app-intake
+    kind: depends
+    source: src/bookstore/core/sqlite_import.py
+  - from: app-core
+    to: app-inventory
+    kind: depends
+    source: src/bookstore/core/sqlite_import.py
+  - from: app-core
+    to: app-library
+    kind: depends
+    source: src/bookstore/core/sqlite_import.py
+  - from: app-core
+    to: app-market
+    kind: depends
+    source: src/bookstore/core/sqlite_import.py
+  - from: app-core
+    to: app-sales
+    kind: depends
+    source: src/bookstore/core/sqlite_import.py
+  - from: app-enrich
+    to: app-catalog
+    kind: depends
+    source: src/bookstore/enrich/covers.py
+  - from: app-enrich
+    to: app-conf
+    kind: depends
+    source: src/bookstore/enrich/editions.py
+  - from: app-enrich
+    to: app-core
+    kind: depends
+    source: src/bookstore/enrich/apps.py
+  - from: app-enrich
+    to: app-intake
+    kind: depends
+    source: src/bookstore/enrich/editions.py
+  - from: app-enrich
+    to: app-library
+    kind: depends
+    source: src/bookstore/enrich/editions.py
+  - from: app-graph
+    to: app-catalog
+    kind: depends
+    source: src/bookstore/graph.py
+  - from: app-graph
+    to: app-core
+    kind: depends
+    source: src/bookstore/graph.py
+  - from: app-graph
+    to: app-intake
+    kind: depends
+    source: src/bookstore/graph.py
+  - from: app-graph
+    to: app-library
+    kind: depends
+    source: src/bookstore/graph.py
+  - from: app-intake
+    to: app-catalog
+    kind: depends
+    source: src/bookstore/intake/api.py
+  - from: app-intake
+    to: app-conf
+    kind: depends
+    source: src/bookstore/intake/api.py
+  - from: app-intake
+    to: app-core
+    kind: depends
+    source: src/bookstore/intake/api.py
+  - from: app-intake
+    to: app-enrich
+    kind: depends
+    source: src/bookstore/intake/api.py
+  - from: app-intake
+    to: app-inventory
+    kind: depends
+    source: src/bookstore/intake/api.py
+  - from: app-intake
+    to: app-library
+    kind: depends
+    source: src/bookstore/intake/services.py
+  - from: app-intake
+    to: app-scan
+    kind: depends
+    source: src/bookstore/intake/api.py
+  - from: app-inventory
+    to: app-accounts
+    kind: depends
+    source: src/bookstore/inventory/api.py
+  - from: app-inventory
+    to: app-catalog
+    kind: depends
+    source: src/bookstore/inventory/api.py
+  - from: app-inventory
+    to: app-core
+    kind: depends
+    source: src/bookstore/inventory/api.py
+  - from: app-inventory
+    to: app-sales
+    kind: depends
+    source: src/bookstore/inventory/services.py
+  - from: app-library
+    to: app-catalog
+    kind: depends
+    source: src/bookstore/library/ai.py
+  - from: app-library
+    to: app-conf
+    kind: depends
+    source: src/bookstore/library/ai.py
+  - from: app-library
+    to: app-core
+    kind: depends
+    source: src/bookstore/library/ai.py
+  - from: app-library
+    to: app-enrich
+    kind: depends
+    source: src/bookstore/library/api.py
+  - from: app-library
+    to: app-graph
+    kind: depends
+    source: src/bookstore/library/management/commands/graph.py
+  - from: app-library
+    to: app-intake
+    kind: depends
+    source: src/bookstore/library/ai.py
+  - from: app-library
+    to: app-market
+    kind: depends
+    source: src/bookstore/library/api.py
+  - from: app-market
+    to: app-catalog
+    kind: depends
+    source: src/bookstore/market/api.py
+  - from: app-market
+    to: app-conf
+    kind: depends
+    source: src/bookstore/market/api.py
+  - from: app-market
+    to: app-core
+    kind: depends
+    source: src/bookstore/market/api.py
+  - from: app-market
+    to: app-enrich
+    kind: depends
+    source: src/bookstore/market/services.py
+  - from: app-market
+    to: app-intake
+    kind: depends
+    source: src/bookstore/market/services.py
+  - from: app-market
+    to: app-library
+    kind: depends
+    source: src/bookstore/market/management/commands/market.py
+  - from: app-mcp
+    to: app-catalog
+    kind: depends
+    source: src/bookstore/mcp/tools.py
+  - from: app-mcp
+    to: app-conf
+    kind: depends
+    source: src/bookstore/mcp/server.py
+  - from: app-mcp
+    to: app-core
+    kind: depends
+    source: src/bookstore/mcp/tools.py
+  - from: app-mcp
+    to: app-enrich
+    kind: depends
+    source: src/bookstore/mcp/tools.py
+  - from: app-mcp
+    to: app-graph
+    kind: depends
+    source: src/bookstore/mcp/tools.py
+  - from: app-mcp
+    to: app-library
+    kind: depends
+    source: src/bookstore/mcp/tools.py
+  - from: app-mcp
+    to: app-market
+    kind: depends
+    source: src/bookstore/mcp/tools.py
+  - from: app-mcp
+    to: app-scan
+    kind: depends
+    source: src/bookstore/mcp/tools.py
+  - from: app-sales
+    to: app-accounts
+    kind: depends
+    source: src/bookstore/sales/api.py
+  - from: app-sales
+    to: app-catalog
+    kind: depends
+    source: src/bookstore/sales/api.py
+  - from: app-sales
+    to: app-conf
+    kind: depends
+    source: src/bookstore/sales/services.py
+  - from: app-sales
+    to: app-core
+    kind: depends
+    source: src/bookstore/sales/api.py
+  - from: app-sales
+    to: app-inventory
+    kind: depends
+    source: src/bookstore/sales/services.py
+  - from: app-scan
+    to: app-core
+    kind: depends
+    source: src/bookstore/scan/barcode.py
+  - from: app-scan
+    to: app-intake
+    kind: depends
+    source: src/bookstore/scan/cards.py
+  - from: app-settings
+    to: app-conf
+    kind: depends
+    source: src/bookstore/settings.py
+  - from: app-storefront
+    to: app-catalog
+    kind: depends
+    source: src/bookstore/storefront/public.py
+  - from: app-storefront
+    to: app-celery
+    kind: depends
+    source: src/bookstore/storefront/apps.py
+  - from: app-storefront
+    to: app-conf
+    kind: depends
+    source: src/bookstore/storefront/accounts.py
+  - from: app-storefront
+    to: app-core
+    kind: depends
+    source: src/bookstore/storefront/accounts.py
+  - from: app-storefront
+    to: app-enrich
+    kind: depends
+    source: src/bookstore/storefront/public.py
+  - from: app-storefront
+    to: app-intake
+    kind: depends
+    source: src/bookstore/storefront/public.py
+  - from: app-storefront
+    to: app-inventory
+    kind: depends
+    source: src/bookstore/storefront/apps.py
+  - from: app-storefront
+    to: app-library
+    kind: depends
+    source: src/bookstore/storefront/ask.py
+  - from: app-storefront
+    to: app-market
+    kind: depends
+    source: src/bookstore/storefront/public.py
+  - from: app-storefront
+    to: app-sales
+    kind: depends
+    source: src/bookstore/storefront/apps.py
+  - from: app-urls
+    to: app-channels
+    kind: depends
+    source: src/bookstore/urls.py
+  - from: app-urls
+    to: app-core
+    kind: depends
+    source: src/bookstore/urls.py
+  - from: beat
+    to: db
+    technology: SQL
+  - from: beat
+    to: migrate
+    source: compose.prod.yml
+    label: starts after it
+  - from: beat
+    to: redis
+    technology: RESP
+    source: compose.prod.yml
+    label: queues timed work
+  - from: migrate
+    to: db
+    technology: SQL
+    source: compose.prod.yml
+    label: updates the schema
+  - from: migrate
+    to: redis
+    technology: RESP
+    source: compose.prod.yml
+  - from: wf-ci
+    to: bamr87-bamr87
+    label: standard-ci.yml
+    source: .github/workflows/ci.yml
+  - from: wf-release
+    to: bamr87-bamr87
+    label: release-please.yml
+    source: .github/workflows/release.yml
+  - from: wf-release
+    to: bamr87-github
+    label: publish.yml
+    source: .github/workflows/release.yml
+  - from: worker
+    to: db
+    technology: SQL
+    label: updates listings and orders
+  - from: worker
+    to: migrate
+    source: compose.prod.yml
+    label: starts after it
+  - from: worker
+    to: redis
+    technology: RESP
+    source: compose.prod.yml
+    label: takes work from the queue
+  - from: customer
+    to: reverse-proxy
+    label: browses and buys
+    technology: HTTPS
+    encrypted: true
+  - from: shop-staff
+    to: reverse-proxy
+    label: runs the shop
+    technology: HTTPS
+    encrypted: true
+    authenticated: true
+  - from: reverse-proxy
+    to: app
+    kind: calls
+    label: passes requests on
+    technology: HTTP on the node's loopback
+  - from: app
+    to: stripe
+    kind: calls
+    label: creates checkouts and refunds
+    technology: HTTPS
+    encrypted: true
+    authenticated: true
+  - from: stripe
+    to: app
+    kind: calls
+    label: reports payments (webhook)
+    technology: HTTPS
+    encrypted: true
+    authenticated: true
+  - from: shopify
+    to: app
+    kind: calls
+    label: reports orders (webhook)
+    technology: HTTPS
+    encrypted: true
+    authenticated: true
+  - from: ebay
+    to: app
+    kind: calls
+    label: reports deleted accounts (webhook)
+    technology: HTTPS
+    encrypted: true
+  - from: worker
+    to: shopify
+    kind: calls
+    label: syncs listings and orders
+    technology: HTTPS
+    encrypted: true
+    authenticated: true
+  - from: worker
+    to: ebay
+    kind: calls
+    label: syncs listings and orders
+    technology: HTTPS
+    encrypted: true
+    authenticated: true
+  - from: worker
+    to: abebooks
+    kind: calls
+    label: syncs listings and orders
+    technology: HTTPS, XML
+    encrypted: true
+    authenticated: true
+  - from: worker
+    to: biblio
+    kind: writes
+    label: uploads the inventory file
+    technology: FTPS, SFTP or FTP
+    authenticated: true
+  - from: worker
+    to: mail-server
+    kind: calls
+    label: sends emails
+    technology: SMTP
+  - from: app
+    to: open-library
+    kind: calls
+    label: looks up books and covers
+    technology: HTTPS
+    encrypted: true
+  - from: app
+    to: google-books
+    kind: calls
+    label: looks up books
+    technology: HTTPS, API key
+    encrypted: true
+    authenticated: true
+  - from: app
+    to: ebay
+    kind: reads
+    label: reads market prices (command)
+    technology: HTTPS
+    encrypted: true
+    authenticated: true
+  - from: app
+    to: claude-api
+    kind: calls
+    label: answers questions about books (optional)
+    technology: HTTPS
+    encrypted: true
+    authenticated: true
+  - from: app
+    to: ollama
+    kind: calls
+    label: makes vectors and answers (optional)
+    technology: HTTP
+  - from: app
+    to: openlibrary-mirror
+    kind: reads
+    label: looks up books offline (optional)
+    technology: SQLite file
+  - from: app
+    to: media
+    kind: writes
+    label: stores uploads
+    technology: Files
+  - from: ocrmd
+    to: app
+    kind: calls
+    label: sends scanned pages
+    technology: HTTP, API key
+    authenticated: true
+  - from: bookstore-mcp
+    to: openlibrary-mirror
+    kind: reads
+    label: looks up works and editions
+    technology: SQLite file
+  - from: bookstore-mcp
+    to: neo4j
+    kind: reads
+    label: walks the book graph
+    technology: Bolt
+  - from: bookstore-mcp
+    to: db
+    kind: reads
+    label: reads the shop's catalog
+    technology: SQL
+  - from: backup
+    to: db
+    kind: reads
+    label: dumps the database
+    technology: pg_dump
+  - from: backup
+    to: media
+    kind: reads
+    label: packs the uploads
+    technology: Files
+  - from: backup
+    to: backup-bucket
+    kind: writes
+    label: copies the backup (optional)
+    technology: Cloud Storage
+entities:
+  - id: api_key
+    name: ApiKey
+    store: db
+    description: 'A key acts as its user. Only a hash is kept: the key is shown once, when it is made. Its form,'
+    fields:
+      - name: id
+        type: bigint
+        pk: true
+      - name: user_id
+        type: bigint
+      - name: name
+      - name: prefix
+        unique: true
+      - name: digest
+      - name: created_at
+        type: datetime
+      - name: last_used_at
+        type: datetime
+        nullable: true
+      - name: revoked_at
+        type: datetime
+        nullable: true
+    source: src/bookstore/accounts/models.py:61
+  - id: ask_usage
+    name: AskUsage
+    store: db
+    description: What the public Ask has used in a month. ``cost_microcents`` adds each answer's tokens at the
+      prices
+    fields:
+      - name: id
+        type: bigint
+        pk: true
+      - name: month
+        type: date
+        unique: true
+      - name: requests
+        type: integer
+      - name: tokens_in
+        type: bigint
+      - name: tokens_out
+        type: bigint
+      - name: cost_microcents
+        type: bigint
+      - name: cost_cents
+        type: integer
+      - name: updated_at
+        type: datetime
+    source: src/bookstore/storefront/models.py:73
+  - id: audit_event
+    name: AuditEvent
+    store: db
+    description: One change, with what it touched and a JSON detail. Book, copy and order ids are plain 
+      numbers, not
+    fields:
+      - name: id
+        type: bigint
+        pk: true
+      - name: at
+        type: datetime
+      - name: kind
+      - name: book_id
+        type: bigint
+        nullable: true
+      - name: copy_id
+        type: bigint
+        nullable: true
+      - name: order_id
+        type: bigint
+        nullable: true
+      - name: actor_id
+        type: bigint
+        nullable: true
+      - name: detail
+        type: json
+        nullable: true
+    source: src/bookstore/core/models.py:10
+  - id: author
+    name: Author
+    store: db
+    fields:
+      - name: id
+        type: bigint
+        pk: true
+      - name: name
+        type: text
+      - name: sort_name
+        type: text
+    source: src/bookstore/catalog/models.py:59
+  - id: book
+    name: Book
+    store: db
+    fields:
+      - name: id
+        type: bigint
+        pk: true
+      - name: isbn13
+        nullable: true
+        unique: true
+      - name: isbn10
+        nullable: true
+      - name: title
+        type: text
+      - name: subtitle
+        type: text
+        nullable: true
+      - name: sort_title
+        type: text
+      - name: publisher
+        type: text
+        nullable: true
+      - name: published_year
+        type: integer
+        nullable: true
+      - name: pages
+        type: integer
+        nullable: true
+      - name: language
+        nullable: true
+      - name: binding
+        nullable: true
+      - name: description
+        type: text
+        nullable: true
+      - name: cover_url
+        type: text
+        nullable: true
+      - name: work_key
+        nullable: true
+      - name: source
+      - name: confidence
+        type: float
+        nullable: true
+      - name: verified
+        type: boolean
+      - name: edition_count
+        type: integer
+        nullable: true
+      - name: created_at
+        type: datetime
+      - name: updated_at
+        type: datetime
+    source: src/bookstore/catalog/models.py:20
+  - id: book_author
+    name: BookAuthor
+    store: db
+    fields:
+      - name: id
+        type: bigint
+        pk: true
+      - name: book_id
+        type: bigint
+        ref: book.id
+      - name: author_id
+        type: bigint
+        ref: author.id
+      - name: position
+        type: integer
+    source: src/bookstore/catalog/models.py:72
+  - id: book_chapter
+    name: BookChapter
+    store: db
+    fields:
+      - name: id
+        type: bigint
+        pk: true
+      - name: text_id
+        type: bigint
+        ref: book_text.id
+      - name: ordinal
+        type: integer
+      - name: title
+        type: text
+      - name: first_sequence
+        type: integer
+      - name: last_sequence
+        type: integer
+      - name: first_label
+        nullable: true
+      - name: last_label
+        nullable: true
+      - name: pages
+        type: integer
+      - name: words
+        type: integer
+    source: src/bookstore/library/models.py:59
+  - id: book_edition
+    name: BookEdition
+    store: db
+    description: An edition a book's evidence points to (an inventory card's publisher, binding, date and code
+      against
+    fields:
+      - name: id
+        type: bigint
+        pk: true
+      - name: book_id
+        type: bigint
+        ref: book.id
+      - name: edition_key
+      - name: rank
+        type: integer
+      - name: score
+        type: float
+      - name: probable
+        type: boolean
+      - name: confirmed
+        type: boolean
+      - name: isbn13
+        nullable: true
+      - name: isbn10
+        nullable: true
+      - name: title
+        type: text
+        nullable: true
+      - name: publisher
+        type: text
+        nullable: true
+      - name: published_year
+        type: integer
+        nullable: true
+      - name: physical_format
+        type: text
+        nullable: true
+      - name: pages
+        type: integer
+        nullable: true
+      - name: series
+        type: text
+        nullable: true
+      - name: lc_class
+        type: text
+        nullable: true
+      - name: dewey
+        type: text
+        nullable: true
+      - name: cover_url
+        type: text
+        nullable: true
+      - name: evidence
+        type: json
+        nullable: true
+      - name: resolved_at
+        type: datetime
+    source: src/bookstore/catalog/models.py:152
+  - id: book_embedding
+    name: BookEmbedding
+    store: db
+    description: A book's embedding (unit length) for search by meaning and related books, with the model and 
+      a hash
+    fields:
+      - name: book_id
+        type: bigint
+        pk: true
+        unique: true
+        ref: book.id
+      - name: model
+      - name: dims
+        type: integer
+      - name: text_hash
+      - name: embedded_at
+        type: datetime
+    source: src/bookstore/catalog/models.py:185
+  - id: book_page
+    name: BookPage
+    store: db
+    fields:
+      - name: id
+        type: bigint
+        pk: true
+      - name: text_id
+        type: bigint
+        ref: book_text.id
+      - name: sequence
+        type: integer
+      - name: page_id
+        nullable: true
+      - name: page_label
+        nullable: true
+      - name: chapter
+        type: text
+        nullable: true
+      - name: section
+        type: text
+        nullable: true
+      - name: status
+      - name: agreement
+        type: float
+        nullable: true
+      - name: unresolved
+        type: integer
+      - name: role
+        nullable: true
+      - name: markdown
+        type: text
+      - name: body
+        type: text
+      - name: search_vector
+    source: src/bookstore/library/models.py:31
+  - id: book_rarity
+    name: BookRarity
+    store: db
+    fields:
+      - name: book_id
+        type: bigint
+        pk: true
+        unique: true
+        ref: book.id
+      - name: score
+        type: integer
+      - name: level
+        nullable: true
+      - name: signals
+        type: json
+      - name: asking_cents
+        type: integer
+        nullable: true
+      - name: computed_at
+        type: datetime
+    source: src/bookstore/market/models.py:99
+  - id: book_subject
+    name: BookSubject
+    store: db
+    fields:
+      - name: id
+        type: bigint
+        pk: true
+      - name: book_id
+        type: bigint
+        ref: book.id
+      - name: subject_id
+        type: bigint
+        ref: subject.id
+    source: src/bookstore/catalog/models.py:97
+  - id: book_text
+    name: BookText
+    store: db
+    fields:
+      - name: id
+        type: bigint
+        pk: true
+      - name: book_id
+        type: bigint
+        ref: book.id
+      - name: source
+      - name: document
+      - name: meta
+        type: json
+      - name: facts
+        type: json
+      - name: pages
+        type: integer
+      - name: imported_at
+        type: datetime
+    source: src/bookstore/library/models.py:14
+  - id: book_value
+    name: BookValue
+    store: db
+    description: A book's estimated retail value for a used copy, with its basis, confidence and explanation; 
+      the shop's
+    fields:
+      - name: book_id
+        type: bigint
+        pk: true
+        unique: true
+        ref: book.id
+      - name: value_cents
+        type: integer
+      - name: low_cents
+        type: integer
+        nullable: true
+      - name: high_cents
+        type: integer
+        nullable: true
+      - name: currency
+      - name: basis
+      - name: confidence
+      - name: points
+        type: integer
+      - name: offers
+        type: integer
+      - name: explanation
+        type: text
+      - name: detail
+        type: json
+      - name: base_cents
+        type: integer
+      - name: total_cents
+      - name: computed_at
+        type: datetime
+    source: src/bookstore/market/models.py:67
+  - id: channel_sync
+    name: ChannelSync
+    store: db
+    fields:
+      - name: id
+        type: bigint
+        pk: true
+      - name: channel
+      - name: kind
+      - name: started_at
+        type: datetime
+      - name: finished_at
+        type: datetime
+        nullable: true
+      - name: counts
+        type: json
+      - name: error
+        type: text
+    source: src/bookstore/channels/models.py:90
+  - id: collection
+    name: Collection
+    store: db
+    fields:
+      - name: id
+        type: bigint
+        pk: true
+      - name: name
+        type: text
+      - name: description
+        type: text
+        nullable: true
+      - name: public
+        type: boolean
+      - name: created_at
+        type: datetime
+    source: src/bookstore/catalog/models.py:124
+  - id: collection_book
+    name: CollectionBook
+    store: db
+    fields:
+      - name: id
+        type: bigint
+        pk: true
+      - name: collection_id
+        type: bigint
+        ref: collection.id
+      - name: book_id
+        type: bigint
+        ref: book.id
+      - name: added_at
+        type: datetime
+    source: src/bookstore/catalog/models.py:139
+  - id: copy
+    name: Copy
+    store: db
+    fields:
+      - name: id
+        type: bigint
+        pk: true
+      - name: book_id
+        type: bigint
+        ref: book.id
+      - name: sku
+        unique: true
+      - name: condition
+      - name: status
+      - name: location_id
+        type: bigint
+        nullable: true
+        ref: location.id
+      - name: cost_cents
+        type: integer
+        nullable: true
+      - name: price_cents
+        type: integer
+        nullable: true
+      - name: acquired_at
+        type: datetime
+      - name: sold_at
+        type: datetime
+        nullable: true
+      - name: notes
+        type: text
+        nullable: true
+      - name: condition_notes
+        type: text
+        nullable: true
+      - name: jacket_condition
+        nullable: true
+      - name: first_edition
+        type: boolean
+      - name: signed
+        type: boolean
+      - name: weight_grams
+        type: integer
+        nullable: true
+      - name: hold_order_id
+        type: bigint
+        nullable: true
+        ref: order.id
+      - name: held_until
+        type: datetime
+        nullable: true
+      - name: updated_at
+        type: datetime
+    source: src/bookstore/inventory/models.py:50
+  - id: customer
+    name: Customer
+    store: db
+    description: 'A buyer: a web store account, a guest who checked out with an email, or a regular at the till.'
+    fields:
+      - name: id
+        type: bigint
+        pk: true
+      - name: email
+        nullable: true
+      - name: name
+      - name: phone
+      - name: user_id
+        type: bigint
+        nullable: true
+        unique: true
+      - name: accepts_marketing
+        type: boolean
+      - name: notes
+        type: text
+      - name: created_at
+        type: datetime
+    source: src/bookstore/sales/models.py:64
+  - id: listing
+    name: Listing
+    store: db
+    fields:
+      - name: id
+        type: bigint
+        pk: true
+      - name: copy_id
+        type: bigint
+        ref: copy.id
+      - name: channel
+      - name: external_id
+        nullable: true
+      - name: external_url
+        type: text
+        nullable: true
+      - name: status
+      - name: price_cents
+        type: integer
+        nullable: true
+      - name: last_synced_at
+        type: datetime
+        nullable: true
+      - name: error
+        type: text
+      - name: attempts
+        type: integer
+      - name: detail
+        type: json
+      - name: created_at
+        type: datetime
+      - name: updated_at
+        type: datetime
+    source: src/bookstore/channels/models.py:42
+  - id: location
+    name: Location
+    store: db
+    description: A shelf by path (``Fiction/British/A-F``), with its parents made as needed.
+    fields:
+      - name: id
+        type: bigint
+        pk: true
+      - name: path
+        type: text
+      - name: name
+        type: text
+      - name: parent_id
+        type: bigint
+        nullable: true
+      - name: created_at
+        type: datetime
+    source: src/bookstore/inventory/models.py:33
+  - id: lookup_cache
+    name: LookupCache
+    store: db
+    description: "A provider's answer by request, with when it was fetched: matching works offline from these."
+    fields:
+      - name: key
+        type: text
+        pk: true
+      - name: payload
+        type: json
+      - name: fetched_at
+        type: datetime
+    source: src/bookstore/enrich/models.py:7
+  - id: market_isbn
+    name: MarketIsbn
+    store: db
+    fields:
+      - name: id
+        type: bigint
+        pk: true
+      - name: book_id
+        type: bigint
+        ref: book.id
+      - name: isbn13
+      - name: relation
+    source: src/bookstore/market/models.py:41
+  - id: market_quote
+    name: MarketQuote
+    store: db
+    fields:
+      - name: id
+        type: bigint
+        pk: true
+      - name: source
+      - name: isbn13
+        nullable: true
+      - name: book_id
+        type: bigint
+        nullable: true
+        ref: book.id
+      - name: query
+        type: text
+        nullable: true
+      - name: found
+        type: boolean
+      - name: used_cents
+        type: integer
+        nullable: true
+      - name: used_offers
+        type: integer
+        nullable: true
+      - name: new_cents
+        type: integer
+        nullable: true
+      - name: new_offers
+        type: integer
+        nullable: true
+      - name: market_cents
+        type: integer
+        nullable: true
+      - name: low_cents
+        type: integer
+        nullable: true
+      - name: median_cents
+        type: integer
+        nullable: true
+      - name: high_cents
+        type: integer
+        nullable: true
+      - name: listings
+        type: integer
+        nullable: true
+      - name: currency
+      - name: url
+        type: text
+        nullable: true
+      - name: raw
+        type: json
+      - name: fetched_at
+        type: datetime
+    source: src/bookstore/market/models.py:11
+  - id: order
+    name: Order
+    store: db
+    fields:
+      - name: id
+        type: bigint
+        pk: true
+      - name: number
+        unique: true
+      - name: channel
+      - name: external_id
+        nullable: true
+      - name: status
+      - name: payment_status
+      - name: fulfilment
+      - name: customer_id
+        type: bigint
+        nullable: true
+        ref: customer.id
+      - name: email
+        nullable: true
+      - name: name
+      - name: phone
+      - name: shipping_address
+        type: json
+        nullable: true
+      - name: currency
+      - name: subtotal_cents
+        type: integer
+      - name: discount_cents
+        type: integer
+      - name: shipping_cents
+        type: integer
+      - name: tax_cents
+        type: integer
+      - name: total_cents
+        type: integer
+      - name: checkout_ref
+        nullable: true
+        unique: true
+      - name: hold_expires_at
+        type: datetime
+        nullable: true
+      - name: needs_attention
+        type: boolean
+      - name: attention_reason
+        type: text
+      - name: note
+        type: text
+      - name: channel_data
+        type: json
+        nullable: true
+      - name: created_by_id
+        type: bigint
+        nullable: true
+      - name: created_at
+        type: datetime
+      - name: updated_at
+        type: datetime
+      - name: placed_at
+        type: datetime
+        nullable: true
+      - name: paid_at
+        type: datetime
+        nullable: true
+      - name: fulfilled_at
+        type: datetime
+        nullable: true
+      - name: cancelled_at
+        type: datetime
+        nullable: true
+    source: src/bookstore/sales/models.py:83
+  - id: order_line
+    name: OrderLine
+    store: db
+    fields:
+      - name: id
+        type: bigint
+        pk: true
+      - name: order_id
+        type: bigint
+        ref: order.id
+      - name: copy_id
+        type: bigint
+        ref: copy.id
+      - name: book_id
+        type: bigint
+        ref: book.id
+      - name: sku
+      - name: title
+        type: text
+      - name: price_cents
+        type: integer
+      - name: cost_cents
+        type: integer
+        nullable: true
+      - name: tax_cents
+        type: integer
+      - name: active
+        type: boolean
+      - name: returned_at
+        type: datetime
+        nullable: true
+      - name: refund_cents
+        type: integer
+    source: src/bookstore/sales/models.py:128
+  - id: page_embedding
+    name: PageEmbedding
+    store: db
+    fields:
+      - name: page_id
+        type: bigint
+        pk: true
+        unique: true
+        ref: book_page.id
+      - name: model
+      - name: dims
+        type: integer
+      - name: text_hash
+      - name: embedded_at
+        type: datetime
+    source: src/bookstore/library/models.py:79
+  - id: payment
+    name: Payment
+    store: db
+    description: Money received for an order. A provider's reference is unique per method, so a webhook 
+      delivered
+    fields:
+      - name: id
+        type: bigint
+        pk: true
+      - name: order_id
+        type: bigint
+        ref: order.id
+      - name: method
+      - name: amount_cents
+        type: integer
+      - name: tendered_cents
+        type: integer
+        nullable: true
+      - name: change_cents
+        type: integer
+        nullable: true
+      - name: reference
+        nullable: true
+      - name: received_at
+        type: datetime
+      - name: recorded_by_id
+        type: bigint
+        nullable: true
+    source: src/bookstore/sales/models.py:152
+  - id: refund
+    name: Refund
+    store: db
+    fields:
+      - name: id
+        type: bigint
+        pk: true
+      - name: order_id
+        type: bigint
+        ref: order.id
+      - name: amount_cents
+        type: integer
+      - name: method
+      - name: reference
+        nullable: true
+      - name: reason
+        type: text
+      - name: line_ids
+        type: json
+      - name: created_at
+        type: datetime
+      - name: created_by_id
+        type: bigint
+        nullable: true
+    source: src/bookstore/sales/models.py:176
+  - id: scan
+    name: Scan
+    store: db
+    fields:
+      - name: id
+        type: bigint
+        pk: true
+      - name: source
+      - name: source_ref
+        type: text
+        nullable: true
+      - name: raw
+        type: json
+        nullable: true
+      - name: parsed
+        type: json
+      - name: status
+      - name: resolution
+        nullable: true
+      - name: candidates
+        type: json
+        nullable: true
+      - name: confidence
+        type: float
+        nullable: true
+      - name: note
+        type: text
+        nullable: true
+      - name: book_id
+        type: bigint
+        nullable: true
+        ref: book.id
+      - name: image
+        nullable: true
+      - name: created_at
+        type: datetime
+      - name: resolved_at
+        type: datetime
+        nullable: true
+    source: src/bookstore/intake/models.py:18
+  - id: scan_rematch
+    name: ScanRematch
+    store: db
+    description: A language model's reading of a card waiting in review, and its verdict on the candidates.
+    fields:
+      - name: id
+        type: bigint
+        pk: true
+      - name: scan_id
+        type: bigint
+        ref: scan.id
+      - name: model
+      - name: reading
+        type: json
+      - name: choice
+        type: text
+        nullable: true
+      - name: confidence
+        nullable: true
+      - name: reason
+        type: text
+        nullable: true
+      - name: decision
+      - name: at
+        type: datetime
+    source: src/bookstore/intake/models.py:55
+  - id: shipment
+    name: Shipment
+    store: db
+    fields:
+      - name: id
+        type: bigint
+        pk: true
+      - name: order_id
+        type: bigint
+        ref: order.id
+      - name: carrier
+      - name: service
+      - name: tracking_number
+      - name: cost_cents
+        type: integer
+        nullable: true
+      - name: shipped_at
+        type: datetime
+      - name: delivered_at
+        type: datetime
+        nullable: true
+      - name: created_by_id
+        type: bigint
+        nullable: true
+    source: src/bookstore/sales/models.py:197
+  - id: shipping_rate
+    name: ShippingRate
+    store: db
+    description: A way of sending books, offered at checkout. It costs ``base_cents`` plus ``per_item_cents`` 
+      for every
+    fields:
+      - name: id
+        type: bigint
+        pk: true
+      - name: name
+      - name: base_cents
+        type: integer
+      - name: per_item_cents
+        type: integer
+      - name: min_days
+        nullable: true
+      - name: max_days
+        nullable: true
+      - name: countries
+      - name: active
+        type: boolean
+      - name: position
+    source: src/bookstore/storefront/models.py:17
+  - id: stripe_event
+    name: StripeEvent
+    store: db
+    description: 'A Stripe webhook event, kept once it is handled: a second delivery of the same event changes nothing.'
+    fields:
+      - name: id
+        type: bigint
+        pk: true
+      - name: event_id
+        unique: true
+      - name: type
+      - name: order_id
+        type: bigint
+        nullable: true
+        ref: order.id
+      - name: reference
+      - name: amount_cents
+        type: integer
+        nullable: true
+      - name: outcome
+      - name: note
+        type: text
+      - name: received_at
+        type: datetime
+    source: src/bookstore/storefront/models.py:51
+  - id: subject
+    name: Subject
+    store: db
+    fields:
+      - name: id
+        type: bigint
+        pk: true
+      - name: name
+        type: text
+    source: src/bookstore/catalog/models.py:86
+  - id: tag
+    name: Tag
+    store: db
+    description: The shop's own labels on a book. The inventory cards' shelf sections are tags.
+    fields:
+      - name: id
+        type: bigint
+        pk: true
+      - name: book_id
+        type: bigint
+        ref: book.id
+      - name: tag
+        type: text
+    source: src/bookstore/catalog/models.py:109
+  - id: wanted_book
+    name: WantedBook
+    store: db
+    description: Someone who wants a book the shop has none of. A guest confirms their address by an emailed 
+      link
+    fields:
+      - name: id
+        type: bigint
+        pk: true
+      - name: book_id
+        type: bigint
+        ref: book.id
+      - name: email
+      - name: user_id
+        type: bigint
+        nullable: true
+      - name: token
+        unique: true
+      - name: confirmed_at
+        type: datetime
+        nullable: true
+      - name: notified_at
+        type: datetime
+        nullable: true
+      - name: created_at
+        type: datetime
+    source: src/bookstore/storefront/models.py:94
+  - id: webhook_event
+    name: WebhookEvent
+    store: db
+    fields:
+      - name: id
+        type: bigint
+        pk: true
+      - name: provider
+      - name: event_id
+      - name: topic
+      - name: received_at
+        type: datetime
+      - name: processed_at
+        type: datetime
+        nullable: true
+      - name: attempts
+        type: integer
+      - name: payload
+        type: json
+      - name: error
+        type: text
+    source: src/bookstore/channels/models.py:70
+operations:
+  - element: app
+    method: GET
+    path: /api/v1/analytics/aging
+    summary: aging_get
+    source: docs/reference/openapi-v1.json
+  - element: app
+    method: GET
+    path: /api/v1/analytics/breakdown
+    summary: breakdown_get
+    source: docs/reference/openapi-v1.json
+  - element: app
+    method: GET
+    path: /api/v1/analytics/sales
+    summary: sales_get
+    source: docs/reference/openapi-v1.json
+  - element: app
+    method: GET
+    path: /api/v1/analytics/sell-through
+    summary: sell_through_get
+    source: docs/reference/openapi-v1.json
+  - element: app
+    method: GET
+    path: /api/v1/analytics/slow-movers
+    summary: slow_movers_get
+    source: docs/reference/openapi-v1.json
+  - element: app
+    method: GET
+    path: /api/v1/analytics/summary
+    summary: summary_get
+    source: docs/reference/openapi-v1.json
+  - element: app
+    method: GET
+    path: /api/v1/analytics/top-sellers
+    summary: top_sellers_get
+    source: docs/reference/openapi-v1.json
+  - element: app
+    method: POST
+    path: /api/v1/ask
+    summary: ask_post
+    source: docs/reference/openapi-v1.json
+  - element: app
+    method: GET
+    path: /api/v1/books
+    summary: books_get
+    source: docs/reference/openapi-v1.json
+  - element: app
+    method: POST
+    path: /api/v1/books
+    summary: books_post
+    source: docs/reference/openapi-v1.json
+  - element: app
+    method: DELETE
+    path: /api/v1/books/{book_id}
+    summary: book_delete
+    source: docs/reference/openapi-v1.json
+  - element: app
+    method: GET
+    path: /api/v1/books/{book_id}
+    summary: book_get
+    source: docs/reference/openapi-v1.json
+  - element: app
+    method: PATCH
+    path: /api/v1/books/{book_id}
+    summary: book_patch
+    source: docs/reference/openapi-v1.json
+  - element: app
+    method: POST
+    path: /api/v1/books/{book_id}/copies
+    summary: receive_post
+    source: docs/reference/openapi-v1.json
+  - element: app
+    method: POST
+    path: /api/v1/books/{book_id}/editions/{edition_id}/confirm
+    summary: confirm_edition_post
+    source: docs/reference/openapi-v1.json
+  - element: app
+    method: GET
+    path: /api/v1/books/{book_id}/history
+    summary: book_history_get
+    source: docs/reference/openapi-v1.json
+  - element: app
+    method: GET
+    path: /api/v1/books/{book_id}/market
+    summary: book_market_get
+    source: docs/reference/openapi-v1.json
+  - element: app
+    method: POST
+    path: /api/v1/books/{book_id}/market
+    summary: book_market_post
+    source: docs/reference/openapi-v1.json
+  - element: app
+    method: POST
+    path: /api/v1/books/{book_id}/merge
+    summary: merge_post
+    source: docs/reference/openapi-v1.json
+  - element: app
+    method: GET
+    path: /api/v1/books/{book_id}/pages
+    summary: book_pages_get
+    source: docs/reference/openapi-v1.json
+  - element: app
+    method: GET
+    path: /api/v1/books/{book_id}/related
+    summary: related_get
+    source: docs/reference/openapi-v1.json
+  - element: app
+    method: POST
+    path: /api/v1/books/{book_id}/tags
+    summary: book_tags_post
+    source: docs/reference/openapi-v1.json
+  - element: app
+    method: DELETE
+    path: /api/v1/books/{book_id}/tags/{tag}
+    summary: book_tag_delete
+    source: docs/reference/openapi-v1.json
+  - element: app
+    method: GET
+    path: /api/v1/books/{book_id}/text
+    summary: book_text_get
+    source: docs/reference/openapi-v1.json
+  - element: app
+    method: POST
+    path: /api/v1/books/{book_id}/text
+    summary: book_text_post
+    source: docs/reference/openapi-v1.json
+  - element: app
+    method: DELETE
+    path: /api/v1/books/{book_id}/text/{document}
+    summary: remove_text_delete
+    source: docs/reference/openapi-v1.json
+  - element: app
+    method: GET
+    path: /api/v1/browse
+    summary: browse_get
+    source: docs/reference/openapi-v1.json
+  - element: app
+    method: GET
+    path: /api/v1/channels
+    summary: channels_get
+    source: docs/reference/openapi-v1.json
+  - element: app
+    method: POST
+    path: /api/v1/channels/biblio/orders
+    summary: biblio_order_post
+    source: docs/reference/openapi-v1.json
+  - element: app
+    method: POST
+    path: /api/v1/channels/{channel}/sync
+    summary: sync_post
+    source: docs/reference/openapi-v1.json
+  - element: app
+    method: GET
+    path: /api/v1/collections
+    summary: collections_get
+    source: docs/reference/openapi-v1.json
+  - element: app
+    method: POST
+    path: /api/v1/collections
+    summary: collections_post
+    source: docs/reference/openapi-v1.json
+  - element: app
+    method: GET
+    path: /api/v1/collections/{name}
+    summary: collection_get
+    source: docs/reference/openapi-v1.json
+  - element: app
+    method: POST
+    path: /api/v1/collections/{name}/books
+    summary: collection_books_post
+    source: docs/reference/openapi-v1.json
+  - element: app
+    method: GET
+    path: /api/v1/copies
+    summary: copies_get
+    source: docs/reference/openapi-v1.json
+  - element: app
+    method: GET
+    path: /api/v1/copies/{ref}
+    summary: copy_get
+    source: docs/reference/openapi-v1.json
+  - element: app
+    method: PATCH
+    path: /api/v1/copies/{ref}
+    summary: copy_patch
+    source: docs/reference/openapi-v1.json
+  - element: app
+    method: POST
+    path: /api/v1/copies/{ref}/release
+    summary: release_post
+    source: docs/reference/openapi-v1.json
+  - element: app
+    method: POST
+    path: /api/v1/copies/{ref}/reserve
+    summary: reserve_post
+    source: docs/reference/openapi-v1.json
+  - element: app
+    method: POST
+    path: /api/v1/copies/{ref}/return
+    summary: return_copy_post
+    source: docs/reference/openapi-v1.json
+  - element: app
+    method: POST
+    path: /api/v1/copies/{ref}/sell
+    summary: sell_post
+    source: docs/reference/openapi-v1.json
+  - element: app
+    method: POST
+    path: /api/v1/copies/{ref}/withdraw
+    summary: withdraw_post
+    source: docs/reference/openapi-v1.json
+  - element: app
+    method: GET
+    path: /api/v1/duplicates
+    summary: duplicates_get
+    source: docs/reference/openapi-v1.json
+  - element: app
+    method: GET
+    path: /api/v1/events
+    summary: events_get
+    source: docs/reference/openapi-v1.json
+  - element: app
+    method: GET
+    path: /api/v1/exports/{kind}
+    summary: export_get
+    source: docs/reference/openapi-v1.json
+  - element: app
+    method: GET
+    path: /api/v1/integrations/ocrmd
+    summary: ocrmd_get
+    source: docs/reference/openapi-v1.json
+  - element: app
+    method: POST
+    path: /api/v1/integrations/ocrmd
+    summary: ocrmd_post
+    source: docs/reference/openapi-v1.json
+  - element: app
+    method: GET
+    path: /api/v1/listings
+    summary: listings_get
+    source: docs/reference/openapi-v1.json
+  - element: app
+    method: POST
+    path: /api/v1/listings/{listing_id}/retry
+    summary: retry_post
+    source: docs/reference/openapi-v1.json
+  - element: app
+    method: GET
+    path: /api/v1/locations
+    summary: locations_get
+    source: docs/reference/openapi-v1.json
+  - element: app
+    method: GET
+    path: /api/v1/market
+    summary: market_summary_get
+    source: docs/reference/openapi-v1.json
+  - element: app
+    method: GET
+    path: /api/v1/orders
+    summary: orders_get
+    source: docs/reference/openapi-v1.json
+  - element: app
+    method: POST
+    path: /api/v1/orders
+    summary: orders_post
+    source: docs/reference/openapi-v1.json
+  - element: app
+    method: GET
+    path: /api/v1/orders/{order_id}
+    summary: order_get
+    source: docs/reference/openapi-v1.json
+  - element: app
+    method: POST
+    path: /api/v1/orders/{order_id}/cancel
+    summary: cancel_post
+    source: docs/reference/openapi-v1.json
+  - element: app
+    method: POST
+    path: /api/v1/orders/{order_id}/complete
+    summary: complete_post
+    source: docs/reference/openapi-v1.json
+  - element: app
+    method: POST
+    path: /api/v1/orders/{order_id}/discount
+    summary: discount_post
+    source: docs/reference/openapi-v1.json
+  - element: app
+    method: POST
+    path: /api/v1/orders/{order_id}/fulfil
+    summary: fulfil_post
+    source: docs/reference/openapi-v1.json
+  - element: app
+    method: POST
+    path: /api/v1/orders/{order_id}/lines
+    summary: lines_post
+    source: docs/reference/openapi-v1.json
+  - element: app
+    method: DELETE
+    path: /api/v1/orders/{order_id}/lines/{line_id}
+    summary: line_delete
+    source: docs/reference/openapi-v1.json
+  - element: app
+    method: POST
+    path: /api/v1/orders/{order_id}/payments
+    summary: payments_post
+    source: docs/reference/openapi-v1.json
+  - element: app
+    method: POST
+    path: /api/v1/orders/{order_id}/place
+    summary: place_post
+    source: docs/reference/openapi-v1.json
+  - element: app
+    method: POST
+    path: /api/v1/orders/{order_id}/refund
+    summary: refund_post
+    source: docs/reference/openapi-v1.json
+  - element: app
+    method: POST
+    path: /api/v1/orders/{order_id}/resolve
+    summary: resolve_post
+    source: docs/reference/openapi-v1.json
+  - element: app
+    method: GET
+    path: /api/v1/scans
+    summary: scans_get
+    source: docs/reference/openapi-v1.json
+  - element: app
+    method: POST
+    path: /api/v1/scans
+    summary: scans_post
+    source: docs/reference/openapi-v1.json
+  - element: app
+    method: POST
+    path: /api/v1/scans/accept-best
+    summary: accept_best_post
+    source: docs/reference/openapi-v1.json
+  - element: app
+    method: POST
+    path: /api/v1/scans/image
+    summary: scan_photo_post
+    source: docs/reference/openapi-v1.json
+  - element: app
+    method: GET
+    path: /api/v1/scans/{scan_id}
+    summary: scan_get
+    source: docs/reference/openapi-v1.json
+  - element: app
+    method: POST
+    path: /api/v1/scans/{scan_id}/accept
+    summary: accept_post
+    source: docs/reference/openapi-v1.json
+  - element: app
+    method: GET
+    path: /api/v1/scans/{scan_id}/image
+    summary: scan_image_get
+    source: docs/reference/openapi-v1.json
+  - element: app
+    method: POST
+    path: /api/v1/scans/{scan_id}/reject
+    summary: reject_post
+    source: docs/reference/openapi-v1.json
+  - element: app
+    method: POST
+    path: /api/v1/scans/{scan_id}/retry
+    summary: retry_post_2
+    source: docs/reference/openapi-v1.json
+  - element: app
+    method: GET
+    path: /api/v1/search
+    summary: search_books_get
+    source: docs/reference/openapi-v1.json
+  - element: app
+    method: GET
+    path: /api/v1/search/inside
+    summary: search_inside_get
+    source: docs/reference/openapi-v1.json
+  - element: app
+    method: GET
+    path: /api/v1/search/semantic
+    summary: semantic_get
+    source: docs/reference/openapi-v1.json
+  - element: app
+    method: GET
+    path: /api/v1/shelving-plan
+    summary: plan_get
+    source: docs/reference/openapi-v1.json
+  - element: app
+    method: POST
+    path: /api/v1/shelving-plan/apply
+    summary: apply_post
+    source: docs/reference/openapi-v1.json
+  - element: app
+    method: GET
+    path: /api/v1/tags
+    summary: tags_get
+    source: docs/reference/openapi-v1.json
+  - element: app
+    method: GET
+    path: /api/v1/till/lookup
+    summary: till_lookup_get
+    source: docs/reference/openapi-v1.json
+views:
+  - id: landscape
+    name: Landscape
+    kind: landscape
+  - id: containers
+    name: Containers
+  - id: app-components
+    name: app components
+    kind: component
+    scope: app
+  - id: ci-components
+    name: CI components
+    kind: component
+    scope: ci
+decisions:
+  - id: move-the-importer-and-seed-out-of-core
+    title: Move the importer and the demo data out of core
+    date: '2026-12-26'
+    context: Eleven parts of the app import each other in one loop. Most of that loop comes from two files 
+      that sit in core, the part every other one builds on. The importer for the old SQLite database imports 
+      seven other apps (src/bookstore/core/sqlite_import.py:51-60), and the demo data imports three 
+      (src/bookstore/core/management/commands/seed.py:21-27). Without them and the commands, only catalog and 
+      inventory import each other when they load (src/bookstore/catalog/organize.py:14). The other loops are 
+      imports inside functions, such as merging two books, where catalog updates the tables of five other apps
+      itself (src/bookstore/catalog/services.py:328-344). A new table that points to a book is easy to forget 
+      there.
+    options:
+      - Move the importer and the demo data to an app of their own that nothing imports, and let each app 
+        register how it follows a merge.
+      - Move the two files only.
+      - Leave it, and accept the finding with this reason.
+    decision: Move the two files first. It is a small change without effect for users, and core can then be 
+      held to importing nothing above it. Do the merge hook when the next table that points to a book is 
+      added. inventory/services.py is the better home for the location helpers that organize.py imports, so 
+      that loop can wait.
+    consequences: 'Better: a change in sales or intake no longer touches core, and the loop shrinks to one real
+      pair. Cost: a move of about two files with their tests, and the import paths in the documentation change.
+      The commands keep their names.'
+    elements:
+      - app-core
+      - app-catalog
+      - app-inventory

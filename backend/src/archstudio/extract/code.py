@@ -6,6 +6,7 @@ import ast
 import json
 import logging
 import re
+import tomllib
 from collections import defaultdict
 from pathlib import PurePosixPath
 from typing import Any
@@ -14,7 +15,7 @@ import sqlglot
 from sqlglot import exp
 
 from ..model import slug
-from .common import ASIDE, Builder, fields, from_name, sql_type
+from .common import ASIDE, Builder, fields, from_name, shorten, sql_type
 from .infra import yaml_documents
 
 TESTS = re.compile(ASIDE.pattern + r"|\.(test|spec|stories)\.|(^|/)(test_|conftest)")
@@ -26,40 +27,124 @@ def claim(b: Builder, folder: str, name: str, **extra: Any) -> str:
     """The container that owns a folder: the one Compose builds from it, or a new one."""
     owner = b.folders.get(folder)
     if owner is None:
-        owner = b.element(name, kind="container", **extra)
+        id = slug(name)
+        if id in b.folders.values() and not _built_from(b, id, folder, extra.get("type")):
+            # Another folder is already the code of something with this name.
+            here = PurePosixPath(folder)
+            other = here.name and slug(here.name) != id
+            id = f"{name}-{here.name}" if other else f"{here.parent.name or b.tree.name}-{name}"
+            extra = {"name": name, **extra}
+        owner = b.element(id, kind="container", **extra)
         b.folders[folder] = owner
     else:
         b.element(owner, **{k: v for k, v in extra.items() if k not in ("type", "name", "source")})
     return owner
 
 
+def _built_from(b: Builder, id: str, folder: str, type: Any) -> bool:
+    """Whether a service's image is built from around this folder, so that both are the same program."""
+    around = any(owner == id and PurePosixPath(folder).is_relative_to(f) for f, owner in b.folders.items())
+    # What a person installs is not in an image.
+    return around and "compose" in b.elements[id].source and type not in ("desktop", "mobile")
+
+
 # --------------------------------------------------------------------------- Python
 
 FRAMEWORKS = ("fastapi", "django", "flask", "litestar", "starlette", "aiohttp", "typer", "click")
+COMMANDS = ("typer", "click")
 HTTP = {"get": "GET", "post": "POST", "put": "PUT", "patch": "PATCH", "delete": "DELETE"}
 
 
 def python(b: Builder) -> None:
     files = [p for p in b.tree.glob("*.py") if not TESTS.search(p)]
-    packages = _packages(files)
-    for root, name in packages.items():
-        project = _project_folder(b, root)
-        text = b.tree.read(str(PurePosixPath(project) / "pyproject.toml")) + b.tree.read(
-            str(PurePosixPath(project) / "requirements.txt")
-        )
-        framework = next((f for f in FRAMEWORKS if re.search(rf"\b{f}\b", text, re.I)), "")
-        if b.tree.read(str(PurePosixPath(project) / "manage.py")):
-            framework = "django"
-        label = {"fastapi": "FastAPI"}.get(framework, framework.title())
-        owner = claim(
-            b,
-            project,
-            name,
-            type="cli" if framework in ("typer", "click") else "service",
-            technology=f"Python, {label}" if label else "Python",
-            source=root,
-        )
-        _python_package(b, root, name, owner, [f for f in files if f.startswith(f"{root}/")])
+    projects: dict[str, dict[str, str]] = defaultdict(dict)
+    for root, name in _packages(files).items():
+        projects[_project_folder(b, root)][root] = name
+    trees: dict[str, ast.Module] = {}
+    for project, packages in projects.items():
+        for path in files:
+            if any(path.startswith(f"{root}/") for root in packages):
+                try:
+                    trees[path] = ast.parse(b.tree.read(path))
+                except (SyntaxError, ValueError, RecursionError):
+                    b.warn(f"{path}: not readable as Python")
+        owner = _python_project(b, project, packages, files)
+        mine = {p: t for p, t in trees.items() if any(p.startswith(f"{root}/") for root in packages)}
+        if len(packages) > 1:
+            # Django apps side by side, for one: each package is a part, not each of its files.
+            _python_parts(b, owner, mine, {root: "" for root in packages})
+        else:
+            _python_parts(b, owner, mine, dict.fromkeys(packages, next(iter(packages.values()))))
+    classes = _classes(trees)
+    for path, tree in trees.items():
+        if owner := b.owner_of(path):
+            with b.reading(path):
+                _routes(b, tree, owner, path)
+                _orm(b, tree, path, classes)
+
+
+def _python_project(b: Builder, project: str, packages: dict[str, str], files: list[str]) -> str:
+    """The container that a project's packages are the code of."""
+    here = PurePosixPath(project)
+    manifest = b.tree.read(str(here / "pyproject.toml"))
+    django = bool(b.tree.read(str(here / "manage.py")))
+    framework = "django" if django else _framework(manifest, b.tree.read(str(here / "requirements.txt")))
+    if framework and framework not in COMMANDS:
+        kind = "service"
+    elif (
+        framework
+        or any(f"{root}/__main__.py" in files for root in packages)
+        or re.search(r"^\[(project|tool\.poetry)\.scripts\]", manifest, re.M)
+    ):
+        kind = "cli"
+    else:
+        # Nothing says how it would start by itself.
+        kind = "library"
+    if django and not manifest and project not in b.folders and (above := b.owner_of(project)):
+        # `src/` with `manage.py` inside an image built from the folder above is that image's code.
+        b.folders[project] = above
+    root, name = next(iter(packages.items()))
+    label = {"fastapi": "FastAPI"}.get(framework, framework.title())
+    return claim(
+        b,
+        project,
+        name if len(packages) == 1 else _project_name(manifest) or here.name or b.tree.name,
+        type=kind,
+        technology=f"Python, {label}" if label else "Python",
+        description=_about(manifest)
+        or (_summary(_parse(b.tree.read(f"{root}/__init__.py"))) if len(packages) == 1 else ""),
+        source=root if len(packages) == 1 else project,
+    )
+
+
+def _framework(manifest: str, requirements: str) -> str:
+    try:
+        project = tomllib.loads(manifest).get("project")
+    except tomllib.TOMLDecodeError:
+        project = None
+    if isinstance(project, dict):
+        extras = project.get("optional-dependencies")
+        groups = [project.get("dependencies"), *(extras.values() if isinstance(extras, dict) else [])]
+        manifest = "\n".join(str(x) for g in groups if isinstance(g, list) for x in g)
+    text = manifest + "\n" + requirements
+    return next((f for f in FRAMEWORKS if re.search(rf"(^|[\s\"'\[]){f}\b", text, re.I | re.M)), "")
+
+
+def _project_name(manifest: str) -> str:
+    try:
+        project = tomllib.loads(manifest).get("project")
+    except tomllib.TOMLDecodeError:
+        return ""
+    return str(project.get("name") or "") if isinstance(project, dict) else ""
+
+
+def _about(manifest: str) -> str:
+    try:
+        project = tomllib.loads(manifest).get("project")
+    except tomllib.TOMLDecodeError:
+        return ""
+    about = project.get("description") if isinstance(project, dict) else ""
+    return shorten(about) if isinstance(about, str) else ""
 
 
 def _packages(files: list[str]) -> dict[str, str]:
@@ -77,22 +162,24 @@ def _project_folder(b: Builder, package: str) -> str:
     return str(PurePosixPath(package).parent)
 
 
-def _python_package(b: Builder, root: str, package: str, owner: str, files: list[str]) -> None:
+def _python_parts(b: Builder, owner: str, trees: dict[str, ast.Module], roots: dict[str, str]) -> None:
+    """Components of a project, and what they import from each other.
+
+    `roots` maps each package's folder to its name when its files are the parts, or to nothing when it is one part.
+    """
     part_of: dict[str, str] = {}
-    trees: dict[str, ast.Module] = {}
-    for path in files:
-        part = path[len(root) + 1 :].split("/")[0].removesuffix(".py")
+    where: dict[str, tuple[str, list[str]]] = {}
+    for path in trees:
+        root = next(r for r in roots if path.startswith(f"{r}/"))
+        inside = path[len(root) + 1 :]
+        module = [PurePosixPath(root).name, *inside.removesuffix(".py").split("/")]
+        part = inside.split("/")[0].removesuffix(".py") if roots[root] else module[0]
         if part in ("__init__", "__main__", "migrations"):
             continue
-        try:
-            trees[path] = ast.parse(b.tree.read(path))
-        except (SyntaxError, ValueError, RecursionError):
-            b.warn(f"{path}: not readable as Python")
-            continue
+        where[path] = part, module
         if part not in part_of:
-            init = f"{root}/{part}/__init__.py"
-            whole = path.endswith(f"{root}/{part}.py")
-            doc = _summary(trees[path]) if whole else _summary(_parse(b.tree.read(init)))
+            folder = f"{root}/{part}" if roots[root] else root
+            whole = path == f"{folder}.py"
             part_of[part] = b.element(
                 f"{owner}-{part}",
                 kind="component",
@@ -100,20 +187,17 @@ def _python_package(b: Builder, root: str, package: str, owner: str, files: list
                 name=part,
                 technology="Python",
                 parent=owner,
-                description=doc,
-                source=path if whole else f"{root}/{part}",
+                description=_summary(trees[path] if whole else _parse(b.tree.read(f"{folder}/__init__.py"))),
+                source=path if whole else folder,
             )
-    for path, tree in trees.items():
-        here = part_of.get(path[len(root) + 1 :].split("/")[0].removesuffix(".py"))
-        if here is None:
-            continue
-        module = [package, *path[len(root) + 1 :].removesuffix(".py").split("/")]
-        for target in _imports(tree, module):
-            if target[0] == package and len(target) > 1 and target[1] in part_of:
-                b.relate(here, part_of[target[1]], "depends", source=path)
-        with b.reading(path):
-            _routes(b, tree, owner, path)
-            _orm(b, tree, path)
+    for path, (part, module) in where.items():
+        for target in _imports(trees[path], module):
+            nested = bool(roots[next(r for r in roots if path.startswith(f"{r}/"))])
+            if nested and target[0] != module[0]:
+                continue
+            other = target[1] if nested and len(target) > 1 else target[0]
+            if other in part_of and other != part:
+                b.relate(part_of[part], part_of[other], "depends", source=path)
 
 
 def _parse(text: str) -> ast.Module:
@@ -130,7 +214,17 @@ def _summary(tree: ast.Module) -> str:
 def _imports(tree: ast.Module, module: list[str]) -> list[list[str]]:
     out: list[list[str]] = []
     package = module[:-1]
+    # What only a type checker imports is not needed to run.
+    checked = {
+        id(x)
+        for node in ast.walk(tree)
+        if isinstance(node, ast.If) and ast.unparse(node.test).endswith("TYPE_CHECKING")
+        for line in node.body
+        for x in ast.walk(line)
+    }
     for node in ast.walk(tree):
+        if id(node) in checked:
+            continue
         if isinstance(node, ast.Import):
             out += [a.name.split(".") for a in node.names]
         elif isinstance(node, ast.ImportFrom):
@@ -187,13 +281,49 @@ PYTHON_TYPES = {
 }  # fmt: skip
 
 
-def _orm(b: Builder, tree: ast.Module, path: str) -> None:
+Classes = dict[str, tuple[set[str], ast.ClassDef]]
+
+
+def _classes(trees: dict[str, ast.Module]) -> Classes:
+    """Every class by name, with the names it inherits from. A model often gets there through a mixin elsewhere."""
+    return {
+        n.name: ({ast.unparse(x).rsplit(".", 1)[-1] for x in n.bases} | {ast.unparse(x) for x in n.bases}, n)
+        for t in trees.values()
+        for n in ast.walk(t)
+        if isinstance(n, ast.ClassDef)
+    }
+
+
+def _django_line(name: str, classes: Classes, seen: frozenset[str] = frozenset()) -> list[ast.ClassDef] | None:
+    """The class and the abstract ones it takes fields from, or None when it is not a Django model."""
+    if name not in classes or name in seen:
+        return None
+    bases, node = classes[name]
+    if "models.Model" in bases:
+        return [node]
+    for base in sorted(bases):
+        if base != name and (above := _django_line(base, classes, seen | {name})) is not None:
+            return [node, *(x for x in above if _abstract(x))]
+    return None
+
+
+def _abstract(node: ast.ClassDef) -> bool:
+    meta = next((x for x in node.body if isinstance(x, ast.ClassDef) and x.name == "Meta"), None)
+    return bool(meta) and any(
+        isinstance(x, ast.Assign) and _names(x) == ["abstract"] and ast.unparse(x.value) == "True" for x in meta.body
+    )
+
+
+def _orm(b: Builder, tree: ast.Module, path: str, classes: Classes) -> None:
+    django = "django" in ast.dump(tree)[:20000]
     for node in ast.walk(tree):
         if not isinstance(node, ast.ClassDef):
             continue
-        bases = {ast.unparse(x) for x in node.bases}
-        if bases & {"models.Model", "Model"} and "django" in ast.dump(tree)[:20000]:
-            found = _django_fields(node)
+        line = _django_line(node.name, {**classes, node.name: _classes({path: ast.Module([node], [])})[node.name]})
+        if line and (django or len(line) > 1):
+            if _abstract(node):
+                continue
+            found = _django_fields(node, [x for c in line[1:] for x in c.body])
         elif any(isinstance(x, ast.Assign) and _names(x) == ["__tablename__"] for x in node.body):
             found = _sqlalchemy_fields(node)
         else:
@@ -217,9 +347,9 @@ def _flag(call: ast.Call, name: str) -> bool:
     return any(k.arg == name and isinstance(k.value, ast.Constant) and k.value.value is True for k in call.keywords)
 
 
-def _django_fields(node: ast.ClassDef) -> list[Any]:
+def _django_fields(node: ast.ClassDef, inherited: list[ast.stmt] | None = None) -> list[Any]:
     out: list[dict[str, Any]] = []
-    for x in node.body:
+    for x in [*node.body, *(inherited or [])]:
         if not (
             isinstance(x, ast.Assign)
             and _names(x)
@@ -287,15 +417,20 @@ JS_KINDS: tuple[tuple[str, str, str], ...] = (
     ("next", "webapp", "Next.js"), ("@angular/core", "webapp", "Angular"), ("nuxt", "webapp", "Nuxt"),
     ("svelte", "webapp", "Svelte"), ("vue", "webapp", "Vue"), ("react-native", "mobile", "React Native"),
     ("@nestjs/core", "service", "NestJS"), ("express", "service", "Express"), ("fastify", "service", "Fastify"),
-    ("hono", "service", "Hono"), ("react", "webapp", "React"),
+    ("hono", "service", "Hono"), ("astro", "webapp", "Astro"), ("@docusaurus/core", "webapp", "Docusaurus"),
+    ("@11ty/eleventy", "webapp", "Eleventy"), ("electron", "desktop", "Electron"), ("react", "webapp", "React"),
 )  # fmt: skip
 IMPORT = re.compile(r"""(?:\bfrom\s*|\bimport\s*\(?\s*|\brequire\(\s*)['"]([^'"]+)['"]""")
+# These are gone once it is compiled.
+TYPE_IMPORT = re.compile(r"""\b(?:import|export)\s+type\b[^;'"]*\bfrom\s*['"][^'"]+['"]""")
 
 
 def javascript(b: Builder) -> None:
     everything = b.tree.glob("*.ts", "*.tsx", "*.js", "*.jsx", "*.mjs", "*.vue", "*.svelte")
     source = [p for p in everything if not TESTS.search(p) and not p.endswith((".d.ts", ".min.js"))]
     manifests = {str(PurePosixPath(p).parent): p for p in b.tree.glob("package.json")}
+    packages: dict[str, str] = {}
+    wants: dict[str, set[str]] = {}
     for folder, manifest in manifests.items():
         try:
             data = json.loads(b.tree.read(manifest) or "{}")
@@ -311,9 +446,16 @@ def javascript(b: Builder) -> None:
         base = f"{home}src/" if any(p.startswith(f"{home}src/") for p in own) else home
         # Without a src/ folder, loose files next to the manifest are configuration, not the app.
         mine = [p for p in own if p.startswith(base) and (base != home or "/" in p.removeprefix(home))]
-        if not mine:
+        scripts = data.get("scripts")
+        if not mine or (
+            not needs and isinstance(scripts, dict) and scripts and all("--prefix" in str(x) for x in scripts.values())
+        ):
+            # Without needs of its own, and with every command handed to a folder below, it is only a way in.
             continue
+        engines = data.get("engines")
         hit = next((k for k in JS_KINDS if k[0] in needs), None)
+        if isinstance(engines, dict) and "vscode" in engines:
+            hit = ("vscode", "desktop", "VS Code extension")
         language = (
             "TypeScript" if "typescript" in needs or any(p.endswith((".ts", ".tsx")) for p in mine) else "JavaScript"
         )
@@ -322,12 +464,24 @@ def javascript(b: Builder) -> None:
             b,
             folder,
             name,
-            type=hit[1] if hit else from_name(name),
+            type=hit[1] if hit else _js_kind(data, name),
             technology=f"{language}, {hit[2]}" if hit else language,
             description=str(data.get("description") or ""),
             source=manifest,
         )
         _js_parts(b, owner, base, mine, language)
+        packages[str(data.get("name") or "")] = owner
+        wants[owner] = needs
+    for owner, needs in wants.items():
+        for name in sorted(needs & set(packages)):
+            b.relate(owner, packages[name], "depends", label="package", source=b.elements[owner].source)
+
+
+def _js_kind(data: dict[str, Any], name: str) -> str:
+    if data.get("bin"):
+        return "cli"
+    guess = from_name(name)
+    return "library" if guess == "service" and (data.get("main") or data.get("exports")) else guess
 
 
 def _nearest(path: str, manifests: dict[str, str]) -> str:
@@ -358,7 +512,7 @@ def _js_parts(b: Builder, owner: str, base: str, files: list[str], language: str
     }
     for g, paths in groups.items():
         for p in paths:
-            for target in IMPORT.findall(b.tree.read(p)):
+            for target in IMPORT.findall(TYPE_IMPORT.sub("", b.tree.read(p))):
                 if target.startswith("@/"):
                     resolved = base + target[2:]
                 elif target.startswith("."):
@@ -453,6 +607,9 @@ FORMATS = {
 }
 
 
+API_FILE = re.compile(r"(openapi|swagger)[^/]*$")
+
+
 def openapi(b: Builder) -> None:
     for path in b.sources("*openapi*.json", "*openapi*.y*ml", "*swagger*.json", "*swagger*.y*ml"):
         if path.endswith(".json"):
@@ -472,6 +629,9 @@ def _openapi_file(b: Builder, path: str, d: dict[str, Any]) -> None:
     title = str((d.get("info") or {}).get("title") or "API")
     owner = b.owner_of(path) or b.element(title, kind="container", type="service", name=title, source=path)
     schemas = (d.get("components") or {}).get("schemas") or d.get("definitions") or {}
+    if any(not e.source or not API_FILE.search(e.source) for e in b.entities.values()):
+        # The code says what is stored. The shapes an API answers with are views of that.
+        schemas = {}
     for name, s in schemas.items():
         if isinstance(s, dict) and s.get("properties"):
             required = set(s.get("required") or [])

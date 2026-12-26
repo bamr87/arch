@@ -16,6 +16,17 @@ test('a model starts from a reference design', async ({ page, request }) => {
   expect((await request.get('/api/v1/models/from-a-reference')).status()).toBe(404);
 });
 
+test('a system opens the design that shows its inside', async ({ page, id, request }) => {
+  const { model, revision } = await (await request.get(`/api/v1/models/${id}`)).json();
+  model.elements.push({ id: 'supplier', kind: 'system', type: 'system', name: 'Supplier', external: true });
+  await request.put(`/api/v1/models/${id}`, { data: model, headers: { 'If-Match': revision } });
+  await page.goto(`/m/${id}?select=supplier`);
+  await properties(page).getByText('Links', { exact: true }).click();
+  await properties(page).getByLabel('Design', { exact: true }).selectOption(id);
+  await properties(page).getByRole('link', { name: 'Open its design' }).click();
+  await expect(page).toHaveURL(new RegExp(`/m/${id}$`));
+});
+
 test('code from this computer becomes a model', async ({ page, request }) => {
   await page.goto('/?import');
   await page.getByLabel('Files of code').setInputFiles([

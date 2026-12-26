@@ -348,7 +348,7 @@ AWKWARD = {
         "p/a.py": "from django.db import models\nclass A(models.Model):\n  a.b = models.TextField()\n",
     },
     "a trigger that is a number": {".github/workflows/a.yml": "on: 1\njobs: {}\n"},
-    "a registry that is not YAML": {"_data/projects.yml": "{{{"},
+    "a registry that is not YAML": {"_data/projects.yml": "{{{ submodule_path: x"},
 }
 
 

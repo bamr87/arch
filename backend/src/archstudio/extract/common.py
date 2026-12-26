@@ -21,6 +21,8 @@ SKIP_DIRS = frozenset(
 )
 # Folders whose files describe something other than the system: what tests it, and how others might use it.
 ASIDE = re.compile(r"(^|/)(tests?|e2e|__tests__|fixtures|examples?|evidence)/")
+# A file to copy from is not the system either. A Helm chart keeps its real manifests under this name.
+TEMPLATES = re.compile(r"(^|/)templates?/")
 MAX_FILE = 1_000_000
 MAX_FILES = 20_000
 NAME = 120  # the longest name the model takes
@@ -117,7 +119,13 @@ class Builder:
 
     def sources(self, *patterns: str) -> list[str]:
         """Matching files that describe the system itself, not its tests, fixtures or examples."""
-        return [p for p in self.tree.glob(*patterns) if not ASIDE.search(p)]
+        charts = {p.rpartition("/")[0] for p in self.tree.glob("Chart.yaml")}
+
+        def aside(path: str) -> bool:
+            m = TEMPLATES.search(path)
+            return bool(ASIDE.search(path) or (m and path[: m.start()] not in charts))
+
+        return [p for p in self.tree.glob(*patterns) if not aside(p)]
 
     def element(self, id: str, **fields: Any) -> str:
         """Add an element, or fill the gaps of the one already there. Returns its id."""
@@ -322,10 +330,10 @@ def from_name(name: str) -> str:
     """A role guessed from what someone called it. `service` when the name says nothing."""
     words = set(re.split(r"[-_.\s]+", name.lower()))
     for kind, hints in (
-        ("worker", {"worker", "consumer", "celery", "sidekiq", "processor"}),
+        ("worker", {"worker", "consumer", "celery", "sidekiq", "processor", "beat", "scheduler"}),
         (
             "job",
-            {"cron", "job", "migrate", "migration", "migrations", "seed", "beat", "scheduler", "init", "test", "e2e"},
+            {"cron", "job", "migrate", "migration", "migrations", "seed", "init", "test", "e2e"},
         ),
         ("webapp", {"web", "frontend", "ui", "client", "site", "www", "dashboard", "studio"}),
         ("gateway", {"gateway", "proxy", "ingress", "nginx", "edge"}),
@@ -366,6 +374,27 @@ def sql_type(name: str) -> str:
         if re.search(pattern, n):
             return kind
     return "string"
+
+
+def summary(tree: SourceTree) -> str:
+    """What the repository says it is: the first paragraph of its README, in plain text."""
+    text = re.sub(r"<!--.*?-->|^---\n.*?\n---\n", "", tree.read("README.md"), flags=re.S)
+    for block in re.split(r"\n\s*\n", text):
+        block = "\n".join(x for x in block.splitlines() if not re.match(r"\s*#", x)).strip()
+        plain = re.sub(r"!\[[^\]]*\]\([^)]*\)|\[!\[.*?\)\]\([^)]*\)", "", block)
+        plain = re.sub(r"\[([^\]]+)\]\([^)]*\)", r"\1", plain)
+        plain = re.sub(r"\s+", " ", re.sub(r"^>\s?|\*\*|__|`", "", plain, flags=re.M)).strip()
+        if len(plain) > 25 and plain[0] not in "<|-*{[=" and " " in plain:
+            return shorten(plain)
+    return ""
+
+
+def shorten(text: str, limit: int = 240) -> str:
+    """Whole sentences that fit, or the first words of one that does not."""
+    if len(text) <= limit:
+        return text
+    end = max(text.rfind(x, 0, limit) for x in (". ", "! ", "? "))
+    return text[: end + 1] if end > 40 else text[: text.rfind(" ", 0, limit - 1)] + "…"
 
 
 def fields(items: Iterable[dict[str, Any]]) -> list[EntityField]:

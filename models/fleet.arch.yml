@@ -16,6 +16,7 @@ elements:
       - full-stack-ai
     url: https://github.com/bash-365/1984-bookstore
     source: _data/projects.yml
+    design: 1984-bookstore
   - id: ai-world-view-github-io
     kind: system
     type: system
@@ -27,6 +28,7 @@ elements:
       - docs
     url: https://ai-world-view.github.io/
     source: _data/projects.yml
+    design: ai-world-view-github-io
   - id: amrchy
     kind: system
     type: system
@@ -50,6 +52,7 @@ elements:
       - dev-tools
     url: https://github.com/bamr87/arch
     source: _data/projects.yml
+    design: arch
   - id: archify
     kind: system
     type: system
@@ -73,6 +76,7 @@ elements:
       - docs
     url: https://bamr87.github.io
     source: _data/projects.yml
+    design: bamr87-github-io
   - id: bash-365-apex
     kind: system
     type: system
@@ -84,6 +88,7 @@ elements:
       - docs
     url: https://bash-365.com
     source: _data/projects.yml
+    design: bash-365-apex
   - id: bash-365-com
     kind: system
     type: system
@@ -95,6 +100,7 @@ elements:
       - docs
     url: https://www.bash-365.com/
     source: _data/projects.yml
+    design: bash-365-com
   - id: bashcrawl
     kind: system
     type: system
@@ -106,6 +112,7 @@ elements:
       - dev-tools
     url: https://bamr87.github.io/bashcrawl/
     source: _data/projects.yml
+    design: bashcrawl
   - id: bashos
     kind: system
     type: system
@@ -117,6 +124,7 @@ elements:
       - dev-tools
     url: https://github.com/bash-365/bashos
     source: _data/projects.yml
+    design: bashos
   - id: csv-vscoode
     kind: system
     type: system
@@ -140,6 +148,7 @@ elements:
       - full-stack-ai
     url: https://github.com/bamr87/cv-pro
     source: _data/projects.yml
+    design: cv-pro
   - id: djangoerp
     kind: system
     type: system
@@ -151,6 +160,7 @@ elements:
       - full-stack-ai
     url: https://github.com/bash-365/djangoerp
     source: _data/projects.yml
+    design: djangoerp
   - id: dot-github
     kind: system
     type: system
@@ -162,6 +172,7 @@ elements:
       - dash
     url: https://github.com/bamr87/.github
     source: _data/projects.yml
+    design: dot-github
   - id: email
     kind: system
     type: system
@@ -173,6 +184,7 @@ elements:
       - dev-tools
     url: https://github.com/bamr87/email
     source: _data/projects.yml
+    design: email
   - id: fleet-infra
     kind: system
     type: system
@@ -184,6 +196,7 @@ elements:
       - dev-tools
     url: https://github.com/bamr87/fleet-infra
     source: _data/projects.yml
+    design: fleet-infra
   - id: fleet-mobile
     kind: system
     type: system
@@ -194,6 +207,7 @@ elements:
       - dev-tools
     url: https://github.com/bamr87/fleet-mobile
     source: _data/projects.yml
+    design: fleet-mobile
   - id: fredgar-ai
     kind: system
     type: system
@@ -205,6 +219,7 @@ elements:
       - full-stack-ai
     url: https://bamr87.github.io/fredgar-ai/
     source: _data/projects.yml
+    design: fredgar-ai
   - id: githubai
     kind: system
     type: system
@@ -216,6 +231,7 @@ elements:
       - full-stack-ai
     url: https://github.com/bamr87/githubai
     source: _data/projects.yml
+    design: githubai
   - id: gitorio
     kind: system
     type: system
@@ -227,6 +243,7 @@ elements:
       - dev-tools
     url: https://bamr87.github.io/gitorio/
     source: _data/projects.yml
+    design: gitorio
   - id: godotgo
     kind: system
     type: system
@@ -238,12 +255,14 @@ elements:
       - dev-tools
     url: https://github.com/bamr87/godotgo
     source: _data/projects.yml
+    design: godotgo
   - id: hub
     kind: system
     type: system
     name: bamr87
     description: 'The hub: registry, shared standards, control plane and the Harness Console.'
     source: _data/projects.yml
+    design: hub
   - id: it-journey
     kind: system
     type: system
@@ -255,6 +274,7 @@ elements:
       - docs
     url: https://it-journey.dev
     source: _data/projects.yml
+    design: it-journey
   - id: kvlite
     kind: system
     type: system
@@ -265,6 +285,7 @@ elements:
       - dev-tools
     url: https://github.com/bamr87/kvlite
     source: _data/projects.yml
+    design: kvlite
   - id: label-studio
     kind: system
     type: system
@@ -276,6 +297,7 @@ elements:
       - dev-tools
     url: https://github.com/bash-365/label-studio
     source: _data/projects.yml
+    design: label-studio
   - id: law-ai
     kind: system
     type: system
@@ -288,6 +310,7 @@ elements:
       - full-stack-ai
     url: https://bamr87.github.io/law-ai/
     source: _data/projects.yml
+    design: law-ai
   - id: lifehacker-dev
     kind: system
     type: system
@@ -299,6 +322,7 @@ elements:
       - docs
     url: https://lifehacker.dev
     source: _data/projects.yml
+    design: lifehacker-dev
   - id: model-plane
     kind: system
     type: system
@@ -311,6 +335,7 @@ elements:
       - dev-tools
     url: https://github.com/bamr87/model-plane
     source: _data/projects.yml
+    design: model-plane
   - id: netprobe
     kind: system
     type: system
@@ -322,6 +347,7 @@ elements:
       - dev-tools
     url: https://github.com/bamr87/netprobe
     source: _data/projects.yml
+    design: netprobe
   - id: ocrmd
     kind: system
     type: system
@@ -333,6 +359,7 @@ elements:
       - full-stack-ai
     url: https://github.com/bamr87/ocrmd
     source: _data/projects.yml
+    design: ocrmd
   - id: outbox
     kind: system
     type: system
@@ -344,6 +371,7 @@ elements:
       - full-stack-ai
     url: https://github.com/bamr87/outbox
     source: _data/projects.yml
+    design: outbox
   - id: posthog-xe
     kind: system
     type: system
@@ -356,6 +384,7 @@ elements:
       - dev-tools
     url: https://github.com/bash-365/posthog-xe
     source: _data/projects.yml
+    design: posthog-xe
   - id: ragio-ai
     kind: system
     type: system
@@ -367,6 +396,7 @@ elements:
       - full-stack-ai
     url: https://github.com/bamr87/ragio-ai
     source: _data/projects.yml
+    design: ragio-ai
   - id: readme
     kind: system
     type: system
@@ -378,6 +408,7 @@ elements:
       - docs
     url: https://bamr87.github.io/README/
     source: _data/projects.yml
+    design: readme
   - id: recon-engine
     kind: system
     type: system
@@ -390,6 +421,7 @@ elements:
       - full-stack-ai
     url: https://github.com/bamr87/recon-engine
     source: _data/projects.yml
+    design: recon-engine
   - id: rewind-arcade
     kind: system
     type: system
@@ -401,6 +433,7 @@ elements:
       - dev-tools
     url: https://bamr87.github.io/rewind-arcade/
     source: _data/projects.yml
+    design: rewind-arcade
   - id: ryuoctl
     kind: system
     type: system
@@ -412,6 +445,7 @@ elements:
       - dev-tools
     url: https://github.com/bamr87/ryuoctl
     source: _data/projects.yml
+    design: ryuoctl
   - id: schema
     kind: system
     type: system
@@ -423,16 +457,7 @@ elements:
       - dev-tools
     url: https://github.com/bamr87/SCHEMA
     source: _data/projects.yml
-  - id: schema-lang
-    kind: system
-    type: system
-    name: schema-lang
-    description: 'A Rust DSL and compiler for gitorio/SCHEMA blueprints: parse, type-check and emit SCHEMA.md contracts.'
-    technology: rust, compiler, dsl, parsing
-    tags:
-      - dev-tools
-    url: https://github.com/bamr87/schema-lang
-    source: _data/projects.yml
+    design: schema
   - id: scripts
     kind: system
     type: system
@@ -444,6 +469,7 @@ elements:
       - dev-tools
     url: https://github.com/bamr87/scripts
     source: _data/projects.yml
+    design: scripts
   - id: sec-lab
     kind: system
     type: system
@@ -455,6 +481,7 @@ elements:
       - dev-tools
     url: https://github.com/bamr87/sec-lab
     source: _data/projects.yml
+    design: sec-lab
   - id: skills
     kind: system
     type: system
@@ -466,6 +493,7 @@ elements:
       - dev-tools
     url: https://github.com/microsoft/skills
     source: _data/projects.yml
+    design: skills
   - id: vs-sonic-pi
     kind: system
     type: system
@@ -477,6 +505,7 @@ elements:
       - dev-tools
     url: https://github.com/bamr87/vs-sonic-pi
     source: _data/projects.yml
+    design: vs-sonic-pi
   - id: year-of-ai-github-io
     kind: system
     type: system
@@ -488,6 +517,7 @@ elements:
       - docs
     url: https://year-of-ai.github.io/
     source: _data/projects.yml
+    design: year-of-ai-github-io
   - id: zer0-cms
     kind: system
     type: system
@@ -500,6 +530,7 @@ elements:
       - dev-tools
     url: https://github.com/bamr87/zer0-CMS
     source: _data/projects.yml
+    design: zer0-cms
   - id: zer0-id
     kind: system
     type: system
@@ -510,6 +541,7 @@ elements:
       - dev-tools
     url: https://github.com/bamr87/zer0-id
     source: _data/projects.yml
+    design: zer0-id
   - id: zer0-mistakes
     kind: system
     type: system
@@ -521,6 +553,7 @@ elements:
       - docs
     url: https://zer0-mistakes.com
     source: _data/projects.yml
+    design: zer0-mistakes
 relations:
   - from: 1984-bookstore
     to: hub
@@ -742,11 +775,6 @@ relations:
     label: shared CI
     technology: GitHub Actions
     source: projects/rewind-arcade/.github/workflows/ci.yml
-  - from: schema-lang
-    to: hub
-    label: shared CI
-    technology: GitHub Actions
-    source: projects/schema-lang/.github/workflows/ci.yml
   - from: scripts
     to: hub
     label: shared CI
@@ -872,10 +900,27 @@ views:
       - rewind-arcade
       - ryuoctl
       - schema
-      - schema-lang
       - scripts
       - sec-lab
       - skills
       - vs-sonic-pi
       - zer0-cms
       - zer0-id
+decisions:
+  - id: keep-the-designs-current
+    title: Compare every design with its code on a schedule, from the hub
+    date: '2026-12-26'
+    context: Each repository of the fleet has a design here, read from its code and described by hand. Nothing
+      notices when a repository changes and its design does not. The hub is the one checkout that has every 
+      repository as a submodule, and `archstudio populate` compares all of them in one run of less than a 
+      minute.
+    options:
+      - One scheduled job in the hub runs `archstudio populate` over the fleet and opens a pull request here 
+        with the differences.
+      - Each repository keeps its own design file and checks it in its own CI, through the shared gate.
+      - Somebody runs the command by hand from time to time.
+    decision: Take the first option. It is one workflow and not one in every repository, and the designs stay 
+      in the place where the studio links them. A repository that wants its design to block a merge can add 
+      `archstudio drift` later.
+    consequences: A design is wrong for a week at most. A person still has to describe what is new, because 
+      the code does not say what a part is for. The job needs a token that may open a pull request here.

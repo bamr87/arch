@@ -279,7 +279,7 @@ DARK = {
 ROOM = 40.0  # the least gap a line can bend in; the studio's geometry.ts says the same
 TONES = {
     "user": "people",
-    **dict.fromkeys(("webapp", "mobile", "cli", "gateway"), "edge"),
+    **dict.fromkeys(("webapp", "mobile", "desktop", "cli", "gateway"), "edge"),
     **dict.fromkeys(("database", "cache", "storage", "search"), "store"),
     "queue": "message",
 }

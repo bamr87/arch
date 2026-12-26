@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from collections.abc import Callable
 from pathlib import Path
 
@@ -9,8 +10,8 @@ from pydantic import BaseModel, Field
 
 from ..model import Model, find_problems
 from ..views import default_views
-from . import code, infra
-from .common import Builder, SourceTree
+from . import code, infra, stacks
+from .common import Builder, SourceTree, summary
 from .fleet import fleet
 from .mermaid import mermaid
 
@@ -46,12 +47,48 @@ EXTRACTORS: dict[str, tuple[Extractor, Callable[[Builder], None]]] = {
         ),
         (
             Extractor(
+                id="quadlet",
+                title="Podman Quadlet",
+                reads="*.container",
+                finds="containers that systemd runs, their ports and settings",
+            ),
+            infra.quadlet,
+        ),
+        (
+            Extractor(
+                id="cloudflare",
+                title="Cloudflare Workers",
+                reads="wrangler.toml",
+                finds="workers, and the databases, key stores and buckets bound to them",
+            ),
+            infra.cloudflare,
+        ),
+        (
+            Extractor(
+                id="prometheus",
+                title="Prometheus",
+                reads="prometheus*.yml",
+                finds="which services it collects metrics from",
+            ),
+            infra.prometheus,
+        ),
+        (
+            Extractor(
                 id="terraform",
                 title="OpenTofu / Terraform",
                 reads="*.tf",
                 finds="AWS, Google Cloud and Azure resources, networks and references",
             ),
             infra.terraform,
+        ),
+        (
+            Extractor(
+                id="sites",
+                title="Sites",
+                reads="_config.yml and mkdocs.yml",
+                finds="Jekyll and MkDocs sites, their address, theme and collections",
+            ),
+            stacks.sites,
         ),
         (
             Extractor(
@@ -70,6 +107,48 @@ EXTRACTORS: dict[str, tuple[Extractor, Callable[[Builder], None]]] = {
                 finds="apps, their framework, modules and imports",
             ),
             code.javascript,
+        ),
+        (
+            Extractor(
+                id="go",
+                title="Go",
+                reads="go.mod and packages",
+                finds="services, commands and libraries, their packages, imports and routes",
+            ),
+            stacks.go,
+        ),
+        (
+            Extractor(
+                id="rust",
+                title="Rust",
+                reads="Cargo.toml and src/",
+                finds="crates, their modules, and which crate needs which",
+            ),
+            stacks.rust,
+        ),
+        (
+            Extractor(
+                id="gradle",
+                title="Kotlin / Gradle",
+                reads="settings.gradle and each module's build file",
+                finds="apps, services and libraries, and which module needs which",
+            ),
+            stacks.gradle,
+        ),
+        (
+            Extractor(
+                id="godot",
+                title="Godot",
+                reads="project.godot",
+                finds="games, their engine version, and the add-ons they share",
+            ),
+            stacks.godot,
+        ),
+        (
+            Extractor(
+                id="firmware", title="Firmware", reads="platformio.ini", finds="firmware, its framework and board"
+            ),
+            stacks.firmware,
         ),
         (
             Extractor(id="sql", title="SQL", reads="*.sql with CREATE TABLE", finds="entities, keys and foreign keys"),
@@ -110,13 +189,15 @@ class Extraction(BaseModel):
     used: list[str]
     warnings: list[str]
     unread: list[str] = Field(default_factory=list, description="Elements whose own code was not there to read.")
+    folders: dict[str, str] = Field(default_factory=dict, description="The element that each folder is the code of.")
 
 
 def extract(tree: SourceTree, name: str = "", only: list[str] | None = None) -> Extraction:
     """Read a source tree into a model. A hub registry is a landscape, so it is read on its own."""
     b = Builder(name or tree.name, tree)
     if only is None:
-        only = ["fleet"] if tree.read("_data/projects.yml") else [k for k in EXTRACTORS if k != "fleet"]
+        hub = re.search(r"\bsubmodule_path\s*:", tree.read("_data/projects.yml"))
+        only = ["fleet"] if hub else [k for k in EXTRACTORS if k != "fleet"]
     used: list[str] = []
     for key, (_, run) in EXTRACTORS.items():
         if key in only:
@@ -129,14 +210,14 @@ def extract(tree: SourceTree, name: str = "", only: list[str] | None = None) -> 
     model = b.build()
     if name:
         model.name = name
-    _wrap(model)
+    _wrap(model, summary(tree))
     model.views = default_views(model) if model.elements else []
     if problems := find_problems(model):
         raise AssertionError(f"extractor produced an invalid model: {problems[:3]}")
-    return Extraction(model=model, used=used, warnings=b.warnings, unread=b.unread)
+    return Extraction(model=model, used=used, warnings=b.warnings, unread=b.unread, folders=b.folders)
 
 
-def _wrap(model: Model) -> None:
+def _wrap(model: Model, about: str) -> None:
     """Loose containers belong to the system being read."""
     from ..model import Element, slug
 
@@ -146,7 +227,7 @@ def _wrap(model: Model) -> None:
     taken = {e.id for e in model.elements}
     key = slug(model.name, "system")
     key = key if key not in taken else f"{key[:72]}-system"
-    model.elements.insert(0, Element(id=key, kind="system", type="system", name=model.name))
+    model.elements.insert(0, Element(id=key, kind="system", type="system", name=model.name, description=about))
     for e in loose:
         e.parent = key
 
