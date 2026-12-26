@@ -1,0 +1,322 @@
+schema: arch-model/v1
+name: year-of-ai.github.io
+description: Year of AI — the organization's root site and content hub, rendering the shared zer0-mistakes 
+  theme via remote_theme; the lineage's year repos hang off it.
+owner: Amr
+elements:
+  - id: year-of-ai-github-io
+    kind: system
+    type: system
+    name: year-of-ai.github.io
+    description: Year of AI — the organization's root site and content hub, rendering the shared zer0-mistakes
+      theme via remote_theme; the lineage's year repos hang off it.
+    url: https://year-of-ai.github.io/
+  - id: bamr87-bamr87
+    kind: system
+    type: system
+    name: bamr87/bamr87
+    external: true
+    design: hub
+    description: "The fleet's hub: shared workflows, standards and the registry of projects."
+  - id: bamr87-zer0-mistakes
+    kind: system
+    type: system
+    name: bamr87/zer0-mistakes
+    external: true
+    design: zer0-mistakes
+    description: The Jekyll theme the site is rendered with.
+  - id: ci
+    kind: container
+    type: pipeline
+    name: CI
+    description: The growth engine. Picks the stalest years each day, writes new articles into their 
+      repositories and watches builds, keys and spend.
+    technology: GitHub Actions
+    parent: year-of-ai-github-io
+  - id: wf-ai-content-review
+    kind: component
+    type: pipeline
+    name: AI Content Review
+    description: Runs on pull_request, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/ai-content-review.yml
+  - id: wf-build-validation
+    kind: component
+    type: pipeline
+    name: Build Validation
+    description: Runs on pull_request, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/build-validation.yml
+  - id: wf-ci
+    kind: component
+    type: pipeline
+    name: CI
+    description: Runs on pull_request, push.
+    parent: ci
+    source: .github/workflows/ci.yml
+  - id: wf-claude
+    kind: component
+    type: pipeline
+    name: Claude
+    description: Runs on issue_comment, pull_request_review_comment, pull_request_review, issues.
+    parent: ci
+    source: .github/workflows/claude.yml
+  - id: wf-codeql
+    kind: component
+    type: pipeline
+    name: CodeQL
+    description: Runs on push, pull_request, schedule, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/codeql.yml
+  - id: wf-conformance
+    kind: component
+    type: pipeline
+    name: Conformance
+    description: Runs on pull_request, push.
+    parent: ci
+    source: .github/workflows/conformance.yml
+  - id: wf-deploy-chat-proxy
+    kind: component
+    type: pipeline
+    name: Deploy chat proxy
+    description: Runs on push, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/deploy-chat-proxy.yml
+  - id: wf-docs-warden
+    kind: component
+    type: pipeline
+    name: Docs Warden
+    description: Runs on pull_request, schedule, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/docs-warden.yml
+  - id: wf-fleet-health-watch
+    kind: component
+    type: pipeline
+    name: Fleet Health Watch
+    description: Runs on schedule, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/fleet-health-watch.yml
+  - id: wf-framework-pr-reviewer
+    kind: component
+    type: pipeline
+    name: Framework PR Review
+    description: Runs on pull_request, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/framework-pr-reviewer.yml
+  - id: wf-genome-sync
+    kind: component
+    type: pipeline
+    name: Genome Sync
+    description: Runs on push, pull_request, schedule, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/genome-sync.yml
+  - id: wf-grow-lineage
+    kind: component
+    type: pipeline
+    name: Grow Lineage
+    description: Runs on workflow_dispatch.
+    parent: ci
+    source: .github/workflows/grow-lineage.yml
+  - id: wf-hub-sync
+    kind: component
+    type: pipeline
+    name: Hub Metadata Sync
+    description: Runs on schedule, workflow_dispatch, push, pull_request.
+    parent: ci
+    source: .github/workflows/hub-sync.yml
+  - id: wf-orchestrate
+    kind: component
+    type: pipeline
+    name: Lineage Orchestrator
+    description: Runs on schedule, workflow_dispatch, push, pull_request.
+    parent: ci
+    source: .github/workflows/orchestrate.yml
+  - id: wf-pages-deploy-sentinel
+    kind: component
+    type: pipeline
+    name: Pages Deploy Sentinel
+    description: Runs on schedule, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/pages-deploy-sentinel.yml
+  - id: wf-plant-lineage
+    kind: component
+    type: pipeline
+    name: Plant Lineage
+    description: Runs on workflow_dispatch.
+    parent: ci
+    source: .github/workflows/plant-lineage.yml
+  - id: wf-reillustrate
+    kind: component
+    type: pipeline
+    name: Re-illustrate Banners
+    description: Runs on workflow_dispatch.
+    parent: ci
+    source: .github/workflows/reillustrate.yml
+  - id: wf-release
+    kind: component
+    type: pipeline
+    name: Release
+    description: Runs on push, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/release.yml
+  - id: wf-secret-expiry-watch
+    kind: component
+    type: pipeline
+    name: Secret Expiry Watch
+    description: Runs on schedule, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/secret-expiry-watch.yml
+  - id: wf-site-quality-scan
+    kind: component
+    type: pipeline
+    name: Site Quality Scan
+    description: Runs on schedule, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/site-quality-scan.yml
+  - id: wf-telemetry-ledger
+    kind: component
+    type: pipeline
+    name: Telemetry Ledger
+    description: Runs on workflow_run, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/telemetry-ledger.yml
+  - id: wf-verify
+    kind: component
+    type: pipeline
+    name: Verify
+    description: Runs on pull_request, push, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/verify.yml
+  - id: jekyll
+    kind: container
+    type: webapp
+    name: jekyll
+    description: 'Landing page of the network: lists the years, shows the growth ledger and explains the method.
+      The container is for local work.'
+    technology: Jekyll
+    parent: year-of-ai-github-io
+    image: ruby:3.3
+    port: 4000
+    env:
+      JEKYLL_ENV: development
+      JEKYLL_GITHUB_TOKEN: ${JEKYLL_GITHUB_TOKEN}
+      PAGES_REPO_NWO: year-of-ai/year-of-ai.github.io
+    url: https://year-of-ai.github.io
+    source: docker-compose.yml
+    zone: public
+    data: public
+  - id: reader
+    kind: person
+    type: user
+    name: Reader
+    description: Browses the years and how they grow.
+  - id: github-pages
+    kind: system
+    type: system
+    name: GitHub Pages
+    description: Builds and serves the hub and every year's site.
+    external: true
+  - id: year-repositories
+    kind: system
+    type: system
+    name: year-of-ai year repositories
+    description: One repository per year. They hold only content; this hub writes it.
+    external: true
+  - id: anthropic-api
+    kind: system
+    type: system
+    name: Anthropic API
+    description: Claude models that write the articles in three passes.
+    external: true
+  - id: posthog
+    kind: system
+    type: system
+    name: PostHog Cloud
+    description: Usage analytics for the site.
+    external: true
+  - id: google-analytics
+    kind: system
+    type: system
+    name: Google Analytics
+    description: Page statistics for the site.
+    external: true
+relations:
+  - from: jekyll
+    to: bamr87-zer0-mistakes
+    kind: depends
+    label: theme
+    technology: Jekyll
+    source: _config.yml
+  - from: wf-ci
+    to: bamr87-bamr87
+    label: standard-ci.yml
+    source: .github/workflows/ci.yml
+  - from: wf-conformance
+    to: bamr87-bamr87
+    label: fleet-conformance.yml
+    source: .github/workflows/conformance.yml
+  - from: wf-release
+    to: bamr87-bamr87
+    label: release-please.yml
+    source: .github/workflows/release.yml
+  - from: wf-site-quality-scan
+    to: bamr87-bamr87
+    label: site-quality.yml
+    source: .github/workflows/site-quality-scan.yml
+  - from: wf-verify
+    to: bamr87-bamr87
+    label: fleet-verify.yml
+    source: .github/workflows/verify.yml
+  - from: reader
+    to: jekyll
+    label: browses
+    technology: HTTPS
+    encrypted: true
+  - from: jekyll
+    to: github-pages
+    label: is built and served by
+    technology: Jekyll
+  - from: jekyll
+    to: posthog
+    kind: calls
+    label: sends page events from the browser
+    technology: HTTPS
+    encrypted: true
+  - from: jekyll
+    to: google-analytics
+    kind: calls
+    label: sends page views from the browser
+    technology: HTTPS
+    encrypted: true
+  - from: jekyll
+    to: year-repositories
+    label: links to each year
+    technology: HTTPS
+  - from: ci
+    to: anthropic-api
+    kind: calls
+    label: writes articles
+    technology: HTTPS
+    encrypted: true
+  - from: ci
+    to: year-repositories
+    kind: writes
+    label: adds content and telemetry
+    technology: Git over HTTPS
+    encrypted: true
+    authenticated: true
+  - from: ci
+    to: jekyll
+    kind: writes
+    label: refreshes the ledger pages
+    technology: Git
+views:
+  - id: landscape
+    name: Landscape
+    kind: landscape
+  - id: containers
+    name: Containers
+  - id: ci-components
+    name: CI components
+    kind: component
+    scope: ci

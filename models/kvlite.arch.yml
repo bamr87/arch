@@ -1,0 +1,113 @@
+schema: arch-model/v1
+name: kvlite
+description: A small LSM-tree key-value store in Rust, growing into a Raft-replicated cluster.
+owner: Amr
+elements:
+  - id: kvlite-system
+    kind: system
+    type: system
+    name: kvlite
+    description: A small LSM-tree key-value store in Rust, growing into a Raft-replicated cluster.
+    url: https://github.com/bamr87/kvlite
+  - id: bamr87-bamr87
+    kind: system
+    type: system
+    name: bamr87/bamr87
+    external: true
+    design: hub
+    description: The fleet's hub. This repository calls its shared workflows.
+  - id: ci
+    kind: container
+    type: pipeline
+    name: CI
+    description: Automation on GitHub, started by pull request, push, issue comment, pull request review 
+      comment.
+    technology: GitHub Actions
+    parent: kvlite-system
+  - id: wf-ci
+    kind: component
+    type: pipeline
+    name: CI
+    description: Runs on pull_request, push.
+    parent: ci
+    source: .github/workflows/ci.yml
+  - id: wf-claude
+    kind: component
+    type: pipeline
+    name: Claude
+    description: Runs on issue_comment, pull_request_review_comment, pull_request_review, issues.
+    parent: ci
+    source: .github/workflows/claude.yml
+  - id: wf-conformance
+    kind: component
+    type: pipeline
+    name: Conformance
+    description: Runs on pull_request, push.
+    parent: ci
+    source: .github/workflows/conformance.yml
+  - id: wf-evolve
+    kind: component
+    type: pipeline
+    name: evolve
+    description: Runs on schedule, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/evolve.yml
+  - id: wf-markdown-oneline
+    kind: component
+    type: pipeline
+    name: markdown-oneline
+    description: Runs on pull_request, push.
+    parent: ci
+    source: .github/workflows/markdown-oneline.yml
+  - id: wf-pr-review
+    kind: component
+    type: pipeline
+    name: PR review
+    description: Runs on workflow_run.
+    parent: ci
+    source: .github/workflows/pr-review.yml
+  - id: kvlite
+    kind: container
+    type: cli
+    name: kvlite
+    description: A key-value store behind a line shell. Today it keeps its data in memory and loses it on 
+      exit; the LSM tree and Raft are planned.
+    technology: Rust
+    parent: kvlite-system
+    source: Cargo.toml
+  - id: user
+    kind: person
+    type: user
+    name: User
+    description: Types get, set and delete commands.
+relations:
+  - from: wf-ci
+    to: bamr87-bamr87
+    label: standard-ci.yml
+    source: .github/workflows/ci.yml
+  - from: wf-conformance
+    to: bamr87-bamr87
+    label: fleet-conformance.yml
+    source: .github/workflows/conformance.yml
+  - from: wf-evolve
+    to: bamr87-bamr87
+    label: ai-lane.yml
+    source: .github/workflows/evolve.yml
+  - from: wf-pr-review
+    to: bamr87-bamr87
+    label: pr-review.yml
+    source: .github/workflows/pr-review.yml
+  - from: user
+    to: kvlite
+    label: runs commands
+    technology: CLI
+views:
+  - id: landscape
+    name: Landscape
+    kind: landscape
+  - id: containers
+    name: Containers
+  - id: ci-components
+    name: CI components
+    kind: component
+    scope: ci

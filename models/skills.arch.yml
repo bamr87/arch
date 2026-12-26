@@ -1,0 +1,153 @@
+schema: arch-model/v1
+name: skills
+description: Microsoft Agent Skills — reusable markdown skills, MCP servers, and custom agents to ground 
+  coding agents.
+owner: Amr
+elements:
+  - id: skills
+    kind: system
+    type: system
+    name: skills
+    description: Microsoft Agent Skills — reusable markdown skills, MCP servers, and custom agents to ground 
+      coding agents.
+    url: https://github.com/microsoft/skills
+  - id: ci
+    kind: container
+    type: pipeline
+    name: CI
+    description: Automation on GitHub, started by push, workflow dispatch, pull request, schedule.
+    technology: GitHub Actions
+    parent: skills
+  - id: wf-deploy-pages
+    kind: component
+    type: pipeline
+    name: Deploy to GitHub Pages
+    description: Runs on push, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/deploy-pages.yml
+  - id: wf-run-vally-evaluations
+    kind: component
+    type: pipeline
+    name: Vally Workflow Evaluation
+    description: Runs on pull_request, push, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/run-vally-evaluations.yml
+  - id: wf-skill-evaluation
+    kind: component
+    type: pipeline
+    name: Copilot SDK Tests
+    description: Runs on schedule, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/skill-evaluation.yml
+  - id: wf-test-harness
+    kind: component
+    type: pipeline
+    name: Smoke Test
+    description: Runs on pull_request, push.
+    parent: ci
+    source: .github/workflows/test-harness.yml
+  - id: docs-site
+    kind: container
+    type: webapp
+    name: docs-site
+    technology: TypeScript, Astro
+    parent: skills
+    source: docs-site/package.json
+    description: The public page to browse and install skills. It is built into `docs/` and served by GitHub 
+      Pages.
+    zone: public
+    data: public
+  - id: ns-namespace
+    kind: node
+    type: namespace
+    name: <namespace>
+    technology: Kubernetes
+    description: The namespace of that Kubernetes template.
+    tags:
+      - template
+  - id: validate
+    kind: container
+    type: library
+    name: validate
+    technology: Python
+    parent: skills
+    source: .github/plugins/azure-skills/skills/microsoft-foundry/finetuning/scripts/validate
+    description: Scripts of the fine-tuning skill that check whether training files have the right format.
+  - id: validate-data_stats
+    kind: component
+    type: module
+    name: data_stats
+    description: Compute dataset statistics for any fine-tuning JSONL file.
+    technology: Python
+    parent: validate
+    source: .github/plugins/azure-skills/skills/microsoft-foundry/finetuning/scripts/validate/data_stats.py
+  - id: validate-validate_dpo
+    kind: component
+    type: module
+    name: validate_dpo
+    description: Validate DPO (Direct Preference Optimization) JSONL files for Microsoft Foundry.
+    technology: Python
+    parent: validate
+    source: .github/plugins/azure-skills/skills/microsoft-foundry/finetuning/scripts/validate/validate_dpo.py
+  - id: validate-validate_rft
+    kind: component
+    type: module
+    name: validate_rft
+    description: Validate RFT (Reinforcement Fine-Tuning) JSONL files for Microsoft Foundry.
+    technology: Python
+    parent: validate
+    source: .github/plugins/azure-skills/skills/microsoft-foundry/finetuning/scripts/validate/validate_rft.py
+  - id: validate-validate_sft
+    kind: component
+    type: module
+    name: validate_sft
+    description: Validate SFT (Supervised Fine-Tuning) JSONL files for Microsoft Foundry.
+    technology: Python
+    parent: validate
+    source: .github/plugins/azure-skills/skills/microsoft-foundry/finetuning/scripts/validate/validate_sft.py
+  - id: catalogue
+    kind: container
+    type: library
+    name: skill catalogue
+    description: The skills, plugins, custom agents and MCP settings, as files below `.github/`. This is the 
+      product.
+    technology: Markdown
+    parent: skills
+    data: public
+  - id: developer
+    kind: person
+    type: user
+    name: Developer
+    description: Picks a skill and installs it for a coding agent.
+views:
+  - id: containers
+    name: Containers
+  - id: ci-components
+    name: CI components
+    kind: component
+    scope: ci
+  - id: validate-components
+    name: validate components
+    kind: component
+    scope: validate
+  - id: deployment
+    name: Deployment
+    kind: deployment
+relations:
+  - from: developer
+    to: docs-site
+    label: browses and copies the install command
+    technology: HTTPS
+  - from: developer
+    to: catalogue
+    label: installs a skill
+    technology: npx skills
+  - from: docs-site
+    to: catalogue
+    kind: reads
+    label: lists the skills at build time
+    technology: Files
+  - from: catalogue
+    to: validate
+    label: ships with the fine-tuning skill
+    technology: Python

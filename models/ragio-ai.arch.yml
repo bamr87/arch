@@ -1,0 +1,546 @@
+schema: arch-model/v1
+name: ragio-ai
+description: 'Fully local RAG engine over Radiolab episodes: Whisper transcription, Qdrant hybrid retrieval, LlamaIndex,
+  Ollama answers with timestamped citations, FastAPI UI.'
+owner: Amr
+elements:
+  - id: ragio-ai
+    kind: system
+    type: system
+    name: ragio-ai
+    description: 'Fully local RAG engine over Radiolab episodes: Whisper transcription, Qdrant hybrid retrieval,
+      LlamaIndex, Ollama answers with timestamped citations, FastAPI UI.'
+    url: https://github.com/bamr87/ragio-ai
+  - id: bamr87-bamr87
+    kind: system
+    type: system
+    name: bamr87/bamr87
+    external: true
+    design: hub
+    description: The fleet hub. Its reusable workflows run this repository's checks, reviews and releases.
+  - id: bamr87-github
+    kind: system
+    type: system
+    name: bamr87/.github
+    external: true
+    design: dot-github
+    description: The shared repository whose workflow publishes a release.
+  - id: ci
+    kind: container
+    type: pipeline
+    name: CI
+    description: Automation on GitHub, started by push, pull request, issue comment, pull request review 
+      comment.
+    technology: GitHub Actions
+    parent: ragio-ai
+  - id: wf-ci
+    kind: component
+    type: pipeline
+    name: CI
+    description: Runs on pull_request, push.
+    parent: ci
+    source: .github/workflows/ci.yml
+  - id: wf-claude
+    kind: component
+    type: pipeline
+    name: Claude
+    description: Runs on issue_comment, pull_request_review_comment, pull_request_review, issues.
+    parent: ci
+    source: .github/workflows/claude.yml
+  - id: wf-conformance
+    kind: component
+    type: pipeline
+    name: Conformance
+    description: Runs on pull_request, push.
+    parent: ci
+    source: .github/workflows/conformance.yml
+  - id: wf-evolve
+    kind: component
+    type: pipeline
+    name: evolve
+    description: Runs on schedule, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/evolve.yml
+  - id: wf-markdown-oneline
+    kind: component
+    type: pipeline
+    name: markdown-oneline
+    description: Runs on pull_request, push.
+    parent: ci
+    source: .github/workflows/markdown-oneline.yml
+  - id: wf-pr-review
+    kind: component
+    type: pipeline
+    name: PR review
+    description: Runs on workflow_run.
+    parent: ci
+    source: .github/workflows/pr-review.yml
+  - id: wf-release
+    kind: component
+    type: pipeline
+    name: Release
+    description: Runs on push.
+    parent: ci
+    source: .github/workflows/release.yml
+  - id: qdrant
+    kind: container
+    type: search
+    name: qdrant
+    technology: Vector store
+    parent: ragio-ai
+    image: qdrant/qdrant:latest
+    port: 6333
+    source: docker-compose.yml
+    description: Finds transcript passages by meaning and by words together. It can be rebuilt from the 
+      catalogue.
+    data: public
+  - id: ragio
+    kind: container
+    name: ragio
+    description: 'One application: the pipeline from feed to index, the command line, and the web page and API that
+      answer with citations and play the clip.'
+    technology: Python, FastAPI
+    parent: ragio-ai
+    source: ragio
+    data: public
+  - id: ragio-audioscan
+    kind: component
+    type: module
+    name: audioscan
+    description: Stage 2b, the listening half — what the audio itself says about each second of an episode.
+    technology: Python
+    parent: ragio
+    source: ragio/audioscan.py
+  - id: ragio-catalog
+    kind: component
+    type: module
+    name: catalog
+    description: Stage 0/1 — build the episode catalog from the RSS feed and download audio.
+    technology: Python
+    parent: ragio
+    source: ragio/catalog.py
+  - id: ragio-chunk
+    kind: component
+    type: module
+    name: chunk
+    description: Stage 3 — turn fine-grained Whisper segments into retrieval windows (child nodes).
+    technology: Python
+    parent: ragio
+    source: ragio/chunk.py
+  - id: ragio-cite
+    kind: component
+    type: module
+    name: cite
+    description: 'Citations for a cited moment: plain text, Markdown, BibTeX or JSON (issue #26).'
+    technology: Python
+    parent: ragio
+    source: ragio/cite.py
+  - id: ragio-clips
+    kind: component
+    type: module
+    name: clips
+    description: Audio clips + the optional "deep listen" path.
+    technology: Python
+    parent: ragio
+    source: ragio/clips.py
+  - id: ragio-config
+    kind: component
+    type: module
+    name: config
+    description: Central configuration. Everything is overridable via environment variables (see 
+      .env.example).
+    technology: Python
+    parent: ragio
+    source: ragio/config.py
+  - id: ragio-context
+    kind: component
+    type: module
+    name: context
+    description: Stage 2b — who is speaking, and what else can be heard, at every second of an episode.
+    technology: Python
+    parent: ragio
+    source: ragio/context.py
+  - id: ragio-db
+    kind: component
+    type: module
+    name: db
+    description: "SQLite catalog: the pipeline's source of truth and the 'parent' docstore."
+    technology: Python
+    parent: ragio
+    source: ragio/db.py
+  - id: ragio-evaluate
+    kind: component
+    type: module
+    name: evaluate
+    description: 'Retrieval evaluation: does the right episode show up in the top results, and does a passage from
+      it play the moment the answer is said?'
+    technology: Python
+    parent: ragio
+    source: ragio/evaluate.py
+  - id: ragio-index
+    kind: component
+    type: module
+    name: index
+    description: Stage 4 — embed windows into Qdrant through LlamaIndex.
+    technology: Python
+    parent: ragio
+    source: ragio/index.py
+  - id: ragio-jobs
+    kind: component
+    type: module
+    name: jobs
+    description: 'Pipeline runs: what each step is doing, wherever it was started.'
+    technology: Python
+    parent: ragio
+    source: ragio/jobs.py
+  - id: ragio-pipeline
+    kind: component
+    type: module
+    name: pipeline
+    description: "Where the archive stands: the overview behind the UI's Pipeline view (GET /api/pipeline)."
+    technology: Python
+    parent: ragio
+    source: ragio/pipeline.py
+  - id: ragio-rag
+    kind: component
+    type: module
+    name: rag
+    description: 'Query layer: hybrid retrieval → neighbor expansion → grouped, timestamp-cited answer.'
+    technology: Python
+    parent: ragio
+    source: ragio/rag.py
+  - id: ragio-repeats
+    kind: component
+    type: module
+    name: repeats
+    description: Stage 2c — material heard in many episodes, and which of it was inserted into the files at 
+      download.
+    technology: Python
+    parent: ragio
+    source: ragio/repeats.py
+  - id: ragio-textsearch
+    kind: component
+    type: module
+    name: textsearch
+    description: 'Exact-word search over every transcript, straight from SQLite FTS5: no Qdrant, no Ollama.'
+    technology: Python
+    parent: ragio
+    source: ragio/textsearch.py
+  - id: ragio-transcribe
+    kind: component
+    type: module
+    name: transcribe
+    description: Stage 2 — local Whisper transcription with exact timestamps.
+    technology: Python
+    parent: ragio
+    source: ragio/transcribe.py
+  - id: ragio-transcript
+    kind: component
+    type: module
+    name: transcript
+    description: "The transcript as a document: an episode's Whisper segments read back as paragraphs, and rendered
+      as plain text, WebVTT or SRT."
+    technology: Python
+    parent: ragio
+    source: ragio/transcript.py
+  - id: catalogue
+    kind: container
+    type: database
+    name: catalogue
+    description: Episodes, transcript segments and windows, exact-word search, voices, and the state of every 
+      pipeline step.
+    technology: SQLite, FTS5
+    parent: ragio-ai
+    zone: private
+    data: public
+  - id: media
+    kind: container
+    type: storage
+    name: media files
+    description: Downloaded audio, cached transcripts, cut clips and model weights, below `data/`.
+    technology: Files
+    parent: ragio-ai
+    zone: private
+  - id: researcher
+    kind: person
+    type: user
+    name: Researcher
+    description: Asks about the archive, checks the cited moment and keeps a notebook.
+  - id: feed
+    kind: system
+    type: system
+    name: Podcast feed
+    description: The public feed of Radiolab with the audio of each episode.
+    external: true
+    zone: public
+  - id: ollama
+    kind: system
+    type: system
+    name: Ollama on the machine
+    description: Embeds passages with `nomic-embed-text` and writes answers with `qwen2.5:14b`. The user 
+      starts it.
+    external: true
+  - id: audio-model
+    kind: system
+    type: system
+    name: Audio model server
+    description: Answers a question about the sound of a clip with Qwen2-Audio. It is off by default.
+    external: true
+relations:
+  - from: ragio-audioscan
+    to: ragio-config
+    kind: depends
+    source: ragio/audioscan.py
+  - from: ragio-audioscan
+    to: ragio-transcribe
+    kind: depends
+    source: ragio/audioscan.py
+  - from: ragio-catalog
+    to: ragio-config
+    kind: depends
+    source: ragio/catalog.py
+  - from: ragio-catalog
+    to: ragio-db
+    kind: depends
+    source: ragio/catalog.py
+  - from: ragio-catalog
+    to: ragio-jobs
+    kind: depends
+    source: ragio/catalog.py
+  - from: ragio-chunk
+    to: ragio-config
+    kind: depends
+    source: ragio/chunk.py
+  - from: ragio-chunk
+    to: ragio-db
+    kind: depends
+    source: ragio/chunk.py
+  - from: ragio-chunk
+    to: ragio-jobs
+    kind: depends
+    source: ragio/chunk.py
+  - from: ragio-chunk
+    to: ragio-repeats
+    kind: depends
+    source: ragio/chunk.py
+  - from: ragio-clips
+    to: ragio-config
+    kind: depends
+    source: ragio/clips.py
+  - from: ragio-clips
+    to: ragio-db
+    kind: depends
+    source: ragio/clips.py
+  - from: ragio-context
+    to: ragio-audioscan
+    kind: depends
+    source: ragio/context.py
+  - from: ragio-context
+    to: ragio-config
+    kind: depends
+    source: ragio/context.py
+  - from: ragio-context
+    to: ragio-db
+    kind: depends
+    source: ragio/context.py
+  - from: ragio-context
+    to: ragio-jobs
+    kind: depends
+    source: ragio/context.py
+  - from: ragio-context
+    to: ragio-transcript
+    kind: depends
+    source: ragio/context.py
+  - from: ragio-db
+    to: ragio-config
+    kind: depends
+    source: ragio/db.py
+  - from: ragio-evaluate
+    to: ragio-rag
+    kind: depends
+    source: ragio/evaluate.py
+  - from: ragio-index
+    to: ragio-config
+    kind: depends
+    source: ragio/index.py
+  - from: ragio-index
+    to: ragio-context
+    kind: depends
+    source: ragio/index.py
+  - from: ragio-index
+    to: ragio-db
+    kind: depends
+    source: ragio/index.py
+  - from: ragio-index
+    to: ragio-jobs
+    kind: depends
+    source: ragio/index.py
+  - from: ragio-jobs
+    to: ragio-config
+    kind: depends
+    source: ragio/jobs.py
+  - from: ragio-jobs
+    to: ragio-db
+    kind: depends
+    source: ragio/jobs.py
+  - from: ragio-pipeline
+    to: ragio-config
+    kind: depends
+    source: ragio/pipeline.py
+  - from: ragio-pipeline
+    to: ragio-context
+    kind: depends
+    source: ragio/pipeline.py
+  - from: ragio-pipeline
+    to: ragio-db
+    kind: depends
+    source: ragio/pipeline.py
+  - from: ragio-pipeline
+    to: ragio-jobs
+    kind: depends
+    source: ragio/pipeline.py
+  - from: ragio-rag
+    to: ragio-clips
+    kind: depends
+    source: ragio/rag.py
+  - from: ragio-rag
+    to: ragio-config
+    kind: depends
+    source: ragio/rag.py
+  - from: ragio-rag
+    to: ragio-context
+    kind: depends
+    source: ragio/rag.py
+  - from: ragio-rag
+    to: ragio-db
+    kind: depends
+    source: ragio/rag.py
+  - from: ragio-rag
+    to: ragio-index
+    kind: depends
+    source: ragio/rag.py
+  - from: ragio-rag
+    to: ragio-transcript
+    kind: depends
+    source: ragio/rag.py
+  - from: ragio-repeats
+    to: ragio-context
+    kind: depends
+    source: ragio/repeats.py
+  - from: ragio-repeats
+    to: ragio-db
+    kind: depends
+    source: ragio/repeats.py
+  - from: ragio-repeats
+    to: ragio-jobs
+    kind: depends
+    source: ragio/repeats.py
+  - from: ragio-textsearch
+    to: ragio-db
+    kind: depends
+    source: ragio/textsearch.py
+  - from: ragio-textsearch
+    to: ragio-transcript
+    kind: depends
+    source: ragio/textsearch.py
+  - from: ragio-transcribe
+    to: ragio-clips
+    kind: depends
+    source: ragio/transcribe.py
+  - from: ragio-transcribe
+    to: ragio-config
+    kind: depends
+    source: ragio/transcribe.py
+  - from: ragio-transcribe
+    to: ragio-db
+    kind: depends
+    source: ragio/transcribe.py
+  - from: ragio-transcribe
+    to: ragio-jobs
+    kind: depends
+    source: ragio/transcribe.py
+  - from: ragio-transcript
+    to: ragio-config
+    kind: depends
+    source: ragio/transcript.py
+  - from: ragio-transcript
+    to: ragio-context
+    kind: depends
+    source: ragio/transcript.py
+  - from: ragio-transcript
+    to: ragio-db
+    kind: depends
+    source: ragio/transcript.py
+  - from: ragio-transcript
+    to: ragio-repeats
+    kind: depends
+    source: ragio/transcript.py
+  - from: wf-ci
+    to: bamr87-bamr87
+    label: standard-ci.yml
+    source: .github/workflows/ci.yml
+  - from: wf-conformance
+    to: bamr87-bamr87
+    label: fleet-conformance.yml
+    source: .github/workflows/conformance.yml
+  - from: wf-evolve
+    to: bamr87-bamr87
+    label: ai-lane.yml
+    source: .github/workflows/evolve.yml
+  - from: wf-pr-review
+    to: bamr87-bamr87
+    label: pr-review.yml
+    source: .github/workflows/pr-review.yml
+  - from: wf-release
+    to: bamr87-bamr87
+    label: release-please.yml
+    source: .github/workflows/release.yml
+  - from: wf-release
+    to: bamr87-github
+    label: publish.yml
+    source: .github/workflows/release.yml
+  - from: researcher
+    to: ragio
+    label: asks, searches and listens
+    technology: HTTP or CLI
+  - from: ragio
+    to: feed
+    kind: calls
+    label: reads the feed, downloads audio
+    technology: HTTPS
+    encrypted: true
+  - from: ragio
+    to: catalogue
+    label: keeps text and pipeline state
+    technology: SQL
+  - from: ragio
+    to: media
+    label: keeps audio, transcripts and clips
+  - from: ragio
+    to: qdrant
+    label: indexes and finds passages
+    technology: HTTP
+  - from: ragio
+    to: ollama
+    kind: calls
+    label: embeds and answers
+    technology: HTTP
+  - from: ragio
+    to: audio-model
+    kind: calls
+    label: asks about a clip
+    technology: OpenAI API
+views:
+  - id: landscape
+    name: Landscape
+    kind: landscape
+  - id: containers
+    name: Containers
+  - id: ci-components
+    name: CI components
+    kind: component
+    scope: ci
+  - id: ragio-components
+    name: ragio components
+    kind: component
+    scope: ragio

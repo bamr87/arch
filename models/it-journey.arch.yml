@@ -1,0 +1,717 @@
+schema: arch-model/v1
+name: it-journey
+description: Gamified, open-source platform for learning IT and software development through hands-on quests, 
+  zer0 to her0.
+owner: Amr
+elements:
+  - id: it-journey
+    kind: system
+    type: system
+    name: it-journey
+    description: Gamified, open-source platform for learning IT and software development through hands-on 
+      quests, zer0 to her0.
+    url: https://it-journey.dev
+  - id: bamr87-bamr87
+    kind: system
+    type: system
+    name: bamr87/bamr87
+    external: true
+    design: hub
+    description: "The fleet's hub: shared workflows, standards and the registry of projects."
+  - id: bamr87-zer0-cms
+    kind: system
+    type: system
+    name: bamr87/zer0-CMS
+    external: true
+    design: zer0-cms
+    description: The content platform. The site calls its reusable workflow that checks the setup.
+  - id: bamr87-zer0-mistakes
+    kind: system
+    type: system
+    name: bamr87/zer0-mistakes
+    external: true
+    design: zer0-mistakes
+    description: The Jekyll theme the site is rendered with.
+  - id: ci
+    kind: container
+    type: pipeline
+    name: CI
+    description: 'GitHub Actions: build and quality gates, plus the AI lanes that draft, check and film quests when
+      their switch is on.'
+    technology: GitHub Actions
+    parent: it-journey
+  - id: wf-agent-audit
+    kind: component
+    type: pipeline
+    name: 🔍 Agent Audit
+    description: Runs on schedule, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/agent-audit.yml
+  - id: wf-agent-plan-then-act
+    kind: component
+    type: pipeline
+    name: 🜂 Agent Plan-then-Act (GH-600 reference)
+    description: Runs on workflow_dispatch.
+    parent: ci
+    source: .github/workflows/agent-plan-then-act.yml
+  - id: wf-agentic-quest-review
+    kind: component
+    type: pipeline
+    name: 🤖 Agentic Quest Review
+    description: Runs on workflow_dispatch, pull_request.
+    parent: ci
+    source: .github/workflows/agentic-quest-review.yml
+  - id: wf-build-validation
+    kind: component
+    type: pipeline
+    name: 🏗️ Build Validation & Cross-Platform Testing
+    description: Runs on push, pull_request, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/build-validation.yml
+  - id: wf-ci
+    kind: component
+    type: pipeline
+    name: CI
+    description: Runs on pull_request, push.
+    parent: ci
+    source: .github/workflows/ci.yml
+  - id: wf-claude
+    kind: component
+    type: pipeline
+    name: Claude
+    description: Runs on issue_comment, pull_request_review_comment, pull_request_review, issues.
+    parent: ci
+    source: .github/workflows/claude.yml
+  - id: wf-cms-daily-loop
+    kind: component
+    type: pipeline
+    name: 🧭 CMS Daily Content Loop
+    description: Runs on schedule, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/cms-daily-loop.yml
+  - id: wf-codeql-analysis
+    kind: component
+    type: pipeline
+    name: CodeQL
+    description: Runs on push, pull_request, schedule.
+    parent: ci
+    source: .github/workflows/codeql-analysis.yml
+  - id: wf-conformance
+    kind: component
+    type: pipeline
+    name: Conformance
+    description: Runs on pull_request, push.
+    parent: ci
+    source: .github/workflows/conformance.yml
+  - id: wf-content-auto-merge
+    kind: component
+    type: pipeline
+    name: 🤝 Content Auto-Merge
+    description: Runs on pull_request_target, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/content-auto-merge.yml
+  - id: wf-content-factory
+    kind: component
+    type: pipeline
+    name: 🏭 Content Factory
+    description: Runs on schedule, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/content-factory.yml
+  - id: wf-content-quality
+    kind: component
+    type: pipeline
+    name: ✒️ Content Quality (brand gate)
+    description: Runs on pull_request.
+    parent: ci
+    source: .github/workflows/content-quality.yml
+  - id: wf-content-review
+    kind: component
+    type: pipeline
+    name: 📝 Content Review
+    description: Runs on pull_request.
+    parent: ci
+    source: .github/workflows/content-review.yml
+  - id: wf-dependabot-auto-merge
+    kind: component
+    type: pipeline
+    name: 🤖 Dependabot auto-merge
+    description: Runs on pull_request_target.
+    parent: ci
+    source: .github/workflows/dependabot-auto-merge.yml
+  - id: wf-dependency-checker
+    kind: component
+    type: pipeline
+    name: 🔍 Dependency Security Checker
+    description: Runs on push, schedule, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/dependency-checker.yml
+  - id: wf-frontmatter-validation
+    kind: component
+    type: pipeline
+    name: Frontmatter Validation
+    description: Runs on pull_request, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/frontmatter-validation.yml
+  - id: wf-issue-autopilot
+    kind: component
+    type: pipeline
+    name: 🧭 Issue Autopilot
+    description: Runs on schedule, workflow_dispatch, issues.
+    parent: ci
+    source: .github/workflows/issue-autopilot.yml
+  - id: wf-link-checker
+    kind: component
+    type: pipeline
+    name: 🔗 Link Health Guardian
+    description: Runs on pull_request, schedule, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/link-checker.yml
+  - id: wf-lint-workflows
+    kind: component
+    type: pipeline
+    name: 🧹 Lint workflows
+    description: Runs on pull_request.
+    parent: ci
+    source: .github/workflows/lint-workflows.yml
+  - id: wf-markdown-oneline
+    kind: component
+    type: pipeline
+    name: markdown-oneline
+    description: Runs on pull_request, push.
+    parent: ci
+    source: .github/workflows/markdown-oneline.yml
+  - id: wf-pr-freshness
+    kind: component
+    type: pipeline
+    name: 🔄 Automated PR Freshness
+    description: Runs on push, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/pr-freshness.yml
+  - id: wf-quest-fix
+    kind: component
+    type: pipeline
+    name: 🔧 Quest Fix
+    description: Runs on workflow_call, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/quest-fix.yml
+  - id: wf-quest-fix-loop
+    kind: component
+    type: pipeline
+    name: 🔧 Quest Fix Loop
+    description: Runs on schedule, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/quest-fix-loop.yml
+  - id: wf-quest-forge
+    kind: component
+    type: pipeline
+    name: ⚔️ Quest Forge
+    description: Runs on issues, issue_comment, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/quest-forge.yml
+  - id: wf-quest-idea-intake
+    kind: component
+    type: pipeline
+    name: Quest Idea Intake
+    description: Runs on issues, issue_comment, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/quest-idea-intake.yml
+  - id: wf-quest-perfection
+    kind: component
+    type: pipeline
+    name: ♾️ Quest Perfection Loop
+    description: Runs on schedule, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/quest-perfection.yml
+  - id: wf-quest-validation
+    kind: component
+    type: pipeline
+    name: 🎯 Quest Content Validation
+    description: Runs on pull_request, push, schedule, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/quest-validation.yml
+  - id: wf-quest-video
+    kind: component
+    type: pipeline
+    name: 🎬 Quest Walkthrough Video
+    description: Runs on workflow_dispatch.
+    parent: ci
+    source: .github/workflows/quest-video.yml
+  - id: wf-quest-walkthrough
+    kind: component
+    type: pipeline
+    name: 🧭 Quest Walkthrough
+    description: Runs on workflow_dispatch.
+    parent: ci
+    source: .github/workflows/quest-walkthrough.yml
+  - id: wf-release
+    kind: component
+    type: pipeline
+    name: Release
+    description: Runs on push, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/release.yml
+  - id: wf-site-quality
+    kind: component
+    type: pipeline
+    name: 🚦 Site Quality (Lighthouse + a11y)
+    description: Runs on pull_request, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/site-quality.yml
+  - id: wf-sync-gh-pages
+    kind: component
+    type: pipeline
+    name: 🚀 Sync gh-pages from main
+    description: Runs on schedule, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/sync-gh-pages.yml
+  - id: wf-sync-github
+    kind: component
+    type: pipeline
+    name: Sync GitHub Profile Data
+    description: Runs on schedule, workflow_dispatch, push.
+    parent: ci
+    source: .github/workflows/sync-github.yml
+  - id: wf-theme-scout
+    kind: component
+    type: pipeline
+    name: 🔭 Theme Scout
+    description: Runs on schedule, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/theme-scout.yml
+  - id: wf-update-contributor-profiles
+    kind: component
+    type: pipeline
+    name: Update Contributor Profiles
+    description: Runs on schedule, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/update-contributor-profiles.yml
+  - id: wf-validate-solutions
+    kind: component
+    type: pipeline
+    name: Validate Quest Solutions
+    description: Runs on push, pull_request, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/validate-solutions.yml
+  - id: wf-verify
+    kind: component
+    type: pipeline
+    name: Verify
+    description: Runs on pull_request, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/verify.yml
+  - id: wf-zer0-doctor
+    kind: component
+    type: pipeline
+    name: 🩺 zer0 doctor
+    description: Runs on schedule, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/zer0-doctor.yml
+  - id: cms
+    kind: container
+    name: cms
+    parent: it-journey
+    image: python:3.14-slim
+    env:
+      PYTHONUNBUFFERED: '1'
+    source: docker-compose.cms.yml
+    type: job
+    description: Reviews the content's health once and writes the results to .cms/.
+    tags:
+      - dev
+  - id: it-journey-astro-spike
+    kind: container
+    type: webapp
+    name: it-journey-astro-spike
+    description: 'Spike: IT-Journey quests rendered by Astro from the Jekyll content in ../pages, untouched.'
+    technology: TypeScript, Astro
+    parent: it-journey
+    source: astro/package.json
+    tags:
+      - dev
+      - spike
+  - id: it-journey-astro-spike-content-config
+    kind: component
+    type: module
+    name: content.config
+    technology: TypeScript
+    parent: it-journey-astro-spike
+    source: astro/src/content.config.ts
+  - id: it-journey-astro-spike-integrations
+    kind: component
+    type: module
+    name: integrations
+    technology: TypeScript
+    parent: it-journey-astro-spike
+    source: astro/src/integrations/repo-assets.mjs
+  - id: it-journey-astro-spike-lib
+    kind: component
+    type: module
+    name: lib
+    technology: TypeScript
+    parent: it-journey-astro-spike
+    source: astro/src/lib
+  - id: it-journey-astro-spike-scripts
+    kind: component
+    type: module
+    name: scripts
+    technology: TypeScript
+    parent: it-journey-astro-spike
+    source: astro/src/scripts/site.ts
+  - id: jekyll
+    kind: container
+    type: webapp
+    name: jekyll
+    description: 'The IT-Journey site: quests, articles and notes. The container is for local work; GitHub Pages
+      serves the public site.'
+    technology: Jekyll
+    parent: it-journey
+    port: 4002
+    env:
+      JEKYLL_ENV: development
+    url: https://it-journey.dev
+    source: docker-compose.yml
+    zone: public
+    data: public
+  - id: jekyll-about
+    kind: component
+    type: module
+    name: about
+    technology: Jekyll collection
+    parent: jekyll
+    source: pages/_about
+  - id: jekyll-digs
+    kind: component
+    type: module
+    name: digs
+    technology: Jekyll collection
+    parent: jekyll
+    source: pages/_digs
+  - id: jekyll-notes
+    kind: component
+    type: module
+    name: notes
+    technology: Jekyll collection
+    parent: jekyll
+    source: pages/_notes
+  - id: jekyll-quest-reports
+    kind: component
+    type: module
+    name: quest-reports
+    technology: Jekyll collection
+    parent: jekyll
+    source: pages/_quest-reports
+  - id: jekyll-quests
+    kind: component
+    type: module
+    name: quests
+    technology: Jekyll collection
+    parent: jekyll
+    source: pages/_quests
+  - id: lib
+    kind: container
+    type: library
+    name: lib
+    technology: Python
+    parent: it-journey
+    source: scripts/lib
+    description: Shared Python helpers, mainly one client for Anthropic and OpenAI models with a common 
+      interface.
+    tags:
+      - dev
+  - id: lib-ai_client
+    kind: component
+    type: module
+    name: ai_client
+    description: Vendor-agnostic AI client for IT-Journey scripts.
+    technology: Python
+    parent: lib
+    source: scripts/lib/ai_client.py
+  - id: prd-machine
+    kind: container
+    name: prd-machine
+    parent: it-journey
+    source: docker-compose.yml
+    type: job
+    description: Updates the marked sections of PRD.md from the repository's state. It runs once per command.
+    tags:
+      - dev
+  - id: quest-audit
+    kind: container
+    name: quest-audit
+    parent: it-journey
+    image: python:3.14-slim
+    env:
+      PYTHONUNBUFFERED: '1'
+    source: docker-compose.yml
+    type: job
+    description: Audits all quests for structure, links and quality, and writes a report. It runs once.
+    tags:
+      - dev
+  - id: quest-build
+    kind: container
+    name: quest-build
+    parent: it-journey
+    env:
+      JEKYLL_ENV: development
+    source: docker-compose.yml
+    type: job
+    description: Builds the site once as CI does, to catch build errors before a push.
+    tags:
+      - dev
+  - id: quest-network-validator
+    kind: container
+    name: quest-network-validator
+    parent: it-journey
+    env:
+      PYTHONPATH: /app
+      PYTHONUNBUFFERED: '1'
+      PATH: /opt/venv/bin:$PATH
+    source: docker-compose.yml
+    type: job
+    description: Checks that the links between quests form a sound network. It runs once.
+    tags:
+      - dev
+  - id: quest-validator
+    kind: container
+    name: quest-validator
+    parent: it-journey
+    env:
+      PYTHONPATH: /app
+      PYTHONUNBUFFERED: '1'
+      PATH: /opt/venv/bin:$PATH
+    source: docker-compose.yml
+    type: job
+    description: Checks every quest's front matter and prints a summary. It runs once.
+    tags:
+      - dev
+  - id: learner
+    kind: person
+    type: user
+    name: Learner
+    description: Follows quests and reads articles on the site.
+  - id: contributor
+    kind: person
+    type: user
+    name: Contributor
+    description: Writes quests and fixes them through pull requests.
+  - id: ai-client
+    kind: person
+    type: user
+    name: AI client
+    description: An agent that runs a quest campaign and needs its map and steps.
+  - id: github-pages
+    kind: system
+    type: system
+    name: GitHub Pages
+    description: Builds and serves the public site.
+    external: true
+  - id: posthog
+    kind: system
+    type: system
+    name: PostHog Cloud
+    description: Usage analytics for the site.
+    external: true
+  - id: google-analytics
+    kind: system
+    type: system
+    name: Google Analytics
+    description: Page statistics for the site.
+    external: true
+  - id: giscus
+    kind: system
+    type: system
+    name: giscus
+    description: Comments under a page, kept as GitHub Discussions.
+    external: true
+  - id: model-apis
+    kind: system
+    type: system
+    name: Anthropic and OpenAI APIs
+    description: Models that review and draft content.
+    external: true
+  - id: youtube
+    kind: system
+    type: system
+    name: YouTube Data API
+    description: Where recorded quest walkthroughs are uploaded.
+    external: true
+  - id: quest-mcp
+    kind: container
+    name: quest MCP server
+    description: "Gives an agent the quest campaign: its map, each chapter's steps, code snippets, the glossary
+      and search. Read-only."
+    technology: Python
+    parent: it-journey
+    tags:
+      - dev
+relations:
+  - from: it-journey-astro-spike-content-config
+    to: it-journey-astro-spike-lib
+    kind: depends
+    source: astro/src/content.config.ts
+  - from: jekyll
+    to: bamr87-zer0-mistakes
+    kind: depends
+    label: theme
+    technology: Jekyll
+    source: _config.yml
+  - from: wf-ci
+    to: bamr87-bamr87
+    label: standard-ci.yml
+    source: .github/workflows/ci.yml
+  - from: wf-conformance
+    to: bamr87-bamr87
+    label: fleet-conformance.yml
+    source: .github/workflows/conformance.yml
+  - from: wf-release
+    to: bamr87-bamr87
+    label: release-please.yml
+    source: .github/workflows/release.yml
+  - from: wf-verify
+    to: bamr87-bamr87
+    label: fleet-verify.yml
+    source: .github/workflows/verify.yml
+  - from: wf-zer0-doctor
+    to: bamr87-zer0-cms
+    label: zer0-doctor.yml
+    source: .github/workflows/zer0-doctor.yml
+  - from: learner
+    to: jekyll
+    label: follows quests
+    technology: HTTPS
+    encrypted: true
+  - from: contributor
+    to: jekyll
+    label: writes quests
+    technology: Git
+  - from: contributor
+    to: quest-audit
+    label: checks before a pull request
+    technology: Docker Compose
+  - from: contributor
+    to: quest-build
+    label: checks before a pull request
+    technology: Docker Compose
+  - from: contributor
+    to: cms
+    label: reviews content health
+    technology: Docker Compose
+  - from: ai-client
+    to: quest-mcp
+    kind: calls
+    label: asks for the campaign
+    technology: MCP over stdio
+  - from: quest-mcp
+    to: jekyll
+    kind: reads
+    label: reads the quests
+    technology: Markdown files
+  - from: quest-validator
+    to: jekyll
+    kind: reads
+    label: reads the quests
+    technology: Markdown files
+  - from: quest-network-validator
+    to: jekyll
+    kind: reads
+    label: reads the quests
+    technology: Markdown files
+  - from: quest-audit
+    to: jekyll
+    kind: reads
+    label: reads the quests
+    technology: Markdown files
+  - from: cms
+    to: jekyll
+    kind: reads
+    label: reads the pages
+    technology: Markdown files
+  - from: it-journey-astro-spike
+    to: jekyll
+    kind: reads
+    label: reads the pages
+    technology: Markdown files
+  - from: quest-build
+    to: jekyll
+    label: builds it with the CI settings
+    technology: Jekyll
+  - from: prd-machine
+    to: lib
+    kind: depends
+    label: model client
+    technology: Python
+  - from: lib
+    to: model-apis
+    kind: calls
+    label: sends prompts
+    technology: HTTPS
+    encrypted: true
+  - from: jekyll
+    to: github-pages
+    label: is built and served by
+    technology: Jekyll
+  - from: jekyll
+    to: posthog
+    kind: calls
+    label: sends page events from the browser
+    technology: HTTPS
+    encrypted: true
+  - from: jekyll
+    to: google-analytics
+    kind: calls
+    label: sends page views from the browser
+    technology: HTTPS
+    encrypted: true
+  - from: jekyll
+    to: giscus
+    kind: calls
+    label: shows comments
+    technology: HTTPS
+    encrypted: true
+  - from: ci
+    to: model-apis
+    kind: calls
+    label: drafts and reviews quests, when switched on
+    technology: HTTPS
+    encrypted: true
+  - from: ci
+    to: youtube
+    kind: calls
+    label: uploads walkthroughs
+    technology: HTTPS
+    encrypted: true
+views:
+  - id: landscape
+    name: Landscape
+    kind: landscape
+  - id: containers
+    name: Containers
+  - id: ci-components
+    name: CI components
+    kind: component
+    scope: ci
+  - id: it-journey-astro-spike-components
+    name: it-journey-astro-spike components
+    kind: component
+    scope: it-journey-astro-spike
+  - id: jekyll-components
+    name: jekyll components
+    kind: component
+    scope: jekyll
+  - id: content-tools
+    name: Checks and content tools
+    kind: custom
+    include:
+      - contributor
+      - ai-client
+      - jekyll
+      - quest-validator
+      - quest-network-validator
+      - quest-audit
+      - quest-build
+      - prd-machine
+      - cms
+      - lib
+      - quest-mcp
+      - ci
+      - model-apis

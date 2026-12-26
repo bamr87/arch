@@ -1,0 +1,718 @@
+schema: arch-model/v1
+name: bashos
+description: Terminal-first AI runtime that routes Claude slash commands through a LangGraph kernel onto the 
+  OpenCode engine.
+owner: Amr
+elements:
+  - id: bashos-system
+    kind: system
+    type: system
+    name: bashos
+    description: Terminal-first AI runtime that routes Claude slash commands through a LangGraph kernel onto 
+      the OpenCode engine.
+    url: https://github.com/bash-365/bashos
+  - id: bamr87-bamr87
+    kind: system
+    type: system
+    name: bamr87/bamr87
+    external: true
+    design: hub
+    description: The fleet hub. Its reusable workflows run this repository's checks, reviews and releases.
+  - id: bashos
+    kind: container
+    type: cli
+    name: bashos
+    description: 'Terminal-first AI runtime: Claude slash commands routed through a LangGraph kernel onto the OpenCode
+      engine, on Claude Code OAuth'
+    technology: Python, Typer
+    parent: bashos-system
+    env:
+      CLAUDE_CODE_OAUTH_TOKEN: ${CLAUDE_CODE_OAUTH_TOKEN}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY}
+      BASHOS_MODEL: ${BASHOS_MODEL}
+      BASHOS_BACKEND: ${BASHOS_BACKEND}
+      BASHOS_OPENCODE_AUTH: ${BASHOS_OPENCODE_AUTH}
+      BASHOS_FALLBACK_MODEL: ${BASHOS_FALLBACK_MODEL}
+      BASHOS_OLLAMA_URL: ${BASHOS_OLLAMA_URL}
+      PHOENIX_COLLECTOR_ENDPOINT: http://phoenix:6006
+      PHOENIX_API_KEY: ${PHOENIX_API_KEY}
+    source: docker-compose.yml
+  - id: bashos-boot
+    kind: component
+    type: module
+    name: boot
+    description: bashos boot — what happened at boot, and the machine's own screen after it (docs/BOOT.md).
+    technology: Python
+    parent: bashos
+    source: src/bashos/boot
+  - id: bashos-config
+    kind: component
+    type: module
+    name: config
+    description: Kernel configuration, resolved from environment with per-invocation overrides.
+    technology: Python
+    parent: bashos
+    source: src/bashos/config.py
+  - id: bashos-desktop
+    kind: component
+    type: module
+    name: desktop
+    description: The bashOS desktop — a windowed terminal environment on Textual.
+    technology: Python
+    parent: bashos
+    source: src/bashos/desktop
+  - id: bashos-events
+    kind: component
+    type: module
+    name: events
+    description: Typed engine events — the structured channel between the engine and a UI.
+    technology: Python
+    parent: bashos
+    source: src/bashos/events.py
+  - id: bashos-gui
+    kind: component
+    type: module
+    name: gui
+    description: The bashOS desktop — a GUI front end over the same kernel the terminal runs.
+    technology: Python
+    parent: bashos
+    source: src/bashos/gui
+  - id: bashos-kernel
+    kind: component
+    type: module
+    name: kernel
+    description: 'The bashOS kernel: a LangGraph state machine that routes terminal input.'
+    technology: Python
+    parent: bashos
+    source: src/bashos/kernel
+  - id: bashos-loops
+    kind: component
+    type: module
+    name: loops
+    description: Orchestration loops — the AI harness at the core of bashOS.
+    technology: Python
+    parent: bashos
+    source: src/bashos/loops
+  - id: bashos-opencode
+    kind: component
+    type: module
+    name: opencode
+    description: The OpenCode engine — the reasoning core bashOS is built on.
+    technology: Python
+    parent: bashos
+    source: src/bashos/opencode
+  - id: bashos-registry
+    kind: component
+    type: module
+    name: registry
+    description: Command registry — the userland of bashOS.
+    technology: Python
+    parent: bashos
+    source: src/bashos/registry.py
+  - id: bashos-remote
+    kind: component
+    type: module
+    name: remote
+    description: Remote dev-box integration — ssh probe surface + physical-monitor mirror.
+    technology: Python
+    parent: bashos
+    source: src/bashos/remote.py
+  - id: bashos-runtime
+    kind: component
+    type: module
+    name: runtime
+    description: 'Model runtime: backend resolution, message flattening, and auth checks.'
+    technology: Python
+    parent: bashos
+    source: src/bashos/runtime
+  - id: bashos-shell
+    kind: component
+    type: module
+    name: shell
+    description: The terminal layer — bashOS's single access point (CLI + REPL + rendering).
+    technology: Python
+    parent: bashos
+    source: src/bashos/shell
+  - id: ci
+    kind: container
+    type: pipeline
+    name: CI
+    description: Automation on GitHub, started by pull request, push, workflow dispatch, issue comment.
+    technology: GitHub Actions
+    parent: bashos-system
+  - id: wf-bashos-checks
+    kind: component
+    type: pipeline
+    name: bashOS checks
+    description: Runs on push, pull_request.
+    parent: ci
+    source: .github/workflows/bashos-checks.yml
+  - id: wf-chui
+    kind: component
+    type: pipeline
+    name: chui (macOS)
+    description: Runs on push, pull_request.
+    parent: ci
+    source: .github/workflows/chui.yml
+  - id: wf-ci
+    kind: component
+    type: pipeline
+    name: CI
+    description: Runs on push, pull_request.
+    parent: ci
+    source: .github/workflows/ci.yml
+  - id: wf-claude
+    kind: component
+    type: pipeline
+    name: Claude
+    description: Runs on issue_comment, pull_request_review_comment, pull_request_review, issues.
+    parent: ci
+    source: .github/workflows/claude.yml
+  - id: wf-conformance
+    kind: component
+    type: pipeline
+    name: Conformance
+    description: Runs on pull_request, push.
+    parent: ci
+    source: .github/workflows/conformance.yml
+  - id: wf-engine-canary
+    kind: component
+    type: pipeline
+    name: engine canary
+    description: Runs on schedule, workflow_dispatch, pull_request.
+    parent: ci
+    source: .github/workflows/engine-canary.yml
+  - id: wf-markdown-oneline
+    kind: component
+    type: pipeline
+    name: markdown-oneline
+    description: Runs on pull_request, push.
+    parent: ci
+    source: .github/workflows/markdown-oneline.yml
+  - id: wf-one-os
+    kind: component
+    type: pipeline
+    name: one-os
+    description: Runs on pull_request, push, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/one-os.yml
+  - id: wf-os-image
+    kind: component
+    type: pipeline
+    name: os image
+    description: Runs on pull_request, push, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/os-image.yml
+  - id: wf-os-iso
+    kind: component
+    type: pipeline
+    name: os iso
+    description: Runs on pull_request, push, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/os-iso.yml
+  - id: wf-pr-review
+    kind: component
+    type: pipeline
+    name: PR review
+    description: Runs on workflow_run.
+    parent: ci
+    source: .github/workflows/pr-review.yml
+  - id: wf-release
+    kind: component
+    type: pipeline
+    name: Release
+    description: Runs on push, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/release.yml
+  - id: wf-verify
+    kind: component
+    type: pipeline
+    name: Verify
+    description: Runs on pull_request, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/verify.yml
+  - id: langgraph-dev
+    kind: container
+    name: langgraph-dev
+    parent: bashos-system
+    port: 2024
+    env:
+      CLAUDE_CODE_OAUTH_TOKEN: ${CLAUDE_CODE_OAUTH_TOKEN}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY}
+      BASHOS_MODEL: ${BASHOS_MODEL}
+      BASHOS_BACKEND: ${BASHOS_BACKEND}
+      BASHOS_OPENCODE_AUTH: ${BASHOS_OPENCODE_AUTH}
+      BASHOS_FALLBACK_MODEL: ${BASHOS_FALLBACK_MODEL}
+      BASHOS_OLLAMA_URL: ${BASHOS_OLLAMA_URL}
+      PHOENIX_COLLECTOR_ENDPOINT: http://phoenix:6006
+      PHOENIX_API_KEY: ${PHOENIX_API_KEY}
+      BASHOS_TRACE: '1'
+    source: docker-compose.yml
+    description: Serves the same kernel graph over HTTP for LangGraph Studio. It is optional and starts with 
+      `docker compose up`.
+    tags:
+      - dev
+  - id: oneos_harness
+    kind: container
+    type: library
+    name: oneos_harness
+    description: QEMU test harness for the one-os stick
+    technology: Python
+    parent: bashos-system
+    source: one-os/harness/oneos_harness
+  - id: oneos_harness-cli
+    kind: component
+    type: module
+    name: cli
+    description: oneos-vm — start, drive, inspect and debug one-os VMs by name.
+    technology: Python
+    parent: oneos_harness
+    source: one-os/harness/oneos_harness/cli.py
+  - id: oneos_harness-config
+    kind: component
+    type: module
+    name: config
+    description: Paths, firmware locations and acceleration, discovered once per session.
+    technology: Python
+    parent: oneos_harness
+    source: one-os/harness/oneos_harness/config.py
+  - id: oneos_harness-netcap
+    kind: component
+    type: module
+    name: netcap
+    description: 'pcap assertions without third-party deps: DNS queries/answers and TCP SYNs.'
+    technology: Python
+    parent: oneos_harness
+    source: one-os/harness/oneos_harness/netcap.py
+  - id: oneos_harness-overlay
+    kind: component
+    type: module
+    name: overlay
+    description: Per-test copy-on-write view of the stick, with P1 editing (PLAN §7.2).
+    technology: Python
+    parent: oneos_harness
+    source: one-os/harness/oneos_harness/overlay.py
+  - id: oneos_harness-qemu
+    kind: component
+    type: module
+    name: qemu
+    description: 'VM launcher: firmware profiles, USB-on-xHCI stick, target disk, pcap, QMP, guest agent (PLAN §7.1).'
+    technology: Python
+    parent: oneos_harness
+    source: one-os/harness/oneos_harness/qemu.py
+  - id: oneos_harness-qga
+    kind: component
+    type: module
+    name: qga
+    description: 'QEMU guest agent client: run commands and move files inside a running VM (ADR-0004).'
+    technology: Python
+    parent: oneos_harness
+    source: one-os/harness/oneos_harness/qga.py
+  - id: oneos_harness-screen
+    kind: component
+    type: module
+    name: screen
+    description: 'Screen assertions: QMP screendump + optional OCR (tesseract).'
+    technology: Python
+    parent: oneos_harness
+    source: one-os/harness/oneos_harness/screen.py
+  - id: oneos_harness-serial
+    kind: component
+    type: module
+    name: serial
+    description: 'Serial console as test oracle: wait for a regex in the log QEMU writes.'
+    technology: Python
+    parent: oneos_harness
+    source: one-os/harness/oneos_harness/serial.py
+  - id: phoenix
+    kind: container
+    name: phoenix
+    parent: bashos-system
+    image: arizephoenix/phoenix:latest
+    port: 6006
+    env:
+      PHOENIX_WORKING_DIR: /mnt/data
+    source: docker-compose.yml
+    description: Collects a trace of every kernel loop and shows it in a browser, behind a sign-in. It is 
+      optional.
+    tags:
+      - dev
+  - id: engine
+    kind: container
+    name: OpenCode engine
+    description: Runs the model and its tools. bashOS starts it on a loopback port with a random password, and
+      the Claude credential stays in its environment.
+    technology: OpenCode
+    parent: bashos-system
+    zone: restricted
+  - id: os
+    kind: container
+    type: cli
+    name: bashOS layer
+    description: Installs bashOS as an operating system on Amrchy or Debian 13, or builds a bootable image of 
+      it.
+    technology: Shell, systemd
+    parent: bashos-system
+  - id: amrchy
+    kind: container
+    type: library
+    name: Amrchy
+    description: The Arch-based system that the bashOS layer builds on. It is a fork of Omarchy, kept here as 
+      a subtree.
+    technology: Shell, Arch Linux
+    parent: bashos-system
+  - id: one-os
+    kind: container
+    type: cli
+    name: one-os
+    description: Builds a USB stick, a network boot or an image, and uses it to install or rescue machines.
+    technology: Shell, Ventoy
+    parent: bashos-system
+  - id: chui
+    kind: container
+    type: cli
+    name: chui
+    description: Sets up the optional terminal environment on macOS and can roll it back.
+    technology: Shell, Homebrew
+    parent: bashos-system
+  - id: operator
+    kind: person
+    type: user
+    name: Operator
+    description: Types commands in the terminal, the desktop or the local page, and builds machines with it.
+  - id: claude
+    kind: system
+    type: system
+    name: Claude
+    description: The model behind the engine, reached with the user's Claude Code sign-in or an API key.
+    external: true
+  - id: ollama
+    kind: system
+    type: system
+    name: Ollama on the host
+    description: A local model that repeats a failed call once. It is used only when `BASHOS_FALLBACK_MODEL` 
+      is set.
+    external: true
+  - id: dev-box
+    kind: system
+    type: system
+    name: Development machine
+    description: A machine that `bashos remote` looks at through fixed, read-only commands.
+    external: true
+relations:
+  - from: bashos
+    to: phoenix
+    kind: calls
+    technology: HTTP
+  - from: bashos-desktop
+    to: bashos-config
+    kind: depends
+    source: src/bashos/desktop/services.py
+  - from: bashos-desktop
+    to: bashos-events
+    kind: depends
+    source: src/bashos/desktop/app.py
+  - from: bashos-desktop
+    to: bashos-kernel
+    kind: depends
+    source: src/bashos/desktop/services.py
+  - from: bashos-desktop
+    to: bashos-loops
+    kind: depends
+    source: src/bashos/desktop/apps/command.py
+  - from: bashos-desktop
+    to: bashos-opencode
+    kind: depends
+    source: src/bashos/desktop/launcher.py
+  - from: bashos-desktop
+    to: bashos-registry
+    kind: depends
+    source: src/bashos/desktop/launcher.py
+  - from: bashos-desktop
+    to: bashos-runtime
+    kind: depends
+    source: src/bashos/desktop/services.py
+  - from: bashos-desktop
+    to: bashos-shell
+    kind: depends
+    source: src/bashos/desktop/apps/__init__.py
+  - from: bashos-gui
+    to: bashos-config
+    kind: depends
+    source: src/bashos/gui/server.py
+  - from: bashos-gui
+    to: bashos-kernel
+    kind: depends
+    source: src/bashos/gui/server.py
+  - from: bashos-gui
+    to: bashos-opencode
+    kind: depends
+    source: src/bashos/gui/server.py
+  - from: bashos-gui
+    to: bashos-registry
+    kind: depends
+    source: src/bashos/gui/server.py
+  - from: bashos-gui
+    to: bashos-runtime
+    kind: depends
+    source: src/bashos/gui/server.py
+  - from: bashos-kernel
+    to: bashos-config
+    kind: depends
+    source: src/bashos/kernel/graph.py
+  - from: bashos-kernel
+    to: bashos-events
+    kind: depends
+    source: src/bashos/kernel/graph.py
+  - from: bashos-kernel
+    to: bashos-loops
+    kind: depends
+    source: src/bashos/kernel/graph.py
+  - from: bashos-kernel
+    to: bashos-registry
+    kind: depends
+    source: src/bashos/kernel/graph.py
+  - from: bashos-kernel
+    to: bashos-runtime
+    kind: depends
+    source: src/bashos/kernel/graph.py
+  - from: bashos-loops
+    to: bashos-config
+    kind: depends
+    source: src/bashos/loops/prompt.py
+  - from: bashos-loops
+    to: bashos-events
+    kind: depends
+    source: src/bashos/loops/react.py
+  - from: bashos-loops
+    to: bashos-kernel
+    kind: depends
+    source: src/bashos/loops/prompt.py
+  - from: bashos-loops
+    to: bashos-opencode
+    kind: depends
+    source: src/bashos/loops/react.py
+  - from: bashos-loops
+    to: bashos-registry
+    kind: depends
+    source: src/bashos/loops/common.py
+  - from: bashos-loops
+    to: bashos-runtime
+    kind: depends
+    source: src/bashos/loops/prompt.py
+  - from: bashos-opencode
+    to: bashos-config
+    kind: depends
+    source: src/bashos/opencode/engine.py
+  - from: bashos-opencode
+    to: bashos-events
+    kind: depends
+    source: src/bashos/opencode/bus.py
+  - from: bashos-opencode
+    to: bashos-kernel
+    kind: depends
+    source: src/bashos/opencode/project.py
+  - from: bashos-opencode
+    to: bashos-registry
+    kind: depends
+    source: src/bashos/opencode/engine.py
+  - from: bashos-opencode
+    to: bashos-runtime
+    kind: depends
+    source: src/bashos/opencode/model.py
+  - from: bashos-remote
+    to: bashos-kernel
+    kind: depends
+    source: src/bashos/remote.py
+  - from: bashos-remote
+    to: bashos-runtime
+    kind: depends
+    source: src/bashos/remote.py
+  - from: bashos-runtime
+    to: bashos-config
+    kind: depends
+    source: src/bashos/runtime/auth.py
+  - from: bashos-runtime
+    to: bashos-opencode
+    kind: depends
+    source: src/bashos/runtime/auth.py
+  - from: bashos-runtime
+    to: bashos-registry
+    kind: depends
+    source: src/bashos/runtime/auth.py
+  - from: bashos-shell
+    to: bashos-boot
+    kind: depends
+    source: src/bashos/shell/cli.py
+  - from: bashos-shell
+    to: bashos-config
+    kind: depends
+    source: src/bashos/shell/cli.py
+  - from: bashos-shell
+    to: bashos-desktop
+    kind: depends
+    source: src/bashos/shell/cli.py
+  - from: bashos-shell
+    to: bashos-gui
+    kind: depends
+    source: src/bashos/shell/cli.py
+  - from: bashos-shell
+    to: bashos-kernel
+    kind: depends
+    source: src/bashos/shell/cli.py
+  - from: bashos-shell
+    to: bashos-loops
+    kind: depends
+    source: src/bashos/shell/execute.py
+  - from: bashos-shell
+    to: bashos-opencode
+    kind: depends
+    source: src/bashos/shell/cli.py
+  - from: bashos-shell
+    to: bashos-registry
+    kind: depends
+    source: src/bashos/shell/cli.py
+  - from: bashos-shell
+    to: bashos-remote
+    kind: depends
+    source: src/bashos/shell/cli.py
+  - from: bashos-shell
+    to: bashos-runtime
+    kind: depends
+    source: src/bashos/shell/cli.py
+  - from: langgraph-dev
+    to: phoenix
+    kind: calls
+    source: docker-compose.yml
+  - from: oneos_harness-cli
+    to: oneos_harness-config
+    kind: depends
+    source: one-os/harness/oneos_harness/cli.py
+  - from: oneos_harness-cli
+    to: oneos_harness-qemu
+    kind: depends
+    source: one-os/harness/oneos_harness/cli.py
+  - from: oneos_harness-cli
+    to: oneos_harness-qga
+    kind: depends
+    source: one-os/harness/oneos_harness/cli.py
+  - from: oneos_harness-cli
+    to: oneos_harness-screen
+    kind: depends
+    source: one-os/harness/oneos_harness/cli.py
+  - from: oneos_harness-cli
+    to: oneos_harness-serial
+    kind: depends
+    source: one-os/harness/oneos_harness/cli.py
+  - from: oneos_harness-qemu
+    to: oneos_harness-config
+    kind: depends
+    source: one-os/harness/oneos_harness/qemu.py
+  - from: oneos_harness-qemu
+    to: oneos_harness-qga
+    kind: depends
+    source: one-os/harness/oneos_harness/qemu.py
+  - from: oneos_harness-qemu
+    to: oneos_harness-serial
+    kind: depends
+    source: one-os/harness/oneos_harness/qemu.py
+  - from: oneos_harness-screen
+    to: oneos_harness-qemu
+    kind: depends
+    source: one-os/harness/oneos_harness/screen.py
+  - from: wf-ci
+    to: bamr87-bamr87
+    label: standard-ci.yml
+    source: .github/workflows/ci.yml
+  - from: wf-conformance
+    to: bamr87-bamr87
+    label: fleet-conformance.yml
+    source: .github/workflows/conformance.yml
+  - from: wf-pr-review
+    to: bamr87-bamr87
+    label: pr-review.yml
+    source: .github/workflows/pr-review.yml
+  - from: wf-release
+    to: bamr87-bamr87
+    label: release-please.yml
+    source: .github/workflows/release.yml
+  - from: wf-verify
+    to: bamr87-bamr87
+    label: fleet-verify.yml
+    source: .github/workflows/verify.yml
+  - from: operator
+    to: bashos
+    label: runs commands
+  - from: operator
+    to: one-os
+    label: builds and installs machines
+  - from: operator
+    to: chui
+    label: sets up a Mac
+  - from: bashos
+    to: engine
+    kind: calls
+    label: runs a prompt with tools
+    technology: HTTP, SSE
+    authenticated: true
+  - from: engine
+    to: claude
+    kind: calls
+    label: asks the model
+    technology: HTTPS
+    authenticated: true
+  - from: engine
+    to: ollama
+    kind: calls
+    label: repeats a failed call
+    technology: HTTP
+  - from: bashos
+    to: claude
+    kind: calls
+    label: asks without the engine, as a fallback
+    technology: Agent SDK or API
+    authenticated: true
+  - from: langgraph-dev
+    to: claude
+    kind: calls
+    label: asks the model
+    technology: HTTPS
+    authenticated: true
+  - from: bashos
+    to: dev-box
+    kind: calls
+    label: runs read-only checks
+    technology: SSH
+    encrypted: true
+    authenticated: true
+  - from: os
+    to: amrchy
+    kind: depends
+    label: adds a layer to it
+  - from: os
+    to: bashos
+    kind: depends
+    label: opens it as the console
+  - from: oneos_harness
+    to: one-os
+    kind: calls
+    label: tests its images
+    technology: QEMU
+views:
+  - id: landscape
+    name: Landscape
+    kind: landscape
+  - id: containers
+    name: Containers
+  - id: bashos-components
+    name: bashos components
+    kind: component
+    scope: bashos
+  - id: ci-components
+    name: CI components
+    kind: component
+    scope: ci
+  - id: oneos_harness-components
+    name: oneos_harness components
+    kind: component
+    scope: oneos_harness

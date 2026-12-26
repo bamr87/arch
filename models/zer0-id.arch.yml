@@ -1,0 +1,158 @@
+schema: arch-model/v1
+name: zer0-id
+description: A small OpenID Connect identity provider in Go with passkey (WebAuthn) login.
+owner: Amr
+elements:
+  - id: zer0-id-system
+    kind: system
+    type: system
+    name: zer0-id
+    description: A small OpenID Connect identity provider in Go with passkey (WebAuthn) login.
+    url: https://github.com/bamr87/zer0-id
+  - id: bamr87-bamr87
+    kind: system
+    type: system
+    name: bamr87/bamr87
+    external: true
+    design: hub
+    description: The fleet's hub. This repository calls its shared workflows.
+  - id: ci
+    kind: container
+    type: pipeline
+    name: CI
+    description: Automation on GitHub, started by pull request, push, issue comment, pull request review 
+      comment.
+    technology: GitHub Actions
+    parent: zer0-id-system
+  - id: wf-ci
+    kind: component
+    type: pipeline
+    name: CI
+    description: Runs on pull_request, push.
+    parent: ci
+    source: .github/workflows/ci.yml
+  - id: wf-claude
+    kind: component
+    type: pipeline
+    name: Claude
+    description: Runs on issue_comment, pull_request_review_comment, pull_request_review, issues.
+    parent: ci
+    source: .github/workflows/claude.yml
+  - id: wf-conformance
+    kind: component
+    type: pipeline
+    name: Conformance
+    description: Runs on pull_request, push.
+    parent: ci
+    source: .github/workflows/conformance.yml
+  - id: wf-evolve
+    kind: component
+    type: pipeline
+    name: evolve
+    description: Runs on schedule, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/evolve.yml
+  - id: wf-markdown-oneline
+    kind: component
+    type: pipeline
+    name: markdown-oneline
+    description: Runs on pull_request, push.
+    parent: ci
+    source: .github/workflows/markdown-oneline.yml
+  - id: wf-pr-review
+    kind: component
+    type: pipeline
+    name: PR review
+    description: Runs on workflow_run.
+    parent: ci
+    source: .github/workflows/pr-review.yml
+  - id: zer0-id
+    kind: container
+    name: zer0-id
+    technology: Go
+    parent: zer0-id-system
+    source: go.mod
+    description: An HTTP server that publishes OpenID Connect discovery, health and version. It has no login, 
+      token or key endpoint yet.
+  - id: fleet-apps
+    kind: system
+    type: system
+    name: Fleet apps
+    description: "Apps that are meant to sign people in here: the hub's console, fleet-mobile, ragio-ai, fredgar-ai
+      and zer0-CMS. None does yet."
+    external: true
+    status: planned
+    design: fleet
+relations:
+  - from: wf-ci
+    to: bamr87-bamr87
+    label: standard-ci.yml
+    source: .github/workflows/ci.yml
+  - from: wf-conformance
+    to: bamr87-bamr87
+    label: fleet-conformance.yml
+    source: .github/workflows/conformance.yml
+  - from: wf-evolve
+    to: bamr87-bamr87
+    label: ai-lane.yml
+    source: .github/workflows/evolve.yml
+  - from: wf-pr-review
+    to: bamr87-bamr87
+    label: pr-review.yml
+    source: .github/workflows/pr-review.yml
+  - from: fleet-apps
+    to: zer0-id
+    kind: calls
+    label: OpenID Connect discovery
+    technology: HTTP
+operations:
+  - element: zer0-id
+    method: GET
+    path: /.well-known/openid-configuration
+    source: main.go:123
+  - element: zer0-id
+    method: GET
+    path: /healthz
+    source: main.go:120
+  - element: zer0-id
+    method: GET
+    path: /readyz
+    source: main.go:121
+  - element: zer0-id
+    method: GET
+    path: /version
+    source: main.go:122
+views:
+  - id: landscape
+    name: Landscape
+    kind: landscape
+  - id: containers
+    name: Containers
+  - id: ci-components
+    name: CI components
+    kind: component
+    scope: ci
+decisions:
+  - id: one-identity-provider
+    title: Choose the fleet's one identity provider before building this one
+    date: '2026-12-26'
+    context: Discovery advertises /authorize, /token and /jwks.json (main.go:65-67), but the server serves 
+      only health, readiness, version and discovery (main.go:118-125). Meanwhile zer0-CMS already signs people
+      in with accounts, passkeys, a second factor and OpenID Connect, and ADR 0020 adopts it as the first 
+      sign-in (hub docs/adr/0020-platform-on-google-cloud.md:58). The hub's Django backend is the other 
+      candidate for one sign-in, and the hub leaves the choice open (same file :59, 
+      docs/adr/0006-django-management-backend.md:124). fleet-mobile already plans on zer0-id 
+      (projects/fleet-mobile/PRD.md:53). Without a choice the fleet will build the same thing twice.
+    options:
+      - Let zer0-CMS or the hub's Django backend be the provider, using django-allauth, and keep zer0-id as a 
+        learning project that no other repository depends on.
+      - Make zer0-id the provider and finish the code flow, keys, passkeys and account storage here.
+      - Adopt an existing open source provider and give up both plans.
+    decision: Take the first option. The sign-in that exists and is maintained upstream wins over one that 
+      must still be written, because a mistake here opens every app. fleet-mobile's requirement should then 
+      name the standard, OpenID Connect, and not this repository.
+    consequences: Security work happens in one place, on a library with many users. zer0-id stops being on the
+      path of other projects. It should stop advertising endpoints that do not exist.
+    elements:
+      - zer0-id
+      - fleet-apps

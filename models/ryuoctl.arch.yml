@@ -1,0 +1,447 @@
+schema: arch-model/v1
+name: ryuoctl
+description: Linux control for the ASUS ROG Ryuo IV cooler screen (live telemetry, a desktop app, Prometheus 
+  metrics), with ESP32 sensor firmware that publishes readings over MQTT.
+owner: Amr
+elements:
+  - id: ryuoctl-system
+    kind: system
+    type: system
+    name: ryuoctl
+    description: 'Linux control for the ASUS ROG Ryuo IV cooler screen: live telemetry, a desktop app and Prometheus
+      metrics. It also holds ESP32 sensor firmware that is meant to publish over MQTT.'
+    url: https://github.com/bamr87/ryuoctl
+  - id: ci
+    kind: container
+    type: pipeline
+    name: CI
+    description: Automation on GitHub, started by push, pull request, workflow dispatch.
+    technology: GitHub Actions
+    parent: ryuoctl-system
+  - id: wf-ci
+    kind: component
+    type: pipeline
+    name: CI
+    description: Runs on push, pull_request.
+    parent: ci
+    source: .github/workflows/ci.yml
+  - id: wf-release
+    kind: component
+    type: pipeline
+    name: Release
+    description: Runs on push, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/release.yml
+  - id: firmware
+    kind: container
+    name: firmware
+    description: ESP32 sensor firmware. Today it prints one fixed sample as JSON to the serial port every five
+      seconds. MQTT is planned.
+    technology: C++, Arduino, esp32dev
+    parent: ryuoctl-system
+    source: firmware/platformio.ini
+  - id: grafana
+    kind: container
+    name: grafana
+    parent: ryuoctl-system
+    image: docker.io/grafana/grafana:12.4
+    env:
+      GF_SERVER_HTTP_ADDR: 127.0.0.1
+      GF_SERVER_HTTP_PORT: '3002'
+      GF_AUTH_ANONYMOUS_ENABLED: 'true'
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      GF_DASHBOARDS_MIN_REFRESH_INTERVAL: 1s
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/ryuoctl.json
+      GF_ANALYTICS_REPORTING_ENABLED: 'false'
+      GF_ANALYTICS_CHECK_FOR_UPDATES: 'false'
+      GF_NEWS_NEWS_FEED_ENABLED: 'false'
+    source: monitoring/compose.yml
+    type: webapp
+    description: The dashboard for this PC and its cooler. Listens on 127.0.0.1:3002.
+    technology: Grafana
+    zone: private
+  - id: prometheus
+    kind: container
+    type: database
+    name: prometheus
+    technology: Prometheus
+    parent: ryuoctl-system
+    image: docker.io/prom/prometheus:v3.13.4
+    source: monitoring/compose.yml
+    description: Scrapes ryuoctl's metrics every two seconds and keeps their history. Listens on 
+      127.0.0.1:9791.
+    zone: private
+  - id: ryuoctl
+    kind: container
+    type: cli
+    name: ryuoctl
+    description: 'Linux control for the ASUS ROG Ryuo IV cooler screen: live telemetry, widgets, colours, brightness
+      and your own media'
+    technology: Python
+    parent: ryuoctl-system
+    source: src/ryuoctl
+  - id: ryuoctl-aura
+    kind: component
+    type: module
+    name: aura
+    description: Set the colour of the cooler's fans through the motherboard's AURA controller.
+    technology: Python
+    parent: ryuoctl
+    source: src/ryuoctl/aura.py
+  - id: ryuoctl-cli
+    kind: component
+    type: module
+    name: cli
+    description: ryuoctl command line.
+    technology: Python
+    parent: ryuoctl
+    source: src/ryuoctl/cli.py
+  - id: ryuoctl-config
+    kind: component
+    type: module
+    name: config
+    description: '~/.config/ryuoctl/config.toml: load, validate, save.'
+    technology: Python
+    parent: ryuoctl
+    source: src/ryuoctl/config.py
+  - id: ryuoctl-daemon
+    kind: component
+    type: module
+    name: daemon
+    description: 'The keep-alive service: config once, telemetry every second, forever.'
+    technology: Python
+    parent: ryuoctl
+    source: src/ryuoctl/daemon.py
+  - id: ryuoctl-dash
+    kind: component
+    type: module
+    name: dash
+    description: 'The live dashboard: a renderer running on the cooler, fed from the PC.'
+    technology: Python
+    parent: ryuoctl
+    source: src/ryuoctl/dash.py
+  - id: ryuoctl-device
+    kind: component
+    type: module
+    name: device
+    description: Talk to the Ryuo IV screen over Linux hidraw, using only the stdlib.
+    technology: Python
+    parent: ryuoctl
+    source: src/ryuoctl/device.py
+  - id: ryuoctl-gaming
+    kind: component
+    type: module
+    name: gaming
+    description: 'Game mode: notice when a game (or other heavy GPU work) runs, so the service eases off.'
+    technology: Python
+    parent: ryuoctl
+    source: src/ryuoctl/gaming.py
+  - id: ryuoctl-gui
+    kind: component
+    type: module
+    name: gui
+    description: ryuoctl's desktop app (GTK 4 + libadwaita).
+    technology: Python
+    parent: ryuoctl
+    source: src/ryuoctl/gui
+  - id: ryuoctl-lights
+    kind: component
+    type: module
+    name: lights
+    description: 'The fan lights: colour effects that can pulse to music.'
+    technology: Python
+    parent: ryuoctl
+    source: src/ryuoctl/lights.py
+  - id: ryuoctl-media
+    kind: component
+    type: module
+    name: media
+    description: Getting your own images and videos onto the screen.
+    technology: Python
+    parent: ryuoctl
+    source: src/ryuoctl/media.py
+  - id: ryuoctl-metrics
+    kind: component
+    type: module
+    name: metrics
+    description: Prometheus metrics for this PC and the cooler screen.
+    technology: Python
+    parent: ryuoctl
+    source: src/ryuoctl/metrics.py
+  - id: ryuoctl-proto
+    kind: component
+    type: module
+    name: proto
+    description: ryuo_proto.py — wire format for the ASUS ROG Ryuo IV screen (Baiyi "cm16" board)
+    technology: Python
+    parent: ryuoctl
+    source: src/ryuoctl/proto.py
+  - id: ryuoctl-readouts
+    kind: component
+    type: module
+    name: readouts
+    description: Custom labelled readouts ([[readout]] in the config).
+    technology: Python
+    parent: ryuoctl
+    source: src/ryuoctl/readouts.py
+  - id: ryuoctl-runtime
+    kind: component
+    type: module
+    name: runtime
+    description: Where the running service keeps its state, lock and log.
+    technology: Python
+    parent: ryuoctl
+    source: src/ryuoctl/runtime.py
+  - id: ryuoctl-sensors
+    kind: component
+    type: module
+    name: sensors
+    description: Host telemetry for the screen, read from sysfs/procfs with the stdlib only.
+    technology: Python
+    parent: ryuoctl
+    source: src/ryuoctl/sensors.py
+  - id: pc-owner
+    kind: person
+    type: user
+    name: PC owner
+    description: Sets what the cooler's screen and fan lights show.
+  - id: screen
+    kind: system
+    type: system
+    name: Cooler screen
+    description: The ASUS ROG Ryuo IV's built-in display, an Android device behind a USB cable.
+    external: true
+  - id: fan-lights
+    kind: system
+    type: system
+    name: Fan lights
+    description: The ASUS AURA controller on the motherboard that drives the fans' LEDs.
+    external: true
+  - id: sound-server
+    kind: system
+    type: system
+    name: Sound server
+    description: PulseAudio or PipeWire. ryuoctl measures the level of what is playing and records nothing.
+    external: true
+relations:
+  - from: grafana
+    to: prometheus
+    source: monitoring/compose.yml
+    label: queries
+    technology: PromQL over HTTP
+  - from: ryuoctl-aura
+    to: ryuoctl-device
+    kind: depends
+    source: src/ryuoctl/aura.py
+  - from: ryuoctl-cli
+    to: ryuoctl-aura
+    kind: depends
+    source: src/ryuoctl/cli.py
+  - from: ryuoctl-cli
+    to: ryuoctl-config
+    kind: depends
+    source: src/ryuoctl/cli.py
+  - from: ryuoctl-cli
+    to: ryuoctl-daemon
+    kind: depends
+    source: src/ryuoctl/cli.py
+  - from: ryuoctl-cli
+    to: ryuoctl-device
+    kind: depends
+    source: src/ryuoctl/cli.py
+  - from: ryuoctl-cli
+    to: ryuoctl-gui
+    kind: depends
+    source: src/ryuoctl/cli.py
+  - from: ryuoctl-cli
+    to: ryuoctl-lights
+    kind: depends
+    source: src/ryuoctl/cli.py
+  - from: ryuoctl-cli
+    to: ryuoctl-media
+    kind: depends
+    source: src/ryuoctl/cli.py
+  - from: ryuoctl-cli
+    to: ryuoctl-proto
+    kind: depends
+    source: src/ryuoctl/cli.py
+  - from: ryuoctl-cli
+    to: ryuoctl-readouts
+    kind: depends
+    source: src/ryuoctl/cli.py
+  - from: ryuoctl-cli
+    to: ryuoctl-runtime
+    kind: depends
+    source: src/ryuoctl/cli.py
+  - from: ryuoctl-cli
+    to: ryuoctl-sensors
+    kind: depends
+    source: src/ryuoctl/cli.py
+  - from: ryuoctl-config
+    to: ryuoctl-aura
+    kind: depends
+    source: src/ryuoctl/config.py
+  - from: ryuoctl-config
+    to: ryuoctl-proto
+    kind: depends
+    source: src/ryuoctl/config.py
+  - from: ryuoctl-daemon
+    to: ryuoctl-config
+    kind: depends
+    source: src/ryuoctl/daemon.py
+  - from: ryuoctl-daemon
+    to: ryuoctl-dash
+    kind: depends
+    source: src/ryuoctl/daemon.py
+  - from: ryuoctl-daemon
+    to: ryuoctl-device
+    kind: depends
+    source: src/ryuoctl/daemon.py
+  - from: ryuoctl-daemon
+    to: ryuoctl-gaming
+    kind: depends
+    source: src/ryuoctl/daemon.py
+  - from: ryuoctl-daemon
+    to: ryuoctl-lights
+    kind: depends
+    source: src/ryuoctl/daemon.py
+  - from: ryuoctl-daemon
+    to: ryuoctl-metrics
+    kind: depends
+    source: src/ryuoctl/daemon.py
+  - from: ryuoctl-daemon
+    to: ryuoctl-proto
+    kind: depends
+    source: src/ryuoctl/daemon.py
+  - from: ryuoctl-daemon
+    to: ryuoctl-readouts
+    kind: depends
+    source: src/ryuoctl/daemon.py
+  - from: ryuoctl-daemon
+    to: ryuoctl-runtime
+    kind: depends
+    source: src/ryuoctl/daemon.py
+  - from: ryuoctl-daemon
+    to: ryuoctl-sensors
+    kind: depends
+    source: src/ryuoctl/daemon.py
+  - from: ryuoctl-dash
+    to: ryuoctl-media
+    kind: depends
+    source: src/ryuoctl/dash.py
+  - from: ryuoctl-device
+    to: ryuoctl-proto
+    kind: depends
+    source: src/ryuoctl/device.py
+  - from: ryuoctl-gui
+    to: ryuoctl-aura
+    kind: depends
+    source: src/ryuoctl/gui/page_lights.py
+  - from: ryuoctl-gui
+    to: ryuoctl-cli
+    kind: depends
+    source: src/ryuoctl/gui/service.py
+  - from: ryuoctl-gui
+    to: ryuoctl-config
+    kind: depends
+    source: src/ryuoctl/gui/app.py
+  - from: ryuoctl-gui
+    to: ryuoctl-device
+    kind: depends
+    source: src/ryuoctl/gui/page_media.py
+  - from: ryuoctl-gui
+    to: ryuoctl-media
+    kind: depends
+    source: src/ryuoctl/gui/page_media.py
+  - from: ryuoctl-gui
+    to: ryuoctl-proto
+    kind: depends
+    source: src/ryuoctl/gui/page_media.py
+  - from: ryuoctl-gui
+    to: ryuoctl-readouts
+    kind: depends
+    source: src/ryuoctl/gui/page_screen.py
+  - from: ryuoctl-gui
+    to: ryuoctl-runtime
+    kind: depends
+    source: src/ryuoctl/gui/page_status.py
+  - from: ryuoctl-gui
+    to: ryuoctl-sensors
+    kind: depends
+    source: src/ryuoctl/gui/page_monitor.py
+  - from: ryuoctl-lights
+    to: ryuoctl-aura
+    kind: depends
+    source: src/ryuoctl/lights.py
+  - from: ryuoctl-lights
+    to: ryuoctl-config
+    kind: depends
+    source: src/ryuoctl/lights.py
+  - from: ryuoctl-lights
+    to: ryuoctl-sensors
+    kind: depends
+    source: src/ryuoctl/lights.py
+  - from: ryuoctl-media
+    to: ryuoctl-proto
+    kind: depends
+    source: src/ryuoctl/media.py
+  - from: ryuoctl-metrics
+    to: ryuoctl-readouts
+    kind: depends
+    source: src/ryuoctl/metrics.py
+  - from: ryuoctl-metrics
+    to: ryuoctl-runtime
+    kind: depends
+    source: src/ryuoctl/metrics.py
+  - from: ryuoctl-metrics
+    to: ryuoctl-sensors
+    kind: depends
+    source: src/ryuoctl/metrics.py
+  - from: ryuoctl-sensors
+    to: ryuoctl-runtime
+    kind: depends
+    source: src/ryuoctl/sensors.py
+  - from: pc-owner
+    to: ryuoctl
+    label: command line, desktop app
+    technology: CLI, GTK 4
+  - from: pc-owner
+    to: grafana
+    label: reads the dashboard
+    technology: HTTP
+  - from: pc-owner
+    to: firmware
+    kind: reads
+    label: sample readings
+    technology: USB serial
+  - from: ryuoctl
+    to: screen
+    kind: calls
+    label: telemetry, layout, media
+    technology: USB HID, adb
+  - from: ryuoctl
+    to: fan-lights
+    kind: calls
+    label: colours
+    technology: USB HID
+  - from: ryuoctl
+    to: sound-server
+    kind: reads
+    label: sound level
+    technology: parec
+  - from: prometheus
+    to: ryuoctl
+    kind: calls
+    label: scrapes port 9787, off by default
+    technology: HTTP
+views:
+  - id: containers
+    name: Containers
+  - id: ci-components
+    name: CI components
+    kind: component
+    scope: ci
+  - id: ryuoctl-components
+    name: ryuoctl components
+    kind: component
+    scope: ryuoctl

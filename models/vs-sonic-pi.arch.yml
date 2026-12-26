@@ -1,0 +1,267 @@
+schema: arch-model/v1
+name: vs-sonic-pi
+description: 'VS Code extension to write and perform Sonic Pi music live: IntelliSense, hover docs, built-in tutorial,
+  OSC control.'
+owner: Amr
+elements:
+  - id: vs-sonic-pi-system
+    kind: system
+    type: system
+    name: vs-sonic-pi
+    description: 'VS Code extension to write and perform Sonic Pi music live: IntelliSense, hover docs, built-in
+      tutorial, OSC control.'
+    url: https://github.com/bamr87/vs-sonic-pi
+  - id: bamr87-bamr87
+    kind: system
+    type: system
+    name: bamr87/bamr87
+    external: true
+    design: hub
+    description: "The fleet's hub: shared workflows, standards and the registry of projects."
+  - id: ci
+    kind: container
+    type: pipeline
+    name: CI
+    description: 'GitHub Actions: build, tests and the release of the extension.'
+    technology: GitHub Actions
+    parent: vs-sonic-pi-system
+  - id: wf-ci
+    kind: component
+    type: pipeline
+    name: CI
+    description: Runs on pull_request, push.
+    parent: ci
+    source: .github/workflows/ci.yml
+  - id: wf-claude
+    kind: component
+    type: pipeline
+    name: Claude
+    description: Runs on issue_comment, pull_request_review_comment, pull_request_review, issues.
+    parent: ci
+    source: .github/workflows/claude.yml
+  - id: wf-conformance
+    kind: component
+    type: pipeline
+    name: Conformance
+    description: Runs on pull_request, push.
+    parent: ci
+    source: .github/workflows/conformance.yml
+  - id: wf-markdown-oneline
+    kind: component
+    type: pipeline
+    name: markdown-oneline
+    description: Runs on pull_request, push.
+    parent: ci
+    source: .github/workflows/markdown-oneline.yml
+  - id: wf-pr-review
+    kind: component
+    type: pipeline
+    name: PR review
+    description: Runs on workflow_run.
+    parent: ci
+    source: .github/workflows/pr-review.yml
+  - id: wf-release
+    kind: component
+    type: pipeline
+    name: Release
+    description: Runs on push, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/release.yml
+  - id: wf-verify
+    kind: component
+    type: pipeline
+    name: Verify
+    description: Runs on pull_request, push, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/verify.yml
+  - id: vs-sonic-pi
+    kind: container
+    type: desktop
+    name: vs-sonic-pi
+    description: 'VS Code extension: edits Sonic Pi code with help and docs, runs and stops it, and shows errors
+      and what is playing.'
+    technology: TypeScript, VS Code extension
+    parent: vs-sonic-pi-system
+    source: package.json
+  - id: vs-sonic-pi-commands
+    kind: component
+    type: module
+    name: commands
+    technology: TypeScript
+    parent: vs-sonic-pi
+    source: src/commands
+  - id: vs-sonic-pi-config
+    kind: component
+    type: module
+    name: config
+    technology: TypeScript
+    parent: vs-sonic-pi
+    source: src/config
+  - id: vs-sonic-pi-connection
+    kind: component
+    type: module
+    name: connection
+    technology: TypeScript
+    parent: vs-sonic-pi
+    source: src/connection
+  - id: vs-sonic-pi-extension
+    kind: component
+    type: module
+    name: extension
+    technology: TypeScript
+    parent: vs-sonic-pi
+    source: src/extension.ts
+  - id: vs-sonic-pi-language
+    kind: component
+    type: module
+    name: language
+    technology: TypeScript
+    parent: vs-sonic-pi
+    source: src/language
+  - id: vs-sonic-pi-log
+    kind: component
+    type: module
+    name: log
+    technology: TypeScript
+    parent: vs-sonic-pi
+    source: src/log
+  - id: vs-sonic-pi-types
+    kind: component
+    type: module
+    name: types
+    technology: TypeScript
+    parent: vs-sonic-pi
+    source: src/types
+  - id: vs-sonic-pi-ui
+    kind: component
+    type: module
+    name: ui
+    technology: TypeScript
+    parent: vs-sonic-pi
+    source: src/ui
+  - id: musician
+    kind: person
+    type: user
+    name: Musician
+    description: Writes and performs Sonic Pi code in VS Code.
+  - id: sonic-pi
+    kind: system
+    type: system
+    name: Sonic Pi
+    description: The music program on the same computer. It runs the code and plays the sound.
+    external: true
+relations:
+  - from: vs-sonic-pi-commands
+    to: vs-sonic-pi-connection
+    kind: depends
+    source: src/commands/beautify.ts
+  - from: vs-sonic-pi-commands
+    to: vs-sonic-pi-log
+    kind: depends
+    source: src/commands/index.ts
+  - from: vs-sonic-pi-commands
+    to: vs-sonic-pi-types
+    kind: depends
+    source: src/commands/RunRegistry.ts
+  - from: vs-sonic-pi-config
+    to: vs-sonic-pi-types
+    kind: depends
+    source: src/config/ConfigManager.ts
+  - from: vs-sonic-pi-connection
+    to: vs-sonic-pi-config
+    kind: depends
+    source: src/connection/ConnectionManager.ts
+  - from: vs-sonic-pi-connection
+    to: vs-sonic-pi-types
+    kind: depends
+    source: src/connection/ConnectionManager.ts
+  - from: vs-sonic-pi-extension
+    to: vs-sonic-pi-commands
+    kind: depends
+    source: src/extension.ts
+  - from: vs-sonic-pi-extension
+    to: vs-sonic-pi-config
+    kind: depends
+    source: src/extension.ts
+  - from: vs-sonic-pi-extension
+    to: vs-sonic-pi-connection
+    kind: depends
+    source: src/extension.ts
+  - from: vs-sonic-pi-extension
+    to: vs-sonic-pi-language
+    kind: depends
+    source: src/extension.ts
+  - from: vs-sonic-pi-extension
+    to: vs-sonic-pi-log
+    kind: depends
+    source: src/extension.ts
+  - from: vs-sonic-pi-extension
+    to: vs-sonic-pi-ui
+    kind: depends
+    source: src/extension.ts
+  - from: vs-sonic-pi-language
+    to: vs-sonic-pi-commands
+    kind: depends
+    source: src/language/DiagnosticsProvider.ts
+  - from: vs-sonic-pi-language
+    to: vs-sonic-pi-types
+    kind: depends
+    source: src/language/CompletionProvider.ts
+  - from: vs-sonic-pi-log
+    to: vs-sonic-pi-types
+    kind: depends
+    source: src/log/LogFormatter.ts
+  - from: vs-sonic-pi-ui
+    to: vs-sonic-pi-commands
+    kind: depends
+    source: src/ui/RunEffects.ts
+  - from: vs-sonic-pi-ui
+    to: vs-sonic-pi-connection
+    kind: depends
+    source: src/ui/ControlsTreeProvider.ts
+  - from: vs-sonic-pi-ui
+    to: vs-sonic-pi-language
+    kind: depends
+    source: src/ui/RunEffects.ts
+  - from: vs-sonic-pi-ui
+    to: vs-sonic-pi-types
+    kind: depends
+    source: src/ui/ControlsTreeProvider.ts
+  - from: wf-ci
+    to: bamr87-bamr87
+    label: standard-ci.yml
+    source: .github/workflows/ci.yml
+  - from: wf-conformance
+    to: bamr87-bamr87
+    label: fleet-conformance.yml
+    source: .github/workflows/conformance.yml
+  - from: wf-pr-review
+    to: bamr87-bamr87
+    label: pr-review.yml
+    source: .github/workflows/pr-review.yml
+  - from: wf-verify
+    to: bamr87-bamr87
+    label: fleet-verify.yml
+    source: .github/workflows/verify.yml
+  - from: musician
+    to: vs-sonic-pi
+    label: writes and plays code
+  - from: vs-sonic-pi
+    to: sonic-pi
+    kind: calls
+    label: starts it, sends code, listens for events
+    technology: OSC over UDP
+views:
+  - id: landscape
+    name: Landscape
+    kind: landscape
+  - id: containers
+    name: Containers
+  - id: ci-components
+    name: CI components
+    kind: component
+    scope: ci
+  - id: vs-sonic-pi-components
+    name: vs-sonic-pi components
+    kind: component
+    scope: vs-sonic-pi

@@ -1,0 +1,589 @@
+schema: arch-model/v1
+name: rewind-arcade
+description: 'Retro gaming workspace: browser arcade recreations, console emulation via ES-DE, and a physical game
+  catalog.'
+owner: Amr
+elements:
+  - id: rewind-arcade-system
+    kind: system
+    type: system
+    name: rewind-arcade
+    description: 'Retro gaming workspace: browser arcade recreations, console emulation via ES-DE, and a physical
+      game catalog.'
+    url: https://bamr87.github.io/rewind-arcade/
+  - id: bamr87-bamr87
+    kind: system
+    type: system
+    name: bamr87/bamr87
+    external: true
+    design: hub
+    description: The fleet's hub. Its shared workflows run in this repository's automation.
+  - id: cartridge_index
+    kind: container
+    type: cli
+    name: cartridge_index
+    description: Identifies game dumps, records what is on the shelf and exports the collection for the site.
+    technology: Python
+    parent: rewind-arcade-system
+    source: catalog/src/cartridge_index
+  - id: cartridge_index-cli
+    kind: component
+    type: module
+    name: cli
+    description: cartidx -- maintain a retro game library and query it.
+    technology: Python
+    parent: cartridge_index
+    source: catalog/src/cartridge_index/cli.py
+  - id: cartridge_index-config
+    kind: component
+    type: module
+    name: config
+    description: 'Configuration: which platforms the library indexes, and where data lives.'
+    technology: Python
+    parent: cartridge_index
+    source: catalog/src/cartridge_index/config.py
+  - id: cartridge_index-dat
+    kind: component
+    type: module
+    name: dat
+    description: 'clrmamepro DATs: No-Intro hash sets and libretro metadata sets.'
+    technology: Python
+    parent: cartridge_index
+    source: catalog/src/cartridge_index/dat.py
+  - id: cartridge_index-io
+    kind: component
+    type: module
+    name: io
+    description: File input and output. Every write is atomic.
+    technology: Python
+    parent: cartridge_index
+    source: catalog/src/cartridge_index/io.py
+  - id: cartridge_index-matching
+    kind: component
+    type: module
+    name: matching
+    description: Title matching -- the one place two titles are compared.
+    technology: Python
+    parent: cartridge_index
+    source: catalog/src/cartridge_index/matching.py
+  - id: cartridge_index-platforms
+    kind: component
+    type: module
+    name: platforms
+    description: Platform identity for anything in a collection, ROM-capable or not.
+    technology: Python
+    parent: cartridge_index
+    source: catalog/src/cartridge_index/platforms.py
+  - id: cartridge_index-schema
+    kind: component
+    type: module
+    name: schema
+    description: The shape of every table this tool writes, defined once.
+    technology: Python
+    parent: cartridge_index
+    source: catalog/src/cartridge_index/schema.py
+  - id: cartridge_index-sources
+    kind: component
+    type: module
+    name: sources
+    description: Where fetched reference data lives. One definition, used by fetch and read.
+    technology: Python
+    parent: cartridge_index
+    source: catalog/src/cartridge_index/sources
+  - id: cartridge_index-stages
+    kind: component
+    type: module
+    name: stages
+    description: 'Pipeline stages: scan -> tiers -> enrich -> physical -> catalog -> export.'
+    technology: Python
+    parent: cartridge_index
+    source: catalog/src/cartridge_index/stages
+  - id: cartridge_index-systems
+    kind: component
+    type: module
+    name: systems
+    description: The system registry. Adding a console means adding one module here.
+    technology: Python
+    parent: cartridge_index
+    source: catalog/src/cartridge_index/systems
+  - id: ci
+    kind: container
+    type: pipeline
+    name: CI
+    description: Automation on GitHub, started by push, pull request, workflow dispatch, issue comment.
+    technology: GitHub Actions
+    parent: rewind-arcade-system
+  - id: wf-arcade
+    kind: component
+    type: pipeline
+    name: arcade
+    description: Runs on push, pull_request, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/arcade.yml
+  - id: wf-catalog
+    kind: component
+    type: pipeline
+    name: catalog
+    description: Runs on push, pull_request, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/catalog.yml
+  - id: wf-ci
+    kind: component
+    type: pipeline
+    name: CI
+    description: Runs on pull_request, push.
+    parent: ci
+    source: .github/workflows/ci.yml
+  - id: wf-claude
+    kind: component
+    type: pipeline
+    name: Claude
+    description: Runs on issue_comment, pull_request_review_comment, pull_request_review, issues.
+    parent: ci
+    source: .github/workflows/claude.yml
+  - id: wf-conformance
+    kind: component
+    type: pipeline
+    name: Conformance
+    description: Runs on pull_request, push.
+    parent: ci
+    source: .github/workflows/conformance.yml
+  - id: wf-deploy
+    kind: component
+    type: pipeline
+    name: Deploy arcade to GitHub Pages
+    description: Runs on push, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/deploy.yml
+  - id: wf-emulate
+    kind: component
+    type: pipeline
+    name: emulate
+    description: Runs on push, pull_request, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/emulate.yml
+  - id: wf-pr-review
+    kind: component
+    type: pipeline
+    name: PR review
+    description: Runs on workflow_run.
+    parent: ci
+    source: .github/workflows/pr-review.yml
+  - id: wf-release
+    kind: component
+    type: pipeline
+    name: Release
+    description: Runs on push, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/release.yml
+  - id: wf-verify
+    kind: component
+    type: pipeline
+    name: Verify
+    description: Runs on pull_request, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/verify.yml
+  - id: rewind-arcade
+    kind: container
+    type: webapp
+    name: rewind-arcade
+    description: Browser games and a viewer for the game collection, as a static site. The collection stays on
+      the visitor's machine.
+    technology: TypeScript, React
+    parent: rewind-arcade-system
+    source: package.json
+    zone: public
+  - id: rewind-arcade-app
+    kind: component
+    type: module
+    name: App
+    technology: TypeScript
+    parent: rewind-arcade
+    source: arcade/src/App.tsx
+  - id: rewind-arcade-catalog
+    kind: component
+    type: module
+    name: catalog
+    technology: TypeScript
+    parent: rewind-arcade
+    source: catalog/workspace/web/data.js
+  - id: rewind-arcade-emulate
+    kind: component
+    type: module
+    name: emulate
+    technology: TypeScript
+    parent: rewind-arcade
+    source: arcade/src/emulate
+  - id: rewind-arcade-engine
+    kind: component
+    type: module
+    name: engine
+    technology: TypeScript
+    parent: rewind-arcade
+    source: arcade/src/engine
+  - id: rewind-arcade-esde
+    kind: component
+    type: module
+    name: esde
+    technology: TypeScript
+    parent: rewind-arcade
+    source: arcade/src/esde
+  - id: rewind-arcade-games
+    kind: component
+    type: module
+    name: games
+    technology: TypeScript
+    parent: rewind-arcade
+    source: arcade/src/games
+  - id: rewind-arcade-main
+    kind: component
+    type: module
+    name: main
+    technology: TypeScript
+    parent: rewind-arcade
+    source: arcade/src/main.tsx
+  - id: rewind-arcade-profile
+    kind: component
+    type: module
+    name: profile
+    technology: TypeScript
+    parent: rewind-arcade
+    source: arcade/src/profile
+  - id: rewind-arcade-settings
+    kind: component
+    type: module
+    name: settings
+    technology: TypeScript
+    parent: rewind-arcade
+    source: arcade/src/settings/store.ts
+  - id: rewind-arcade-systems
+    kind: component
+    type: module
+    name: systems
+    technology: TypeScript
+    parent: rewind-arcade
+    source: arcade/src/systems
+  - id: rewind-arcade-ui
+    kind: component
+    type: module
+    name: ui
+    technology: TypeScript
+    parent: rewind-arcade
+    source: arcade/src/ui
+  - id: emulate
+    kind: container
+    type: cli
+    name: retropi
+    description: Sets up RetroArch and the ES-DE menu on macOS, Linux and Raspberry Pi from one file per 
+      console.
+    technology: Bash, Python
+    parent: rewind-arcade-system
+  - id: retro-pi
+    kind: container
+    type: cli
+    name: retro-pi (imported)
+    description: The former repository that emulate/ grew out of. Kept with its history, for reference only.
+    technology: Bash, Python
+    parent: rewind-arcade-system
+    status: deprecated
+  - id: catalog-db
+    kind: container
+    type: database
+    name: Collection database
+    description: 'The indexed collection: games, dumps, prices and artwork.'
+    technology: SQLite
+    parent: rewind-arcade-system
+  - id: player
+    kind: person
+    type: user
+    name: Player
+    description: Plays the browser games, or sets up an emulator at home.
+  - id: collector
+    kind: person
+    type: user
+    name: Collector
+    description: Keeps an index of game dumps and cartridges.
+  - id: libretro
+    kind: system
+    type: system
+    name: libretro
+    description: Emulator builds, game metadata and artwork.
+    external: true
+    data: public
+  - id: es-de
+    kind: system
+    type: system
+    name: ES-DE releases
+    description: Downloads of the ES-DE menu, on GitLab.
+    external: true
+    data: public
+  - id: launchbox
+    kind: system
+    type: system
+    name: LaunchBox Games Database
+    description: Game metadata and artwork.
+    external: true
+    data: public
+  - id: kaggle
+    kind: system
+    type: system
+    name: Kaggle
+    description: A public dataset the catalog can download.
+    external: true
+    data: public
+relations:
+  - from: cartridge_index-cli
+    to: cartridge_index-config
+    kind: depends
+    source: catalog/src/cartridge_index/cli.py
+  - from: cartridge_index-cli
+    to: cartridge_index-io
+    kind: depends
+    source: catalog/src/cartridge_index/cli.py
+  - from: cartridge_index-cli
+    to: cartridge_index-platforms
+    kind: depends
+    source: catalog/src/cartridge_index/cli.py
+  - from: cartridge_index-cli
+    to: cartridge_index-schema
+    kind: depends
+    source: catalog/src/cartridge_index/cli.py
+  - from: cartridge_index-cli
+    to: cartridge_index-sources
+    kind: depends
+    source: catalog/src/cartridge_index/cli.py
+  - from: cartridge_index-cli
+    to: cartridge_index-stages
+    kind: depends
+    source: catalog/src/cartridge_index/cli.py
+  - from: cartridge_index-cli
+    to: cartridge_index-systems
+    kind: depends
+    source: catalog/src/cartridge_index/cli.py
+  - from: cartridge_index-config
+    to: cartridge_index-platforms
+    kind: depends
+    source: catalog/src/cartridge_index/config.py
+  - from: cartridge_index-config
+    to: cartridge_index-systems
+    kind: depends
+    source: catalog/src/cartridge_index/config.py
+  - from: cartridge_index-sources
+    to: cartridge_index-dat
+    kind: depends
+    source: catalog/src/cartridge_index/sources/fetch.py
+  - from: cartridge_index-sources
+    to: cartridge_index-io
+    kind: depends
+    source: catalog/src/cartridge_index/sources/fetch.py
+  - from: cartridge_index-sources
+    to: cartridge_index-platforms
+    kind: depends
+    source: catalog/src/cartridge_index/sources/workbook.py
+  - from: cartridge_index-sources
+    to: cartridge_index-systems
+    kind: depends
+    source: catalog/src/cartridge_index/sources/fetch.py
+  - from: cartridge_index-stages
+    to: cartridge_index-dat
+    kind: depends
+    source: catalog/src/cartridge_index/stages/enrich.py
+  - from: cartridge_index-stages
+    to: cartridge_index-io
+    kind: depends
+    source: catalog/src/cartridge_index/stages/enrich.py
+  - from: cartridge_index-stages
+    to: cartridge_index-matching
+    kind: depends
+    source: catalog/src/cartridge_index/stages/catalog.py
+  - from: cartridge_index-stages
+    to: cartridge_index-platforms
+    kind: depends
+    source: catalog/src/cartridge_index/stages/catalog.py
+  - from: cartridge_index-stages
+    to: cartridge_index-schema
+    kind: depends
+    source: catalog/src/cartridge_index/stages/catalog.py
+  - from: cartridge_index-stages
+    to: cartridge_index-sources
+    kind: depends
+    source: catalog/src/cartridge_index/stages/enrich.py
+  - from: cartridge_index-stages
+    to: cartridge_index-systems
+    kind: depends
+    source: catalog/src/cartridge_index/stages/enrich.py
+  - from: rewind-arcade-app
+    to: rewind-arcade-engine
+    kind: depends
+    source: arcade/src/App.tsx
+  - from: rewind-arcade-app
+    to: rewind-arcade-games
+    kind: depends
+    source: arcade/src/App.tsx
+  - from: rewind-arcade-app
+    to: rewind-arcade-settings
+    kind: depends
+    source: arcade/src/App.tsx
+  - from: rewind-arcade-app
+    to: rewind-arcade-ui
+    kind: depends
+    source: arcade/src/App.tsx
+  - from: rewind-arcade-esde
+    to: rewind-arcade-emulate
+    kind: depends
+    source: arcade/src/esde/library.ts
+  - from: rewind-arcade-esde
+    to: rewind-arcade-engine
+    kind: depends
+    source: arcade/src/esde/input.ts
+  - from: rewind-arcade-esde
+    to: rewind-arcade-games
+    kind: depends
+    source: arcade/src/esde/library.ts
+  - from: rewind-arcade-esde
+    to: rewind-arcade-systems
+    kind: depends
+    source: arcade/src/esde/library.ts
+  - from: rewind-arcade-games
+    to: rewind-arcade-engine
+    kind: depends
+    source: arcade/src/games/registry.ts
+  - from: rewind-arcade-main
+    to: rewind-arcade-app
+    kind: depends
+    source: arcade/src/main.tsx
+  - from: rewind-arcade-profile
+    to: rewind-arcade-engine
+    kind: depends
+    source: arcade/src/profile/store.ts
+  - from: rewind-arcade-settings
+    to: rewind-arcade-engine
+    kind: depends
+    source: arcade/src/settings/store.ts
+  - from: rewind-arcade-ui
+    to: rewind-arcade-emulate
+    kind: depends
+    source: arcade/src/ui/Arcade.tsx
+  - from: rewind-arcade-ui
+    to: rewind-arcade-engine
+    kind: depends
+    source: arcade/src/ui/Arcade.tsx
+  - from: rewind-arcade-ui
+    to: rewind-arcade-esde
+    kind: depends
+    source: arcade/src/ui/EmulatePage.tsx
+  - from: rewind-arcade-ui
+    to: rewind-arcade-games
+    kind: depends
+    source: arcade/src/ui/Arcade.tsx
+  - from: rewind-arcade-ui
+    to: rewind-arcade-profile
+    kind: depends
+    source: arcade/src/ui/GamePage.tsx
+  - from: rewind-arcade-ui
+    to: rewind-arcade-settings
+    kind: depends
+    source: arcade/src/ui/CommandPalette.tsx
+  - from: rewind-arcade-ui
+    to: rewind-arcade-systems
+    kind: depends
+    source: arcade/src/ui/Arcade.tsx
+  - from: wf-ci
+    to: bamr87-bamr87
+    label: standard-ci.yml
+    source: .github/workflows/ci.yml
+  - from: wf-conformance
+    to: bamr87-bamr87
+    label: fleet-conformance.yml
+    source: .github/workflows/conformance.yml
+  - from: wf-pr-review
+    to: bamr87-bamr87
+    label: pr-review.yml
+    source: .github/workflows/pr-review.yml
+  - from: wf-release
+    to: bamr87-bamr87
+    label: release-please.yml
+    source: .github/workflows/release.yml
+  - from: wf-verify
+    to: bamr87-bamr87
+    label: fleet-verify.yml
+    source: .github/workflows/verify.yml
+  - from: player
+    to: rewind-arcade
+    label: plays in the browser
+    technology: HTTPS
+    encrypted: true
+  - from: player
+    to: emulate
+    label: sets up an emulator
+    technology: Command line
+  - from: collector
+    to: cartridge_index
+    label: scans and values the collection
+    technology: Command line
+  - from: cartridge_index
+    to: catalog-db
+    kind: writes
+    label: stores the collection
+    technology: SQL
+  - from: rewind-arcade
+    to: cartridge_index
+    kind: reads
+    label: shows its exported collection
+    technology: data.js file
+  - from: cartridge_index
+    to: libretro
+    kind: reads
+    label: downloads metadata and artwork
+    technology: HTTPS
+    encrypted: true
+  - from: cartridge_index
+    to: launchbox
+    kind: reads
+    label: downloads metadata and artwork
+    technology: HTTPS
+    encrypted: true
+  - from: cartridge_index
+    to: kaggle
+    kind: reads
+    label: downloads a dataset
+    technology: HTTPS
+    encrypted: true
+  - from: emulate
+    to: libretro
+    kind: reads
+    label: downloads RetroArch and its cores
+    technology: HTTPS
+    encrypted: true
+  - from: emulate
+    to: es-de
+    kind: reads
+    label: downloads the menu
+    technology: HTTPS
+    encrypted: true
+  - from: rewind-arcade-esde
+    to: rewind-arcade-catalog
+    kind: depends
+    source: arcade/src/esde/library.ts
+  - from: rewind-arcade-ui
+    to: rewind-arcade-catalog
+    kind: depends
+    source: arcade/src/ui/Arcade.tsx
+views:
+  - id: landscape
+    name: Landscape
+    kind: landscape
+  - id: containers
+    name: Containers
+  - id: cartridge_index-components
+    name: cartridge_index components
+    kind: component
+    scope: cartridge_index
+  - id: ci-components
+    name: CI components
+    kind: component
+    scope: ci
+  - id: rewind-arcade-components
+    name: rewind-arcade components
+    kind: component
+    scope: rewind-arcade

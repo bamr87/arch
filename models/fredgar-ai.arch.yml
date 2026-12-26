@@ -1,0 +1,1359 @@
+schema: arch-model/v1
+name: fredgar-ai
+description: Django + React app for exploring SEC EDGAR company data and FRED macro series, with AI-assisted 
+  summaries.
+owner: Amr
+elements:
+  - id: fredgar-ai
+    kind: system
+    type: system
+    name: fredgar-ai
+    description: Django + React app for exploring SEC EDGAR company data and FRED macro series, with 
+      AI-assisted summaries.
+    url: https://bamr87.github.io/fredgar-ai/
+  - id: bamr87-bamr87
+    kind: system
+    type: system
+    name: bamr87/bamr87
+    external: true
+    design: hub
+    description: The fleet's hub. Its shared workflows run in this repository's automation.
+  - id: bamr87-github
+    kind: system
+    type: system
+    name: bamr87/.github
+    external: true
+    design: dot-github
+    description: The fleet's shared release and publish workflows.
+  - id: ci
+    kind: container
+    type: pipeline
+    name: CI
+    description: Automation on GitHub, started by push, pull request, workflow dispatch, schedule.
+    technology: GitHub Actions
+    parent: fredgar-ai
+  - id: wf-ci
+    kind: component
+    type: pipeline
+    name: CI
+    description: Runs on push, pull_request.
+    parent: ci
+    source: .github/workflows/ci.yml
+  - id: wf-claude
+    kind: component
+    type: pipeline
+    name: Claude
+    description: Runs on issue_comment, pull_request_review_comment, pull_request_review, issues.
+    parent: ci
+    source: .github/workflows/claude.yml
+  - id: wf-conformance
+    kind: component
+    type: pipeline
+    name: Conformance
+    description: Runs on pull_request, push.
+    parent: ci
+    source: .github/workflows/conformance.yml
+  - id: wf-markdown-oneline
+    kind: component
+    type: pipeline
+    name: markdown-oneline
+    description: Runs on pull_request, push.
+    parent: ci
+    source: .github/workflows/markdown-oneline.yml
+  - id: wf-pages
+    kind: component
+    type: pipeline
+    name: Publish static site
+    description: Runs on schedule, workflow_dispatch, push.
+    parent: ci
+    source: .github/workflows/pages.yml
+  - id: wf-pr-review
+    kind: component
+    type: pipeline
+    name: PR review
+    description: Runs on workflow_run.
+    parent: ci
+    source: .github/workflows/pr-review.yml
+  - id: wf-refresh-data
+    kind: component
+    type: pipeline
+    name: Refresh warehouse dataset
+    description: Runs on schedule, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/refresh-data.yml
+  - id: wf-release
+    kind: component
+    type: pipeline
+    name: Release
+    description: Runs on push.
+    parent: ci
+    source: .github/workflows/release.yml
+  - id: wf-verify
+    kind: component
+    type: pipeline
+    name: Verify
+    description: Runs on pull_request, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/verify.yml
+  - id: db
+    kind: container
+    type: database
+    name: db
+    technology: PostgreSQL
+    parent: fredgar-ai
+    image: postgres:19
+    env:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+    source: docker-compose.yml
+    description: Holds companies, filings, facts, FRED series, enrichment claims and imported CRM records. 
+      SQLite is used when no Postgres is set.
+    zone: private
+    data: internal
+  - id: edgar_pipeline
+    kind: container
+    name: edgar_pipeline
+    description: Planned pipeline for SEC data. Only its settings module exists, and nothing imports it.
+    parent: fredgar-ai
+    source: edgar-pipeline/src/edgar_pipeline
+    type: library
+    status: planned
+  - id: edgar_pipeline-config
+    kind: component
+    type: module
+    name: config
+    description: 'SEC fair-access configuration: every request carries a descriptive User-Agent and stays under
+      10 req/s.'
+    technology: Python
+    parent: edgar_pipeline
+    source: edgar-pipeline/src/edgar_pipeline/config.py
+  - id: frontend
+    kind: container
+    type: webapp
+    name: frontend
+    technology: TypeScript, React
+    parent: fredgar-ai
+    image: node:26-trixie-slim
+    port: 5173
+    env:
+      API_PROXY_TARGET: ${API_PROXY_TARGET}
+    source: docker-compose.yml
+    description: The Vite development server of the user interface.
+    tags:
+      - dev
+  - id: frontend-app
+    kind: component
+    type: module
+    name: App
+    technology: TypeScript
+    parent: frontend
+    source: frontend/src/App.tsx
+  - id: frontend-components
+    kind: component
+    type: module
+    name: components
+    technology: TypeScript
+    parent: frontend
+    source: frontend/src/components
+  - id: frontend-layout
+    kind: component
+    type: module
+    name: layout
+    technology: TypeScript
+    parent: frontend
+    source: frontend/src/layout/AppShell.tsx
+  - id: frontend-lib
+    kind: component
+    type: module
+    name: lib
+    technology: TypeScript
+    parent: frontend
+    source: frontend/src/lib
+  - id: frontend-main
+    kind: component
+    type: module
+    name: main
+    technology: TypeScript
+    parent: frontend
+    source: frontend/src/main.tsx
+  - id: frontend-pages
+    kind: component
+    type: module
+    name: pages
+    technology: TypeScript
+    parent: frontend
+    source: frontend/src/pages
+  - id: frontend-prod
+    kind: container
+    type: webapp
+    name: frontend-prod
+    parent: fredgar-ai
+    port: 8080
+    source: docker-compose.yml
+    description: Serves the built user interface with nginx and passes API calls on to web.
+  - id: redis
+    kind: container
+    type: cache
+    name: redis
+    technology: Redis
+    parent: fredgar-ai
+    image: redis:8-alpine
+    source: docker-compose.yml
+    description: Celery's broker and result store.
+    zone: private
+  - id: test
+    kind: container
+    type: job
+    name: test
+    parent: fredgar-ai
+    env:
+      DATABASE_URL: 
+        postgresql://${POSTGRES_USER:-fredgar}:${POSTGRES_PASSWORD:-fredgar}@db:5432/${POSTGRES_DB:-fredgar}
+      PYTHONPATH: /app/src
+      DJANGO_SETTINGS_MODULE: config.settings_test
+    source: docker-compose.yml
+    description: Runs the test suite against Postgres, then stops.
+    tags:
+      - dev
+  - id: tika
+    kind: container
+    name: tika
+    parent: fredgar-ai
+    image: apache/tika:4.3.0-1
+    port: 9998
+    source: docker-compose.yml
+    description: Extracts text from filing documents. Optional, off by default.
+    zone: private
+  - id: web
+    kind: container
+    type: webapp
+    name: web
+    parent: fredgar-ai
+    env:
+      DATABASE_URL: 
+        postgresql://${POSTGRES_USER:-fredgar}:${POSTGRES_PASSWORD:-fredgar}@db:5432/${POSTGRES_DB:-fredgar}
+      DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY}
+      DJANGO_DEBUG: ${DJANGO_DEBUG}
+      DJANGO_ALLOWED_HOSTS: ${DJANGO_ALLOWED_HOSTS}
+      CORS_ALLOWED_ORIGINS: 
+        ${CORS_ALLOWED_ORIGINS:-http://localhost:${FREDGAR_FRONTEND_PORT:-5173},http://127.0.0.1:${FREDGAR_FRONTEND_PORT:-5173},http://localhost:5174,http://127.0.0.1:5174,http://localhost:5175,http://127.0.0.1:5175,http://localhost:${FREDGAR_FRONTEND_PROD_PORT:-8080},http://127.0.0.1:${FREDGAR_FRONTEND_PROD_PORT:-8080}}
+      USER_AGENT_EMAIL: ${USER_AGENT_EMAIL}
+      EDGAR_DATA_DIR: /app/data
+      CELERY_BROKER_URL: ${CELERY_BROKER_URL}
+      ENABLE_TIKA: ${ENABLE_TIKA}
+      TIKA_SERVER_ENDPOINT: ${TIKA_SERVER_ENDPOINT}
+      FRED_API_KEY: ${FRED_API_KEY}
+      ENABLE_FRED_VINTAGES: ${ENABLE_FRED_VINTAGES}
+    source: docker-compose.debug.yml
+    description: Serves the REST API and the admin with gunicorn. Anyone can read; changes need a staff 
+      account.
+    zone: private
+    data: internal
+  - id: worker
+    kind: container
+    type: worker
+    name: worker
+    parent: fredgar-ai
+    env:
+      DATABASE_URL: 
+        postgresql://${POSTGRES_USER:-fredgar}:${POSTGRES_PASSWORD:-fredgar}@db:5432/${POSTGRES_DB:-fredgar}
+      DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY}
+      DJANGO_DEBUG: ${DJANGO_DEBUG}
+      USER_AGENT_EMAIL: ${USER_AGENT_EMAIL}
+      EDGAR_DATA_DIR: /app/data
+      CELERY_BROKER_URL: ${CELERY_BROKER_URL}
+      ENABLE_TIKA: ${ENABLE_TIKA}
+      TIKA_SERVER_ENDPOINT: ${TIKA_SERVER_ENDPOINT}
+      FRED_API_KEY: ${FRED_API_KEY}
+    source: docker-compose.yml
+    description: Runs the queued SEC syncs and metric calculations with Celery.
+    zone: private
+    data: internal
+  - id: filings
+    kind: container
+    type: storage
+    name: Filing store
+    description: Downloaded filing documents, named by their content. A local folder by default, S3 when 
+      configured.
+    technology: Files or S3
+    parent: fredgar-ai
+    zone: private
+    data: public
+  - id: dataset
+    kind: container
+    type: storage
+    name: Dataset release
+    description: The warehouse as one compressed SQLite file on a rolling GitHub release, refreshed every 
+      week.
+    technology: GitHub release
+    parent: fredgar-ai
+    data: public
+  - id: site
+    kind: container
+    type: webapp
+    name: Static site
+    description: Read-only pages rendered from the dataset. It has no server and makes no live calls.
+    technology: GitHub Pages
+    parent: fredgar-ai
+    zone: public
+    data: public
+    url: https://bamr87.github.io/fredgar-ai/
+  - id: reader
+    kind: person
+    type: user
+    name: Reader
+    description: Looks up companies, filings and economic series. Needs no account.
+  - id: operator
+    kind: person
+    type: user
+    name: Operator
+    description: Runs syncs, imports and analysis, with a staff account or on the command line.
+  - id: sec-edgar
+    kind: system
+    type: system
+    name: SEC EDGAR
+    description: The SEC's public filings and company facts. It asks callers to name a contact and to limit 
+      their request rate.
+    external: true
+    data: public
+  - id: fred
+    kind: system
+    type: system
+    name: FRED
+    description: Economic data series of the Federal Reserve Bank of St. Louis.
+    external: true
+    data: public
+  - id: claude-api
+    kind: system
+    type: system
+    name: Claude API
+    description: Writes the optional analysis of a company's leadership from its filings.
+    external: true
+  - id: company-websites
+    kind: system
+    type: system
+    name: Company websites
+    description: Public pages the enrichment commands read for facts about a company.
+    external: true
+    data: public
+relations:
+  - from: frontend
+    to: web
+    kind: calls
+    source: docker-compose.yml
+    label: passes API calls on
+  - from: frontend-app
+    to: frontend-components
+    kind: depends
+    source: frontend/src/App.tsx
+  - from: frontend-app
+    to: frontend-layout
+    kind: depends
+    source: frontend/src/App.tsx
+  - from: frontend-app
+    to: frontend-pages
+    kind: depends
+    source: frontend/src/App.tsx
+  - from: frontend-components
+    to: frontend-lib
+    kind: depends
+    source: frontend/src/components/CompanyMultiSelect.tsx
+  - from: frontend-layout
+    to: frontend-components
+    kind: depends
+    source: frontend/src/layout/AppShell.tsx
+  - from: frontend-layout
+    to: frontend-lib
+    kind: depends
+    source: frontend/src/layout/AppShell.tsx
+  - from: frontend-main
+    to: frontend-app
+    kind: depends
+    source: frontend/src/main.tsx
+  - from: frontend-main
+    to: frontend-lib
+    kind: depends
+    source: frontend/src/main.tsx
+  - from: frontend-pages
+    to: frontend-components
+    kind: depends
+    source: frontend/src/pages/CompanyDetail.tsx
+  - from: frontend-pages
+    to: frontend-lib
+    kind: depends
+    source: frontend/src/pages/CompanyDetail.tsx
+  - from: frontend-prod
+    to: web
+    kind: calls
+    source: docker-compose.yml
+    label: passes API calls on
+  - from: test
+    to: db
+    technology: SQL
+    source: docker-compose.yml
+  - from: web
+    to: db
+    technology: SQL
+    source: docker-compose.yml
+    label: reads and writes the warehouse
+  - from: web
+    to: redis
+    technology: RESP
+    source: docker-compose.yml
+    label: queues syncs
+  - from: web
+    to: tika
+    kind: calls
+    technology: HTTP
+    label: extracts filing text (optional)
+  - from: wf-ci
+    to: bamr87-bamr87
+    label: standard-ci.yml
+    source: .github/workflows/ci.yml
+  - from: wf-conformance
+    to: bamr87-bamr87
+    label: fleet-conformance.yml
+    source: .github/workflows/conformance.yml
+  - from: wf-pr-review
+    to: bamr87-bamr87
+    label: pr-review.yml
+    source: .github/workflows/pr-review.yml
+  - from: wf-release
+    to: bamr87-github
+    label: release-please.yml
+    source: .github/workflows/release.yml
+  - from: wf-verify
+    to: bamr87-bamr87
+    label: fleet-verify.yml
+    source: .github/workflows/verify.yml
+  - from: worker
+    to: db
+    technology: SQL
+    source: docker-compose.yml
+    label: writes synced data
+  - from: worker
+    to: redis
+    technology: RESP
+    source: docker-compose.yml
+    label: takes syncs from the queue
+  - from: worker
+    to: tika
+    kind: calls
+    technology: HTTP
+    label: extracts filing text (optional)
+  - from: reader
+    to: site
+    kind: reads
+    label: reads company pages
+    technology: HTTPS
+    encrypted: true
+  - from: reader
+    to: frontend-prod
+    label: explores companies and series
+    technology: HTTP
+  - from: operator
+    to: web
+    kind: calls
+    label: starts syncs and analysis
+    technology: HTTP, token or session
+    authenticated: true
+  - from: web
+    to: sec-edgar
+    kind: calls
+    label: fetches filings and facts on request
+    technology: HTTPS
+    encrypted: true
+  - from: worker
+    to: sec-edgar
+    kind: calls
+    label: fetches filings and facts from the queue
+    technology: HTTPS
+    encrypted: true
+  - from: web
+    to: claude-api
+    kind: calls
+    label: asks for a leadership analysis (optional)
+    technology: HTTPS
+    encrypted: true
+    authenticated: true
+  - from: wf-refresh-data
+    to: sec-edgar
+    kind: calls
+    label: refreshes filings and facts weekly
+    technology: HTTPS
+    encrypted: true
+  - from: wf-refresh-data
+    to: fred
+    kind: calls
+    label: refreshes economic series weekly
+    technology: HTTPS, API key
+    encrypted: true
+    authenticated: true
+  - from: wf-refresh-data
+    to: dataset
+    kind: writes
+    label: uploads the refreshed warehouse
+    technology: GitHub API
+    encrypted: true
+    authenticated: true
+  - from: wf-pages
+    to: dataset
+    kind: reads
+    label: downloads the warehouse
+    technology: GitHub API
+    encrypted: true
+  - from: wf-pages
+    to: site
+    kind: writes
+    label: renders and publishes the pages
+    technology: GitHub Pages
+  - from: edgar_pipeline
+    to: sec-edgar
+    kind: calls
+    label: will fetch filings (planned)
+  - from: web
+    to: fred
+    kind: calls
+    label: loads economic series (commands)
+    technology: HTTPS, API key
+  - from: web
+    to: company-websites
+    kind: calls
+    label: looks for company facts (commands)
+    technology: HTTP
+  - from: web
+    to: filings
+    kind: writes
+    label: stores and reads filing documents
+    technology: Files or S3
+entities:
+  - id: company
+    name: Company
+    store: db
+    description: 'Warehouse issuer: SEC CIK, optional ticker, CRM-enriched attributes, and JSON extras.'
+    fields:
+      - name: id
+        type: bigint
+        pk: true
+      - name: cik
+        unique: true
+      - name: ticker
+        nullable: true
+      - name: name
+      - name: industry
+        nullable: true
+      - name: sic_code
+        nullable: true
+      - name: sic_description
+        nullable: true
+      - name: naics_code
+        nullable: true
+      - name: hq_state
+        nullable: true
+      - name: hq_country
+      - name: hq_city
+        nullable: true
+      - name: management
+        type: json
+      - name: headquarters
+        nullable: true
+      - name: locations
+        type: json
+      - name: business_units
+        type: json
+      - name: product_types
+        type: json
+      - name: size
+        nullable: true
+      - name: extra_attributes
+        type: json
+      - name: crm_external_key
+        nullable: true
+        unique: true
+      - name: customer_class
+        nullable: true
+      - name: customer_type
+        nullable: true
+      - name: customer_vertical
+        nullable: true
+      - name: contract_status
+        nullable: true
+      - name: created_at
+        type: datetime
+      - name: updated_at
+        type: datetime
+    source: src/warehouse/models.py:22
+  - id: content_chunk
+    name: ContentChunk
+    store: db
+    description: A retrievable text chunk with provenance and an optional embedding.
+    fields:
+      - name: id
+        type: bigint
+        pk: true
+      - name: company_id
+        type: bigint
+        nullable: true
+        ref: company.id
+      - name: filing_document_id
+        type: bigint
+        nullable: true
+        ref: filing_document.id
+      - name: source
+      - name: char_start
+        type: integer
+      - name: char_end
+        type: integer
+      - name: text
+        type: text
+      - name: embedding
+        type: json
+        nullable: true
+      - name: embedding_model
+      - name: fetched_at
+        type: datetime
+    source: src/warehouse/models.py:300
+  - id: crm_company_record
+    name: CrmCompanyRecord
+    store: db
+    description: Staging row from CRM JSON (e.g. data/local/companies-clean.json); SEC CIK filled after title 
+      match.
+    fields:
+      - name: id
+        type: bigint
+        pk: true
+      - name: key
+        unique: true
+      - name: internal_object_id
+        type: integer
+        nullable: true
+      - name: name
+      - name: end_user_number
+        nullable: true
+      - name: area
+        nullable: true
+      - name: country
+        nullable: true
+      - name: city
+        nullable: true
+      - name: customer_class
+        nullable: true
+      - name: customer_type
+        nullable: true
+      - name: global_hq_name
+        nullable: true
+      - name: parent_code
+        nullable: true
+      - name: contract_name
+        nullable: true
+      - name: contract_status
+        nullable: true
+      - name: vertical
+        nullable: true
+      - name: display
+        nullable: true
+      - name: import_label
+        nullable: true
+      - name: unique_name
+        nullable: true
+      - name: site_type
+        nullable: true
+      - name: account_id
+        nullable: true
+      - name: language
+        nullable: true
+      - name: created_source
+        type: datetime
+        nullable: true
+      - name: updated_source
+        type: datetime
+        nullable: true
+      - name: has_contract
+        type: boolean
+        nullable: true
+      - name: extra
+        type: json
+      - name: sec_cik
+        nullable: true
+      - name: sec_ticker
+        nullable: true
+      - name: match_status
+        nullable: true
+      - name: match_note
+        nullable: true
+      - name: matched_company_id
+        type: bigint
+        nullable: true
+        ref: company.id
+      - name: created_at
+        type: datetime
+      - name: updated_at
+        type: datetime
+    source: src/warehouse/models.py:97
+  - id: data_source
+    name: DataSource
+    store: db
+    description: Registry of sources that contribute data (SEC EDGAR, FRED, CRM, …).
+    fields:
+      - name: id
+        type: bigint
+        pk: true
+      - name: name
+        unique: true
+      - name: kind
+      - name: base_url
+      - name: created_at
+        type: datetime
+    source: src/warehouse/models.py:265
+  - id: derived_metric
+    name: DerivedMetric
+    store: db
+    description: Computed KPIs / ratios.
+    fields:
+      - name: id
+        type: bigint
+        pk: true
+      - name: company_id
+        type: bigint
+        ref: company.id
+      - name: key
+      - name: period_end
+        type: date
+        nullable: true
+      - name: value
+        type: decimal
+        nullable: true
+      - name: unit
+      - name: extra
+        type: json
+      - name: computed_at
+        type: datetime
+    source: src/warehouse/models.py:243
+  - id: edgar_entity_sync_state
+    name: EdgarEntitySyncState
+    store: db
+    description: Last successful EDGAR API sync timestamps per warehouse company.
+    fields:
+      - name: id
+        type: bigint
+        pk: true
+      - name: company_id
+        type: bigint
+        unique: true
+        ref: company.id
+      - name: submissions_synced_at
+        type: datetime
+        nullable: true
+      - name: facts_synced_at
+        type: datetime
+        nullable: true
+      - name: last_error
+        type: text
+      - name: updated_at
+        type: datetime
+    source: src/warehouse/models.py:82
+  - id: edgar_sec_payload
+    name: EdgarSecPayload
+    store: db
+    description: Cached raw SEC JSON (submissions / companyfacts) for DB-first reads before live data.sec.gov 
+      calls.
+    fields:
+      - name: id
+        type: bigint
+        pk: true
+      - name: cik
+      - name: kind
+      - name: payload
+        type: json
+      - name: fetched_at
+        type: datetime
+      - name: updated_at
+        type: datetime
+    source: src/warehouse/models.py:57
+  - id: enrichment_claim
+    name: EnrichmentClaim
+    store: db
+    description: One provider's assertion about one field of one record, with its evidence.
+    fields:
+      - name: id
+        type: bigint
+        pk: true
+      - name: record_id
+        type: bigint
+        ref: enrichment_record.id
+      - name: field
+      - name: value
+        type: json
+      - name: value_hash
+      - name: confidence
+        type: float
+      - name: provider
+      - name: verified
+        type: boolean
+      - name: ev_url
+      - name: ev_snippet
+        type: text
+      - name: ev_locator
+      - name: retrieved_at
+        type: datetime
+    source: src/warehouse/models.py:530
+  - id: enrichment_dataset
+    name: EnrichmentDataset
+    store: db
+    description: A named list of organizations being enriched (a vendor list, a CRM export…).
+    fields:
+      - name: id
+        type: bigint
+        pk: true
+      - name: slug
+        unique: true
+      - name: name
+      - name: description
+        type: text
+      - name: source_path
+      - name: created_at
+        type: datetime
+      - name: updated_at
+        type: datetime
+    source: src/warehouse/models.py:462
+  - id: enrichment_golden_field
+    name: EnrichmentGoldenField
+    store: db
+    description: The resolved value per field. Rebuilt from claims; never hand-edited.
+    fields:
+      - name: id
+        type: bigint
+        pk: true
+      - name: record_id
+        type: bigint
+        ref: enrichment_record.id
+      - name: field
+      - name: value
+        type: json
+      - name: confidence
+        type: float
+      - name: provider
+      - name: ev_url
+      - name: rivals
+        type: integer
+      - name: contested
+        type: boolean
+      - name: resolved_at
+        type: datetime
+    source: src/warehouse/models.py:596
+  - id: enrichment_provider_run
+    name: EnrichmentProviderRun
+    store: db
+    description: Checkpoint of one (record, provider) attempt — what makes runs resumable.
+    fields:
+      - name: id
+        type: bigint
+        pk: true
+      - name: record_id
+        type: bigint
+        ref: enrichment_record.id
+      - name: provider
+      - name: status
+      - name: detail
+      - name: ran_at
+        type: datetime
+    source: src/warehouse/models.py:573
+  - id: enrichment_record
+    name: EnrichmentRecord
+    store: db
+    description: One row of an input list, plus everything learned about it.
+    fields:
+      - name: id
+        type: bigint
+        pk: true
+      - name: dataset_id
+        type: bigint
+        ref: enrichment_dataset.id
+      - name: source_key
+      - name: seed
+        type: json
+      - name: fields
+        type: json
+      - name: status
+      - name: company_id
+        type: bigint
+        nullable: true
+        ref: company.id
+      - name: created_at
+        type: datetime
+      - name: updated_at
+        type: datetime
+    source: src/warehouse/models.py:484
+  - id: external_identifier
+    name: ExternalIdentifier
+    store: db
+    description: Cross-source identifier for a Company (CIK, ticker, CRM key, FRED id, …).
+    fields:
+      - name: id
+        type: bigint
+        pk: true
+      - name: company_id
+        type: bigint
+        ref: company.id
+      - name: system
+      - name: value
+      - name: confidence
+        type: float
+      - name: created_at
+        type: datetime
+    source: src/warehouse/models.py:277
+  - id: external_series
+    name: ExternalSeries
+    store: db
+    description: Registered public time series (e.g. FRED id).
+    fields:
+      - name: id
+        type: bigint
+        pk: true
+      - name: provider
+      - name: external_id
+      - name: title
+      - name: frequency
+      - name: units
+      - name: metadata
+        type: json
+      - name: last_synced_at
+        type: datetime
+        nullable: true
+      - name: created_at
+        type: datetime
+    source: src/public_data/models.py:4
+  - id: fact
+    name: Fact
+    store: db
+    fields:
+      - name: id
+        type: bigint
+        pk: true
+      - name: company_id
+        type: bigint
+        ref: company.id
+      - name: taxonomy
+      - name: concept
+      - name: period_start
+        type: date
+        nullable: true
+      - name: period_end
+        type: date
+        nullable: true
+      - name: unit
+        nullable: true
+      - name: value
+        type: decimal
+        nullable: true
+      - name: dimensions
+        type: json
+    source: src/warehouse/models.py:227
+  - id: filing
+    name: Filing
+    store: db
+    fields:
+      - name: id
+        type: bigint
+        pk: true
+      - name: company_id
+        type: bigint
+        ref: company.id
+      - name: accession_number
+      - name: form_type
+      - name: filing_date
+        type: date
+        nullable: true
+      - name: period_of_report
+        type: date
+        nullable: true
+      - name: url
+        nullable: true
+      - name: local_path
+        nullable: true
+      - name: metadata
+        type: json
+    source: src/warehouse/models.py:170
+  - id: filing_document
+    name: FilingDocument
+    store: db
+    description: One ``<DOCUMENT>`` section of a full SEC submission (.txt), with extracted text.
+    fields:
+      - name: id
+        type: bigint
+        pk: true
+      - name: filing_id
+        type: bigint
+        ref: filing.id
+      - name: type
+        nullable: true
+      - name: sequence
+        type: integer
+      - name: file_name
+        nullable: true
+      - name: content_type
+        nullable: true
+      - name: description
+        nullable: true
+      - name: sha1
+      - name: raw_key
+        nullable: true
+      - name: text
+        type: text
+      - name: start_pos
+        type: integer
+      - name: end_pos
+        type: integer
+      - name: is_processed
+        type: boolean
+      - name: is_error
+        type: boolean
+    source: src/warehouse/models.py:195
+  - id: leadership_analysis
+    name: LeadershipAnalysis
+    store: db
+    description: LLM-generated narrative analysis of leadership, STRICTLY grounded in SEC text.
+    fields:
+      - name: id
+        type: bigint
+        pk: true
+      - name: company_id
+        type: bigint
+        ref: company.id
+      - name: enabled
+        type: boolean
+      - name: summary
+        type: text
+      - name: initiatives
+        type: json
+      - name: quotes
+        type: json
+      - name: direction
+        type: text
+      - name: used_sources
+        type: json
+      - name: backend
+      - name: model_name
+      - name: error
+        type: text
+      - name: created_at
+        type: datetime
+    source: src/warehouse/models.py:425
+  - id: leadership_position
+    name: LeadershipPosition
+    store: db
+    description: A person's role at a company, derived from SEC ownership filings (Forms 3/4/5).
+    fields:
+      - name: id
+        type: bigint
+        pk: true
+      - name: person_id
+        type: bigint
+        ref: person.id
+      - name: company_id
+        type: bigint
+        ref: company.id
+      - name: title
+      - name: is_director
+        type: boolean
+      - name: is_officer
+        type: boolean
+      - name: is_ten_percent_owner
+        type: boolean
+      - name: first_seen
+        type: date
+        nullable: true
+      - name: last_seen
+        type: date
+        nullable: true
+      - name: filings_count
+        type: integer
+      - name: net_insider_shares
+        type: decimal
+      - name: source
+      - name: source_url
+      - name: updated_at
+        type: datetime
+    source: src/warehouse/models.py:353
+  - id: listed_issuer
+    name: ListedIssuer
+    store: db
+    description: SEC company_tickers.json row cached in DB for search and resolution without live SEC reads.
+    fields:
+      - name: id
+        type: bigint
+        pk: true
+      - name: cik
+        unique: true
+      - name: ticker
+        nullable: true
+      - name: name
+      - name: synced_at
+        type: datetime
+    source: src/warehouse/models.py:4
+  - id: peer_group
+    name: PeerGroup
+    store: db
+    fields:
+      - name: id
+        type: bigint
+        pk: true
+      - name: name
+        unique: true
+      - name: description
+        type: text
+      - name: created_at
+        type: datetime
+    source: src/warehouse/models.py:145
+  - id: peer_group_member
+    name: PeerGroupMember
+    store: db
+    fields:
+      - name: id
+        type: bigint
+        pk: true
+      - name: peer_group_id
+        type: bigint
+        ref: peer_group.id
+      - name: company_id
+        type: bigint
+        ref: company.id
+    source: src/warehouse/models.py:154
+  - id: person
+    name: Person
+    store: db
+    description: A named individual extracted from SEC filings (officer/director/owner).
+    fields:
+      - name: id
+        type: bigint
+        pk: true
+      - name: full_name
+      - name: normalized_name
+      - name: cik
+        nullable: true
+        unique: true
+      - name: external
+        type: json
+      - name: created_at
+        type: datetime
+      - name: updated_at
+        type: datetime
+    source: src/warehouse/models.py:334
+  - id: section
+    name: Section
+    store: db
+    fields:
+      - name: id
+        type: bigint
+        pk: true
+      - name: filing_id
+        type: bigint
+        ref: filing.id
+      - name: name
+      - name: content
+        type: text
+    source: src/warehouse/models.py:184
+  - id: series_bundle
+    name: SeriesBundle
+    store: db
+    description: Named pack of series (e.g. macro FRED bundle).
+    fields:
+      - name: id
+        type: bigint
+        pk: true
+      - name: slug
+        unique: true
+      - name: name
+      - name: description
+        type: text
+    source: src/public_data/models.py:54
+  - id: series_bundle_item
+    name: SeriesBundleItem
+    store: db
+    fields:
+      - name: id
+        type: bigint
+        pk: true
+      - name: bundle_id
+        type: bigint
+        ref: series_bundle.id
+      - name: series_id
+        type: bigint
+        ref: external_series.id
+      - name: sort_order
+        type: integer
+    source: src/public_data/models.py:65
+  - id: series_observation
+    name: SeriesObservation
+    store: db
+    fields:
+      - name: id
+        type: bigint
+        pk: true
+      - name: series_id
+        type: bigint
+        ref: external_series.id
+      - name: observation_date
+        type: date
+      - name: value
+        type: decimal
+      - name: source_url
+      - name: retrieved_at
+        type: datetime
+    source: src/public_data/models.py:33
+  - id: series_vintage_observation
+    name: SeriesVintageObservation
+    store: db
+    description: 'A FRED series observation as published on a past date: an ALFRED vintage (FR-MAC-001).'
+    fields:
+      - name: id
+        type: bigint
+        pk: true
+      - name: series_id
+        type: bigint
+        ref: external_series.id
+      - name: vintage_date
+        type: date
+      - name: observation_date
+        type: date
+      - name: value
+        type: decimal
+      - name: realtime_start
+        type: date
+      - name: realtime_end
+        type: date
+      - name: source_url
+      - name: retrieved_at
+        type: datetime
+    source: src/warehouse/models.py:627
+  - id: stakeholder_assessment
+    name: StakeholderAssessment
+    store: db
+    description: Transparent, source-cited 'stakeholder orientation' analysis for a company/period.
+    fields:
+      - name: id
+        type: bigint
+        pk: true
+      - name: company_id
+        type: bigint
+        ref: company.id
+      - name: period_start
+        type: date
+        nullable: true
+      - name: period_end
+        type: date
+        nullable: true
+      - name: orientation_index
+        type: float
+        nullable: true
+      - name: label
+      - name: signals
+        type: json
+      - name: method_version
+      - name: caveats
+        type: text
+      - name: computed_at
+        type: datetime
+    source: src/warehouse/models.py:389
+  - id: table
+    name: Table
+    store: db
+    fields:
+      - name: id
+        type: bigint
+        pk: true
+      - name: filing_id
+        type: bigint
+        ref: filing.id
+      - name: data
+        type: json
+    source: src/warehouse/models.py:190
+views:
+  - id: landscape
+    name: Landscape
+    kind: landscape
+  - id: containers
+    name: Containers
+  - id: ci-components
+    name: CI components
+    kind: component
+    scope: ci
+  - id: frontend-components
+    name: frontend components
+    kind: component
+    scope: frontend
+decisions:
+  - id: pace-sec-requests-in-one-place
+    title: Pace every SEC request in the SEC client, not in its callers
+    date: '2026-12-26'
+    context: 'The SEC limits the request rate per contact, across all machines that share it. The client says so
+      itself (src/sec_edgar/client.py:3-7), but it only retries and never waits between requests (src/sec_edgar/client.py:59-75).
+      Each caller adds its own sleep instead: src/warehouse/management/commands/sync_all_companies.py:125, src/warehouse/services/crm_edgar_sync.py:117
+      and src/sec_edgar/services/bulk_zip_load.py:196. The Celery tasks add none (src/warehouse/tasks.py:16-31).
+      The API throttle is meant to keep the calls within the limit (src/api/throttles.py:8-13), but it counts API
+      calls, not SEC requests. Its counters sit in process memory (src/config/settings.py:102-107), and the image
+      starts two web processes (Dockerfile:52), so the real limit is twice the stated one. Web, worker and the command
+      line share one contact and do not know about each other.'
+    options:
+      - Put one rate limiter in SecEdgarClient, with its state in Redis when Redis is configured and in the 
+        process otherwise.
+      - Send every SEC request through one Celery queue with a single worker.
+      - Keep the sleeps in the callers and add them to the tasks.
+    decision: Put the limiter in the client. Every caller goes through it already, so none can forget it. The 
+      shared state in Redis covers web and worker together. The API throttle stays as protection against a 
+      single user.
+    consequences: 'Better: the limit holds whoever calls, and the sleeps in the callers can go. Cost: a small limiter
+      with tests, and a decision on what happens when Redis is down. Runs on another machine with the same contact
+      stay uncoordinated.'
+    elements:
+      - web
+      - worker
+      - redis
+      - sec-edgar
+  - id: run-ai-analysis-on-the-worker
+    title: Run the leadership analysis on the worker, in an image that can do it
+    date: '2026-12-26'
+    context: The app is documented as the place where the AI analysis runs, given the anthropic package and a 
+      credential (docs/distributed-storage.md:117). The image cannot do it. It installs only requirements.txt 
+      (Dockerfile:11-12), while anthropic is in requirements-ai.txt:7, and docker-compose.yml passes no Claude
+      credential to web or worker. The call also runs inside the web request (src/api/v1/views.py:717-731). 
+      gunicorn starts without a timeout setting (Dockerfile:66), so its default of 30 seconds stops a longer 
+      analysis, and one of two web processes waits meanwhile. The syncs already have a queued form 
+      (src/api/v1/views.py:407-413). The analysis does not.
+    options:
+      - Add a Celery task for the analysis, return a task id as the syncs do, and install the AI package in 
+        the image through a build argument.
+      - Keep it in the request and raise the gunicorn timeout.
+      - Make it a command only, and remove the endpoint.
+    decision: Add the task and the build argument. The task endpoint and the pattern for queued syncs exist 
+      already. Pass the credential to the worker only, so the web process never holds it.
+    consequences: 'Better: the feature works in the stack that documents it, and a slow model cannot block readers.
+      Cost: a caller must ask for the result, and the image has one more variant to build.'
+    elements:
+      - web
+      - worker
+      - claude-api
+  - id: build-the-pipeline-on-the-weekly-dataset
+    title: Build the EDGAR pipeline on the app's client and dataset, not on a second ingest
+    date: '2026-12-26'
+    context: "The repository was merged to stop building the SEC fetch twice (docs/adr/0002, Context), but the same
+      decision leaves the choice between building and reusing open (docs/adr/0002, Consequences). The plan still
+      has its own submissions fetch, EDGP-002 (edgar-pipeline/README.md:7), with its own contact setting (edgar-pipeline/README.md:37).
+      The app already fetches, caches and publishes this data: a weekly run uploads the whole warehouse as one file
+      (.github/workflows/refresh-data.yml:18, :36 and :93). A second fetch under the same contact would also share
+      the SEC's rate limit without knowing it."
+    options:
+      - Start the pipeline from the weekly dataset, and build only the DuckDB marts and exports in it.
+      - Reuse the app's SEC client from the pipeline, but keep a separate raw store.
+      - Build the separate ingest as planned.
+    decision: Start from the dataset. It is public and already produced every week. What the pipeline adds is 
+      the marts for fredgar-ai and law-ai, not another copy of the raw data. Drop EDGP-002 or change it to 
+      loading the dataset.
+    consequences: 'Better: one place talks to the SEC, and the pipeline becomes smaller and can run without credentials.
+      Cost: marts are at most as fresh as the weekly dataset, and a change of the Django tables can break them,
+      so the tables they read need a stated contract.'
+    elements:
+      - edgar_pipeline
+      - dataset
+      - sec-edgar

@@ -1,0 +1,1224 @@
+schema: arch-model/v1
+name: gitorio
+description: 'Factorio-style factory builder for GitHub automation: blueprints compile to Actions workflows running
+  Claude Code.'
+owner: Amr
+elements:
+  - id: gitorio
+    kind: system
+    type: system
+    name: gitorio
+    description: 'Factorio-style factory builder for GitHub automation: blueprints compile to Actions workflows
+      running Claude Code.'
+    url: https://bamr87.github.io/gitorio/
+  - id: app-builder-workspace
+    kind: container
+    type: webapp
+    name: Nexus Forge
+    description: A workbench that shows the plan for rebuilding GitNexus. It is a static page and keeps its 
+      state in the browser.
+    technology: TypeScript, React
+    parent: gitorio
+    source: packages/gitnexus/package.json
+  - id: app-builder-workspace-components
+    kind: component
+    type: module
+    name: components
+    technology: TypeScript
+    parent: app-builder-workspace
+    source: packages/gitnexus/src/components
+  - id: app-builder-workspace-data
+    kind: component
+    type: module
+    name: data
+    technology: TypeScript
+    parent: app-builder-workspace
+    source: packages/gitnexus/src/data
+  - id: app-builder-workspace-lib
+    kind: component
+    type: module
+    name: lib
+    technology: TypeScript
+    parent: app-builder-workspace
+    source: packages/gitnexus/src/lib
+  - id: app-builder-workspace-router
+    kind: component
+    type: module
+    name: router
+    technology: TypeScript
+    parent: app-builder-workspace
+    source: packages/gitnexus/src/router.tsx
+  - id: app-builder-workspace-routes
+    kind: component
+    type: module
+    name: routes
+    technology: TypeScript
+    parent: app-builder-workspace
+    source: packages/gitnexus/src/routes
+  - id: app-builder-workspace-routetree-gen
+    kind: component
+    type: module
+    name: routeTree.gen
+    technology: TypeScript
+    parent: app-builder-workspace
+    source: packages/gitnexus/src/routeTree.gen.ts
+  - id: bamr87-bamr87
+    kind: system
+    type: system
+    name: bamr87/bamr87
+    external: true
+    design: hub
+    description: The fleet hub. Its reusable workflows run this repository's checks, reviews and releases.
+  - id: ci
+    kind: container
+    type: pipeline
+    name: CI
+    description: Automation on GitHub, started by workflow dispatch, pull request, push, issues.
+    technology: GitHub Actions
+    parent: gitorio
+  - id: wf-ci
+    kind: component
+    type: pipeline
+    name: CI
+    description: Runs on push, pull_request.
+    parent: ci
+    source: .github/workflows/ci.yml
+  - id: wf-claude
+    kind: component
+    type: pipeline
+    name: Claude
+    description: Runs on issue_comment, pull_request_review_comment, pull_request_review, issues.
+    parent: ci
+    source: .github/workflows/claude.yml
+  - id: wf-conformance
+    kind: component
+    type: pipeline
+    name: Conformance
+    description: Runs on pull_request, push.
+    parent: ci
+    source: .github/workflows/conformance.yml
+  - id: wf-deploy-pages
+    kind: component
+    type: pipeline
+    name: Deploy to GitHub Pages
+    description: Runs on workflow_run, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/deploy-pages.yml
+  - id: wf-evolve
+    kind: component
+    type: pipeline
+    name: Evolve (weekly autopilot)
+    description: Runs on workflow_dispatch.
+    parent: ci
+    source: .github/workflows/evolve.yml
+  - id: wf-factory-docs-gardener
+    kind: component
+    type: pipeline
+    name: 'Factory: Docs Gardener'
+    description: Runs on workflow_dispatch.
+    parent: ci
+    source: .github/workflows/factory--docs-gardener.yml
+  - id: wf-factory-gitorio-factory-1
+    kind: component
+    type: pipeline
+    name: 'Factory: Gitorio Factory 1'
+    description: Runs on issues.
+    parent: ci
+    source: .github/workflows/factory--gitorio-factory-1.yml
+  - id: wf-factory-gitorio-factory-2
+    kind: component
+    type: pipeline
+    name: 'Factory: Gitorio Factory 2'
+    description: Runs on workflow_dispatch.
+    parent: ci
+    source: .github/workflows/factory--gitorio-factory-2.yml
+  - id: wf-factory-gitorio-factory-3
+    kind: component
+    type: pipeline
+    name: 'Factory: Gitorio Factory 3'
+    description: Runs on workflow_dispatch.
+    parent: ci
+    source: .github/workflows/factory--gitorio-factory-3.yml
+  - id: wf-factory-gitorio-factory-4
+    kind: component
+    type: pipeline
+    name: 'Factory: Gitorio Factory 4'
+    description: Runs on pull_request.
+    parent: ci
+    source: .github/workflows/factory--gitorio-factory-4.yml
+  - id: wf-markdown-oneline
+    kind: component
+    type: pipeline
+    name: markdown-oneline
+    description: Runs on pull_request, push.
+    parent: ci
+    source: .github/workflows/markdown-oneline.yml
+  - id: wf-pr-review
+    kind: component
+    type: pipeline
+    name: PR review
+    description: Runs on workflow_run.
+    parent: ci
+    source: .github/workflows/pr-review.yml
+  - id: wf-release
+    kind: component
+    type: pipeline
+    name: Release
+    description: Runs on push, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/release.yml
+  - id: wf-verify
+    kind: component
+    type: pipeline
+    name: Verify
+    description: Runs on pull_request, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/verify.yml
+  - id: dev
+    kind: container
+    type: webapp
+    name: GitFactory app
+    description: The factory editor. It turns a drawn blueprint into GitHub workflows and shows the health of 
+      repositories. It runs in the browser and has no server.
+    technology: TypeScript, React
+    parent: gitorio
+    zone: public
+    port: 5173
+    env:
+      VITE_USE_POLLING: 'true'
+    source: docker-compose.yml
+  - id: dev-app
+    kind: component
+    type: module
+    name: App
+    technology: TypeScript
+    parent: dev
+    source: app/src/App.tsx
+  - id: dev-archify
+    kind: component
+    type: module
+    name: archify
+    technology: TypeScript
+    parent: dev
+    source: app/src/archify
+  - id: dev-blueprint
+    kind: component
+    type: module
+    name: blueprint
+    technology: TypeScript
+    parent: dev
+    source: app/src/blueprint
+  - id: dev-canvas
+    kind: component
+    type: module
+    name: canvas
+    technology: TypeScript
+    parent: dev
+    source: app/src/canvas
+  - id: dev-compiler
+    kind: component
+    type: module
+    name: compiler
+    technology: TypeScript
+    parent: dev
+    source: app/src/compiler
+  - id: dev-content
+    kind: component
+    type: module
+    name: content
+    technology: TypeScript
+    parent: dev
+    source: app/src/content/model.ts
+  - id: dev-demo
+    kind: component
+    type: module
+    name: demo
+    technology: TypeScript
+    parent: dev
+    source: app/src/demo
+  - id: dev-docs
+    kind: component
+    type: module
+    name: docs
+    technology: TypeScript
+    parent: dev
+    source: app/src/docs
+  - id: dev-errorboundary
+    kind: component
+    type: module
+    name: ErrorBoundary
+    technology: TypeScript
+    parent: dev
+    source: app/src/ErrorBoundary.tsx
+  - id: dev-fleet
+    kind: component
+    type: module
+    name: fleet
+    technology: TypeScript
+    parent: dev
+    source: app/src/fleet
+  - id: dev-github
+    kind: component
+    type: module
+    name: github
+    technology: TypeScript
+    parent: dev
+    source: app/src/github
+  - id: dev-harness
+    kind: component
+    type: module
+    name: harness
+    technology: TypeScript
+    parent: dev
+    source: app/src/harness
+  - id: dev-machines
+    kind: component
+    type: module
+    name: machines
+    technology: TypeScript
+    parent: dev
+    source: app/src/machines
+  - id: dev-main
+    kind: component
+    type: module
+    name: main
+    technology: TypeScript
+    parent: dev
+    source: app/src/main.tsx
+  - id: dev-map
+    kind: component
+    type: module
+    name: map
+    technology: TypeScript
+    parent: dev
+    source: app/src/map
+  - id: dev-models
+    kind: component
+    type: module
+    name: models
+    technology: TypeScript
+    parent: dev
+    source: app/src/models.ts
+  - id: dev-panels
+    kind: component
+    type: module
+    name: panels
+    technology: TypeScript
+    parent: dev
+    source: app/src/panels
+  - id: dev-prompts
+    kind: component
+    type: module
+    name: prompts
+    technology: TypeScript
+    parent: dev
+    source: app/src/prompts
+  - id: dev-state
+    kind: component
+    type: module
+    name: state
+    technology: TypeScript
+    parent: dev
+    source: app/src/state
+  - id: dev-templates
+    kind: component
+    type: module
+    name: templates
+    technology: TypeScript
+    parent: dev
+    source: app/src/templates/catalog.ts
+  - id: dev-ui
+    kind: component
+    type: module
+    name: ui
+    technology: TypeScript
+    parent: dev
+    source: app/src/ui/primitives.tsx
+  - id: dev-utils
+    kind: component
+    type: module
+    name: utils
+    technology: TypeScript
+    parent: dev
+    source: app/src/utils/cron.ts
+  - id: git-with-the-program
+    kind: container
+    type: cli
+    name: git-with-the-program
+    description: Git with the Program (GWTP) — agentic repo-governance engine
+    technology: TypeScript
+    parent: gitorio
+    source: packages/git-with-the-program/package.json
+  - id: git-with-the-program-adapters
+    kind: component
+    type: module
+    name: adapters
+    technology: TypeScript
+    parent: git-with-the-program
+    source: packages/git-with-the-program/src/adapters
+  - id: git-with-the-program-cli
+    kind: component
+    type: module
+    name: cli
+    technology: TypeScript
+    parent: git-with-the-program
+    source: packages/git-with-the-program/src/cli
+  - id: git-with-the-program-core
+    kind: component
+    type: module
+    name: core
+    technology: TypeScript
+    parent: git-with-the-program
+    source: packages/git-with-the-program/src/core
+  - id: git-with-the-program-distill
+    kind: component
+    type: module
+    name: distill
+    technology: TypeScript
+    parent: git-with-the-program
+    source: packages/git-with-the-program/src/distill
+  - id: git-with-the-program-judge
+    kind: component
+    type: module
+    name: judge
+    technology: TypeScript
+    parent: git-with-the-program
+    source: packages/git-with-the-program/src/judge
+  - id: git-with-the-program-ledger
+    kind: component
+    type: module
+    name: ledger
+    technology: TypeScript
+    parent: git-with-the-program
+    source: packages/git-with-the-program/src/ledger
+  - id: git-with-the-program-nexus
+    kind: component
+    type: module
+    name: nexus
+    technology: TypeScript
+    parent: git-with-the-program
+    source: packages/git-with-the-program/src/nexus
+  - id: git-with-the-program-reporting
+    kind: component
+    type: module
+    name: reporting
+    technology: TypeScript
+    parent: git-with-the-program
+    source: packages/git-with-the-program/src/reporting
+  - id: git-with-the-program-upkeep
+    kind: component
+    type: module
+    name: upkeep
+    technology: TypeScript
+    parent: git-with-the-program
+    source: packages/git-with-the-program/src/upkeep
+  - id: preview
+    kind: container
+    name: preview
+    parent: gitorio
+    port: 80
+    source: docker-compose.yml
+    description: The production build of the app served by nginx, for a check before release. It starts only 
+      with the `preview` profile.
+    tags:
+      - dev
+  - id: wtd
+    kind: container
+    name: wtd
+    description: 'WTD – What To Do: a standalone, autonomous AI agent fleet platform for the whole SDLC'
+    technology: Python, FastAPI
+    parent: gitorio
+    source: packages/wtd/wtd
+  - id: wtd-api
+    kind: component
+    type: module
+    name: api
+    description: WTD API Module - REST API for WTD operations
+    technology: Python
+    parent: wtd
+    source: packages/wtd/wtd/api
+  - id: wtd-cli
+    kind: component
+    type: module
+    name: cli
+    description: WTD CLI - The main command-line interface
+    technology: Python
+    parent: wtd
+    source: packages/wtd/wtd/cli.py
+  - id: wtd-config
+    kind: component
+    type: module
+    name: config
+    description: WTD Configuration Management
+    technology: Python
+    parent: wtd
+    source: packages/wtd/wtd/config.py
+  - id: wtd-core
+    kind: component
+    type: module
+    name: core
+    description: WTD Core Module - The recursive TODO engine
+    technology: Python
+    parent: wtd
+    source: packages/wtd/wtd/core
+  - id: wtd-db
+    kind: component
+    type: module
+    name: db
+    description: WTD Database Module - Persistence layer
+    technology: Python
+    parent: wtd
+    source: packages/wtd/wtd/db
+  - id: wtd-fleet
+    kind: component
+    type: module
+    name: fleet
+    description: wtd.fleet — the autonomous AI agent fleet platform.
+    technology: Python
+    parent: wtd
+    source: packages/wtd/wtd/fleet
+  - id: wtd-providers
+    kind: component
+    type: module
+    name: providers
+    description: WTD LLM providers.
+    technology: Python
+    parent: wtd
+    source: packages/wtd/wtd/providers
+  - id: wtd-ui
+    kind: component
+    type: module
+    name: ui
+    description: WTD UI Module - Terminal dashboard and rich output
+    technology: Python
+    parent: wtd
+    source: packages/wtd/wtd/ui
+  - id: builder
+    kind: person
+    type: user
+    name: Factory builder
+    description: Draws a factory, reviews the pull request it makes and watches the runs.
+  - id: github
+    kind: system
+    type: system
+    name: GitHub
+    description: Holds the target repositories, their secrets and their workflow runs.
+    external: true
+    zone: public
+  - id: claude
+    kind: system
+    type: system
+    name: Claude
+    description: Runs inside the generated workflows, and answers wtd and Git with the Program.
+    external: true
+  - id: wtd-state
+    kind: container
+    type: storage
+    name: wtd state
+    description: The tasks, queue and ledger of wtd, below `~/.wtd` on the user's machine.
+    technology: SQLite, JSON files
+    parent: gitorio
+    zone: private
+relations:
+  - from: app-builder-workspace-components
+    to: app-builder-workspace-data
+    kind: depends
+    source: packages/gitnexus/src/components/command-palette.tsx
+  - from: app-builder-workspace-components
+    to: app-builder-workspace-lib
+    kind: depends
+    source: packages/gitnexus/src/components/command-palette.tsx
+  - from: app-builder-workspace-router
+    to: app-builder-workspace-lib
+    kind: depends
+    source: packages/gitnexus/src/router.tsx
+  - from: app-builder-workspace-routes
+    to: app-builder-workspace-components
+    kind: depends
+    source: packages/gitnexus/src/routes/__root.tsx
+  - from: app-builder-workspace-routes
+    to: app-builder-workspace-data
+    kind: depends
+    source: packages/gitnexus/src/routes/architecture.tsx
+  - from: app-builder-workspace-routes
+    to: app-builder-workspace-lib
+    kind: depends
+    source: packages/gitnexus/src/routes/__root.tsx
+  - from: app-builder-workspace-routetree-gen
+    to: app-builder-workspace-routes
+    kind: depends
+    source: packages/gitnexus/src/routeTree.gen.ts
+  - from: dev-app
+    to: dev-blueprint
+    kind: depends
+    source: app/src/App.tsx
+  - from: dev-app
+    to: dev-canvas
+    kind: depends
+    source: app/src/App.tsx
+  - from: dev-app
+    to: dev-demo
+    kind: depends
+    source: app/src/App.tsx
+  - from: dev-app
+    to: dev-github
+    kind: depends
+    source: app/src/App.tsx
+  - from: dev-app
+    to: dev-panels
+    kind: depends
+    source: app/src/App.tsx
+  - from: dev-app
+    to: dev-state
+    kind: depends
+    source: app/src/App.tsx
+  - from: dev-app
+    to: dev-ui
+    kind: depends
+    source: app/src/App.tsx
+  - from: dev-archify
+    to: dev-github
+    kind: depends
+    source: app/src/archify/ir.ts
+  - from: dev-archify
+    to: dev-machines
+    kind: depends
+    source: app/src/archify/vocabulary.ts
+  - from: dev-blueprint
+    to: dev-models
+    kind: depends
+    source: app/src/blueprint/example.ts
+  - from: dev-canvas
+    to: dev-archify
+    kind: depends
+    source: app/src/canvas/MachineNode.tsx
+  - from: dev-canvas
+    to: dev-github
+    kind: depends
+    source: app/src/canvas/FleetView.tsx
+  - from: dev-canvas
+    to: dev-harness
+    kind: depends
+    source: app/src/canvas/ObserveMap.tsx
+  - from: dev-canvas
+    to: dev-machines
+    kind: depends
+    source: app/src/canvas/MachineNode.tsx
+  - from: dev-canvas
+    to: dev-map
+    kind: depends
+    source: app/src/canvas/ObserveMap.tsx
+  - from: dev-canvas
+    to: dev-panels
+    kind: depends
+    source: app/src/canvas/FleetView.tsx
+  - from: dev-canvas
+    to: dev-state
+    kind: depends
+    source: app/src/canvas/FactoryCanvas.tsx
+  - from: dev-canvas
+    to: dev-ui
+    kind: depends
+    source: app/src/canvas/FleetView.tsx
+  - from: dev-compiler
+    to: dev-blueprint
+    kind: depends
+    source: app/src/compiler/compile.ts
+  - from: dev-compiler
+    to: dev-models
+    kind: depends
+    source: app/src/compiler/compile.ts
+  - from: dev-content
+    to: dev-models
+    kind: depends
+    source: app/src/content/model.ts
+  - from: dev-demo
+    to: dev-compiler
+    kind: depends
+    source: app/src/demo/client.ts
+  - from: dev-demo
+    to: dev-github
+    kind: depends
+    source: app/src/demo/client.ts
+  - from: dev-demo
+    to: dev-harness
+    kind: depends
+    source: app/src/demo/client.ts
+  - from: dev-demo
+    to: dev-models
+    kind: depends
+    source: app/src/demo/client.ts
+  - from: dev-demo
+    to: dev-state
+    kind: depends
+    source: app/src/demo/seed.ts
+  - from: dev-fleet
+    to: dev-github
+    kind: depends
+    source: app/src/fleet/import.ts
+  - from: dev-fleet
+    to: dev-harness
+    kind: depends
+    source: app/src/fleet/import.ts
+  - from: dev-github
+    to: dev-blueprint
+    kind: depends
+    source: app/src/github/deploy.ts
+  - from: dev-github
+    to: dev-compiler
+    kind: depends
+    source: app/src/github/deploy.ts
+  - from: dev-harness
+    to: dev-archify
+    kind: depends
+    source: app/src/harness/readiness.ts
+  - from: dev-harness
+    to: dev-compiler
+    kind: depends
+    source: app/src/harness/lanes.ts
+  - from: dev-harness
+    to: dev-github
+    kind: depends
+    source: app/src/harness/hubread.ts
+  - from: dev-harness
+    to: dev-state
+    kind: depends
+    source: app/src/harness/hubread.ts
+  - from: dev-harness
+    to: dev-ui
+    kind: depends
+    source: app/src/harness/HarnessCard.tsx
+  - from: dev-machines
+    to: dev-models
+    kind: depends
+    source: app/src/machines/registry.ts
+  - from: dev-main
+    to: dev-app
+    kind: depends
+    source: app/src/main.tsx
+  - from: dev-main
+    to: dev-errorboundary
+    kind: depends
+    source: app/src/main.tsx
+  - from: dev-map
+    to: dev-state
+    kind: depends
+    source: app/src/map/DiagramFrame.tsx
+  - from: dev-panels
+    to: dev-archify
+    kind: depends
+    source: app/src/panels/Inspector.tsx
+  - from: dev-panels
+    to: dev-blueprint
+    kind: depends
+    source: app/src/panels/BlueprintLanes.tsx
+  - from: dev-panels
+    to: dev-canvas
+    kind: depends
+    source: app/src/panels/MachineFinder.tsx
+  - from: dev-panels
+    to: dev-compiler
+    kind: depends
+    source: app/src/panels/CompileDrawer.tsx
+  - from: dev-panels
+    to: dev-content
+    kind: depends
+    source: app/src/panels/ContentPanel.tsx
+  - from: dev-panels
+    to: dev-demo
+    kind: depends
+    source: app/src/panels/DemoBanner.tsx
+  - from: dev-panels
+    to: dev-docs
+    kind: depends
+    source: app/src/panels/DocsView.tsx
+  - from: dev-panels
+    to: dev-fleet
+    kind: depends
+    source: app/src/panels/FleetOpsPanel.tsx
+  - from: dev-panels
+    to: dev-github
+    kind: depends
+    source: app/src/panels/ConnectDialog.tsx
+  - from: dev-panels
+    to: dev-harness
+    kind: depends
+    source: app/src/panels/BlueprintLanes.tsx
+  - from: dev-panels
+    to: dev-machines
+    kind: depends
+    source: app/src/panels/Inspector.tsx
+  - from: dev-panels
+    to: dev-map
+    kind: depends
+    source: app/src/panels/DocsView.tsx
+  - from: dev-panels
+    to: dev-models
+    kind: depends
+    source: app/src/panels/ContentPanel.tsx
+  - from: dev-panels
+    to: dev-prompts
+    kind: depends
+    source: app/src/panels/PromptStudio.tsx
+  - from: dev-panels
+    to: dev-state
+    kind: depends
+    source: app/src/panels/BuildToolbar.tsx
+  - from: dev-panels
+    to: dev-templates
+    kind: depends
+    source: app/src/panels/TemplateGallery.tsx
+  - from: dev-panels
+    to: dev-ui
+    kind: depends
+    source: app/src/panels/ContentPanel.tsx
+  - from: dev-panels
+    to: dev-utils
+    kind: depends
+    source: app/src/panels/FleetOpsPanel.tsx
+  - from: dev-state
+    to: dev-blueprint
+    kind: depends
+    source: app/src/state/diagnostics.ts
+  - from: dev-state
+    to: dev-compiler
+    kind: depends
+    source: app/src/state/diagnostics.ts
+  - from: dev-state
+    to: dev-content
+    kind: depends
+    source: app/src/state/content.ts
+  - from: dev-state
+    to: dev-fleet
+    kind: depends
+    source: app/src/state/deeplink.ts
+  - from: dev-state
+    to: dev-github
+    kind: depends
+    source: app/src/state/fleet.ts
+  - from: dev-state
+    to: dev-harness
+    kind: depends
+    source: app/src/state/hub.ts
+  - from: dev-state
+    to: dev-machines
+    kind: depends
+    source: app/src/state/store.ts
+  - from: dev-state
+    to: dev-models
+    kind: depends
+    source: app/src/state/settings.ts
+  - from: dev-state
+    to: dev-prompts
+    kind: depends
+    source: app/src/state/prompts.ts
+  - from: dev-templates
+    to: dev-models
+    kind: depends
+    source: app/src/templates/catalog.ts
+  - from: git-with-the-program-adapters
+    to: git-with-the-program-core
+    kind: depends
+    source: packages/git-with-the-program/src/adapters/anthropic/client.ts
+  - from: git-with-the-program-cli
+    to: git-with-the-program-adapters
+    kind: depends
+    source: packages/git-with-the-program/src/cli/commands/upkeep.ts
+  - from: git-with-the-program-cli
+    to: git-with-the-program-core
+    kind: depends
+    source: packages/git-with-the-program/src/cli/commands/distill.ts
+  - from: git-with-the-program-cli
+    to: git-with-the-program-distill
+    kind: depends
+    source: packages/git-with-the-program/src/cli/commands/distill.ts
+  - from: git-with-the-program-cli
+    to: git-with-the-program-judge
+    kind: depends
+    source: packages/git-with-the-program/src/cli/commands/distill.ts
+  - from: git-with-the-program-cli
+    to: git-with-the-program-ledger
+    kind: depends
+    source: packages/git-with-the-program/src/cli/commands/distill.ts
+  - from: git-with-the-program-cli
+    to: git-with-the-program-nexus
+    kind: depends
+    source: packages/git-with-the-program/src/cli/commands/judge.ts
+  - from: git-with-the-program-cli
+    to: git-with-the-program-reporting
+    kind: depends
+    source: packages/git-with-the-program/src/cli/commands/report.ts
+  - from: git-with-the-program-cli
+    to: git-with-the-program-upkeep
+    kind: depends
+    source: packages/git-with-the-program/src/cli/commands/upkeep.ts
+  - from: git-with-the-program-distill
+    to: git-with-the-program-adapters
+    kind: depends
+    source: packages/git-with-the-program/src/distill/ratify.ts
+  - from: git-with-the-program-distill
+    to: git-with-the-program-core
+    kind: depends
+    source: packages/git-with-the-program/src/distill/backfill.ts
+  - from: git-with-the-program-distill
+    to: git-with-the-program-judge
+    kind: depends
+    source: packages/git-with-the-program/src/distill/miner.ts
+  - from: git-with-the-program-distill
+    to: git-with-the-program-ledger
+    kind: depends
+    source: packages/git-with-the-program/src/distill/backfill.ts
+  - from: git-with-the-program-judge
+    to: git-with-the-program-core
+    kind: depends
+    source: packages/git-with-the-program/src/judge/bar_exam.ts
+  - from: git-with-the-program-ledger
+    to: git-with-the-program-core
+    kind: depends
+    source: packages/git-with-the-program/src/ledger/cache.ts
+  - from: git-with-the-program-nexus
+    to: git-with-the-program-core
+    kind: depends
+    source: packages/git-with-the-program/src/nexus/build.ts
+  - from: git-with-the-program-upkeep
+    to: git-with-the-program-core
+    kind: depends
+    source: packages/git-with-the-program/src/upkeep/config.ts
+  - from: wf-ci
+    to: bamr87-bamr87
+    label: standard-ci.yml
+    source: .github/workflows/ci.yml
+  - from: wf-conformance
+    to: bamr87-bamr87
+    label: fleet-conformance.yml
+    source: .github/workflows/conformance.yml
+  - from: wf-pr-review
+    to: bamr87-bamr87
+    label: pr-review.yml
+    source: .github/workflows/pr-review.yml
+  - from: wf-release
+    to: bamr87-bamr87
+    label: release-please.yml
+    source: .github/workflows/release.yml
+  - from: wf-verify
+    to: bamr87-bamr87
+    label: fleet-verify.yml
+    source: .github/workflows/verify.yml
+  - from: wtd-api
+    to: wtd-config
+    kind: depends
+    source: packages/wtd/wtd/api/app.py
+  - from: wtd-api
+    to: wtd-core
+    kind: depends
+    source: packages/wtd/wtd/api/app.py
+  - from: wtd-api
+    to: wtd-fleet
+    kind: depends
+    source: packages/wtd/wtd/api/app.py
+  - from: wtd-cli
+    to: wtd-api
+    kind: depends
+    source: packages/wtd/wtd/cli.py
+  - from: wtd-cli
+    to: wtd-config
+    kind: depends
+    source: packages/wtd/wtd/cli.py
+  - from: wtd-cli
+    to: wtd-core
+    kind: depends
+    source: packages/wtd/wtd/cli.py
+  - from: wtd-cli
+    to: wtd-fleet
+    kind: depends
+    source: packages/wtd/wtd/cli.py
+  - from: wtd-cli
+    to: wtd-ui
+    kind: depends
+    source: packages/wtd/wtd/cli.py
+  - from: wtd-core
+    to: wtd-config
+    kind: depends
+    source: packages/wtd/wtd/core/agent.py
+  - from: wtd-core
+    to: wtd-providers
+    kind: depends
+    source: packages/wtd/wtd/core/agent.py
+  - from: wtd-db
+    to: wtd-core
+    kind: depends
+    source: packages/wtd/wtd/db/repository.py
+  - from: wtd-fleet
+    to: wtd-config
+    kind: depends
+    source: packages/wtd/wtd/fleet/dispatcher.py
+  - from: wtd-fleet
+    to: wtd-core
+    kind: depends
+    source: packages/wtd/wtd/fleet/daily.py
+  - from: wtd-fleet
+    to: wtd-providers
+    kind: depends
+    source: packages/wtd/wtd/fleet/dispatcher.py
+  - from: wtd-providers
+    to: wtd-config
+    kind: depends
+    source: packages/wtd/wtd/providers/anthropic_api.py
+  - from: wtd-ui
+    to: wtd-core
+    kind: depends
+    source: packages/wtd/wtd/ui/dashboard.py
+  - from: wtd-ui
+    to: wtd-fleet
+    kind: depends
+    source: packages/wtd/wtd/ui/fleet_output.py
+  - from: builder
+    to: dev
+    label: draws and applies factories
+    technology: HTTPS
+  - from: builder
+    to: wtd
+    label: starts and watches agent fleets
+    technology: CLI
+  - from: builder
+    to: git-with-the-program
+    label: checks repository rules
+    technology: CLI
+  - from: dev
+    to: github
+    kind: calls
+    label: reads repositories, writes workflows
+    technology: REST
+    encrypted: true
+    authenticated: true
+  - from: dev
+    to: bamr87-bamr87
+    kind: reads
+    label: reads the fleet data
+    technology: REST
+  - from: git-with-the-program
+    to: github
+    kind: calls
+    label: reads and files issues
+    technology: REST
+    encrypted: true
+  - from: git-with-the-program
+    to: claude
+    kind: calls
+    label: judges rules
+    technology: Anthropic SDK
+  - from: wtd
+    to: github
+    kind: calls
+    label: finds work, opens pull requests
+    technology: REST
+    encrypted: true
+  - from: wtd
+    to: claude
+    kind: calls
+    label: runs agents
+    technology: Claude Code or API
+  - from: github
+    to: claude
+    kind: calls
+    label: runs the generated workflows
+    technology: GitHub Action
+  - from: wtd
+    to: wtd-state
+    label: keeps tasks and the queue
+  - from: preview
+    to: dev
+    kind: depends
+    label: serves its production build
+entities:
+  - id: session_model
+    name: SessionModel
+    description: WTD Session model.
+    fields:
+      - name: id
+        pk: true
+      - name: created_at
+        type: datetime
+      - name: updated_at
+        type: datetime
+      - name: root_path
+        nullable: true
+      - name: context
+        nullable: true
+      - name: is_active
+        type: boolean
+    source: packages/wtd/wtd/db/models.py:39
+  - id: todo_model
+    name: TodoModel
+    description: TODO item model.
+    fields:
+      - name: id
+        pk: true
+      - name: session_id
+      - name: parent_id
+        nullable: true
+      - name: title
+      - name: description
+        type: text
+        nullable: true
+      - name: status
+      - name: context
+      - name: priority
+      - name: depth
+        type: integer
+      - name: fitness_score
+        type: float
+      - name: source_file
+        nullable: true
+      - name: source_line
+        type: integer
+        nullable: true
+      - name: source_type
+        nullable: true
+      - name: raw_text
+        type: text
+        nullable: true
+      - name: result
+        type: text
+        nullable: true
+      - name: error
+        type: text
+        nullable: true
+      - name: created_at
+        type: datetime
+      - name: started_at
+        type: datetime
+        nullable: true
+      - name: completed_at
+        type: datetime
+        nullable: true
+    source: packages/wtd/wtd/db/models.py:61
+operations:
+  - element: wtd
+    method: GET
+    path: /
+    summary: API root - health check.
+    source: packages/wtd/wtd/api/app.py:104
+  - element: wtd
+    method: POST
+    path: /v1/fleet/daily
+    summary: 'Run the daily pass: docs drift → PR review → merge gate.'
+    source: packages/wtd/wtd/api/app.py:473
+  - element: wtd
+    method: POST
+    path: /v1/fleet/discover
+    summary: Run work discovery across the roster and enqueue new items.
+    source: packages/wtd/wtd/api/app.py:420
+  - element: wtd
+    method: GET
+    path: /v1/fleet/queue
+    summary: The cross-repo work queue.
+    source: packages/wtd/wtd/api/app.py:384
+  - element: wtd
+    method: POST
+    path: /v1/fleet/run
+    summary: Run one fleet cycle.
+    source: packages/wtd/wtd/api/app.py:435
+  - element: wtd
+    method: GET
+    path: /v1/fleet/runs
+    summary: Recent agent runs from the ledger.
+    source: packages/wtd/wtd/api/app.py:406
+  - element: wtd
+    method: GET
+    path: /v1/fleet/status
+    summary: 'Fleet health: providers, roster, queue, budgets, recent runs.'
+    source: packages/wtd/wtd/api/app.py:377
+  - element: wtd
+    method: GET
+    path: /v1/health
+    summary: Health check endpoint.
+    source: packages/wtd/wtd/api/app.py:113
+  - element: wtd
+    method: POST
+    path: /v1/wtd/complete/{session_id}/{todo_id}
+    summary: Mark a TODO as complete.
+    source: packages/wtd/wtd/api/app.py:315
+  - element: wtd
+    method: GET
+    path: /v1/wtd/dashboard/{session_id}
+    summary: Get workspace dashboard configuration.
+    source: packages/wtd/wtd/api/app.py:223
+  - element: wtd
+    method: POST
+    path: /v1/wtd/execute
+    summary: Execute a TODO or the next actionable one.
+    source: packages/wtd/wtd/api/app.py:177
+  - element: wtd
+    method: POST
+    path: /v1/wtd/scan
+    summary: Scan a directory for TODOs.
+    source: packages/wtd/wtd/api/app.py:118
+  - element: wtd
+    method: DELETE
+    path: /v1/wtd/session/{session_id}
+    summary: Delete a session.
+    source: packages/wtd/wtd/api/app.py:335
+  - element: wtd
+    method: POST
+    path: /v1/wtd/spawn
+    summary: Spawn subtasks for a TODO.
+    source: packages/wtd/wtd/api/app.py:279
+  - element: wtd
+    method: GET
+    path: /v1/wtd/tree/{session_id}
+    summary: Get the current TODO tree state.
+    source: packages/wtd/wtd/api/app.py:253
+views:
+  - id: landscape
+    name: Landscape
+    kind: landscape
+  - id: containers
+    name: Containers
+  - id: app-builder-workspace-components
+    name: app-builder-workspace components
+    kind: component
+    scope: app-builder-workspace
+  - id: ci-components
+    name: CI components
+    kind: component
+    scope: ci
+  - id: dev-components
+    name: dev components
+    kind: component
+    scope: dev
+  - id: git-with-the-program-components
+    name: git-with-the-program components
+    kind: component
+    scope: git-with-the-program
+  - id: wtd-components
+    name: wtd components
+    kind: component
+    scope: wtd
+decisions:
+  - id: one-copy-of-the-fleet-engines
+    title: Use the hub package for the fleet rules and delete the copy here
+    date: '2026-12-26'
+    context: The hub package `@bamr87/fleet-engines` was lifted from `app/src/{fleet,harness,github}`, so that
+      GitFactory and zer0-CMS run one implementation. zer0-CMS uses it 
+      (`projects/zer0-cms/package.json:1182`). GitFactory still has its own copy, and both have changed since.
+      The rule `vendored-runner` exists only here (`app/src/fleet/audit.ts:203`). The finding for an API-key 
+      fallback exists only in the hub (`templates/fleet-engines/src/fleet/audit.ts:199`). This copy looks for 
+      the key name anywhere in the text (`app/src/fleet/facts.ts:380`). The hub copy looks for a real use of 
+      the secret (`templates/fleet-engines/src/fleet/facts.ts:72`). So one repository can get two different 
+      grades. The switch is open since September as BL-20260908-02 (`BACKLOG.md:57`).
+    options:
+      - Move `vendored-runner` and the runner facts into the package, then switch GitFactory to it and delete 
+        the copy.
+      - Move the rules back here and let zer0-CMS depend on GitFactory.
+      - Keep both copies and compare them in a test.
+    decision: Take the first option, before the planned workflow studio adds more rules. The two differences 
+      are known and small now. `docs/ROADMAP.md:115` already names this as groundwork for that studio.
+    consequences: Both consoles give the same grade, and a rule is changed once. A new rule then needs a 
+      release of the hub package before GitFactory shows it. The compiler parts that need a blueprint stay 
+      here.
+    elements:
+      - dev-fleet
+      - dev-harness
+      - dev-github
+      - bamr87-bamr87

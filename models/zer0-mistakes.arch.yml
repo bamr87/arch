@@ -1,0 +1,651 @@
+schema: arch-model/v1
+name: zer0-mistakes
+description: AI-native, Docker-first Jekyll theme for GitHub Pages sites, built on Bootstrap 5 and published 
+  as a Ruby gem, with zer0 studio — the Rails workbench that designs, customizes and updates it.
+owner: Amr
+elements:
+  - id: zer0-mistakes
+    kind: system
+    type: system
+    name: zer0-mistakes
+    description: AI-native, Docker-first Jekyll theme for GitHub Pages sites, built on Bootstrap 5 and 
+      published as a Ruby gem, with zer0 studio — the Rails workbench that designs, customizes and updates it.
+    url: https://zer0-mistakes.com
+  - id: bamr87-bamr87
+    kind: system
+    type: system
+    name: bamr87/bamr87
+    external: true
+    design: hub
+    description: "The fleet's hub: shared workflows, standards and the registry of projects."
+  - id: bamr87-github
+    kind: system
+    type: system
+    name: bamr87/.github
+    external: true
+    design: dot-github
+    description: The fleet's shared release workflow.
+  - id: bamr87-zer0-cms
+    kind: system
+    type: system
+    name: bamr87/zer0-CMS
+    external: true
+    design: zer0-cms
+    description: The content platform. The site calls its reusable workflow that checks the setup.
+  - id: ci
+    kind: container
+    type: pipeline
+    name: CI
+    description: "GitHub Actions: tests, the site's deploy, the gem's release, and a message to the consumer sites
+      when a new version is out."
+    technology: GitHub Actions
+    parent: zer0-mistakes
+  - id: wf-ai-content-review
+    kind: component
+    type: pipeline
+    name: Content & Docs Review
+    description: Runs on pull_request, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/ai-content-review.yml
+  - id: wf-auto-merge
+    kind: component
+    type: pipeline
+    name: Auto-merge low-risk PRs
+    description: Runs on pull_request.
+    parent: ci
+    source: .github/workflows/auto-merge.yml
+  - id: wf-ci
+    kind: component
+    type: pipeline
+    name: Comprehensive CI Pipeline
+    description: Runs on push, pull_request, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/ci.yml
+  - id: wf-ci-self-repair
+    kind: component
+    type: pipeline
+    name: CI self-repair
+    description: Runs on workflow_run.
+    parent: ci
+    source: .github/workflows/ci-self-repair.yml
+  - id: wf-claude
+    kind: component
+    type: pipeline
+    name: Claude
+    description: Runs on issue_comment, pull_request_review_comment, pull_request_review, issues.
+    parent: ci
+    source: .github/workflows/claude.yml
+  - id: wf-codeql
+    kind: component
+    type: pipeline
+    name: CodeQL Security Scanning
+    description: Runs on push, pull_request, schedule.
+    parent: ci
+    source: .github/workflows/codeql.yml
+  - id: wf-convert-notebooks
+    kind: component
+    type: pipeline
+    name: Convert Jupyter Notebooks
+    description: Runs on push, pull_request, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/convert-notebooks.yml
+  - id: wf-dependabot-auto-merge
+    kind: component
+    type: pipeline
+    name: Dependabot auto-merge
+    description: Runs on pull_request.
+    parent: ci
+    source: .github/workflows/dependabot-auto-merge.yml
+  - id: wf-deploy-chat-proxy
+    kind: component
+    type: pipeline
+    name: Deploy chat proxy
+    description: Runs on push, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/deploy-chat-proxy.yml
+  - id: wf-evidence-gate
+    kind: component
+    type: pipeline
+    name: Evidence gate
+    description: Runs on pull_request.
+    parent: ci
+    source: .github/workflows/evidence-gate.yml
+  - id: wf-giscus-digest
+    kind: component
+    type: pipeline
+    name: Giscus comment digest
+    description: Runs on workflow_dispatch, schedule.
+    parent: ci
+    source: .github/workflows/giscus-digest.yml
+  - id: wf-governance
+    kind: component
+    type: pipeline
+    name: Governance
+    description: Runs on pull_request, push, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/governance.yml
+  - id: wf-install-matrix
+    kind: component
+    type: pipeline
+    name: Install Matrix
+    description: Runs on pull_request, schedule, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/install-matrix.yml
+  - id: wf-issue-autopilot
+    kind: component
+    type: pipeline
+    name: 🧭 Issue Autopilot
+    description: Runs on schedule, workflow_dispatch, issues.
+    parent: ci
+    source: .github/workflows/issue-autopilot.yml
+  - id: wf-issue-pr-auto-merge
+    kind: component
+    type: pipeline
+    name: 🤝 Issue PR Auto-Merge
+    description: Runs on pull_request_target.
+    parent: ci
+    source: .github/workflows/issue-pr-auto-merge.yml
+  - id: wf-lint-workflows
+    kind: component
+    type: pipeline
+    name: Lint workflows
+    description: Runs on pull_request, push, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/lint-workflows.yml
+  - id: wf-manifest-sync
+    kind: component
+    type: pipeline
+    name: Manifest Sync
+    description: Runs on pull_request.
+    parent: ci
+    source: .github/workflows/manifest-sync.yml
+  - id: wf-markdown-oneline
+    kind: component
+    type: pipeline
+    name: markdown-oneline
+    description: Runs on pull_request, push.
+    parent: ci
+    source: .github/workflows/markdown-oneline.yml
+  - id: wf-milestone-assign
+    kind: component
+    type: pipeline
+    name: Assign merged PRs to milestone
+    description: Runs on pull_request.
+    parent: ci
+    source: .github/workflows/milestone-assign.yml
+  - id: wf-nightly-extended
+    kind: component
+    type: pipeline
+    name: Nightly Extended Tests
+    description: Runs on schedule, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/nightly-extended.yml
+  - id: wf-pages
+    kind: component
+    type: pipeline
+    name: Pages
+    description: Runs on push, pull_request, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/pages.yml
+  - id: wf-pr-review
+    kind: component
+    type: pipeline
+    name: PR review
+    description: Runs on workflow_run.
+    parent: ci
+    source: .github/workflows/pr-review.yml
+  - id: wf-propagate-theme
+    kind: component
+    type: pipeline
+    name: Propagate Theme
+    description: Runs on release, schedule, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/propagate-theme.yml
+  - id: wf-release
+    kind: component
+    type: pipeline
+    name: Release
+    description: Runs on push.
+    parent: ci
+    source: .github/workflows/release.yml
+  - id: wf-secret-scan
+    kind: component
+    type: pipeline
+    name: Secret scan
+    description: Runs on pull_request.
+    parent: ci
+    source: .github/workflows/secret-scan.yml
+  - id: wf-site-diff
+    kind: component
+    type: pipeline
+    name: Site diff
+    description: Runs on pull_request, workflow_call.
+    parent: ci
+    source: .github/workflows/site-diff.yml
+  - id: wf-studio
+    kind: component
+    type: pipeline
+    name: zer0 studio
+    description: Runs on pull_request, push, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/studio.yml
+  - id: wf-sync
+    kind: component
+    type: pipeline
+    name: Sync
+    description: Runs on push, pull_request, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/sync.yml
+  - id: wf-test-latest
+    kind: component
+    type: pipeline
+    name: TEST (Latest Dependencies)
+    description: Runs on push, schedule, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/test-latest.yml
+  - id: wf-translate
+    kind: component
+    type: pipeline
+    name: Translate
+    description: Runs on workflow_dispatch, push.
+    parent: ci
+    source: .github/workflows/translate.yml
+  - id: wf-ui-audit
+    kind: component
+    type: pipeline
+    name: UI/UX Audit
+    description: Runs on schedule, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/ui-audit.yml
+  - id: wf-update-dependencies
+    kind: component
+    type: pipeline
+    name: Update Dependencies
+    description: Runs on schedule, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/update-dependencies.yml
+  - id: wf-visual-evidence-autogen
+    kind: component
+    type: pipeline
+    name: Visual evidence autogen
+    description: Runs on pull_request.
+    parent: ci
+    source: .github/workflows/visual-evidence-autogen.yml
+  - id: wf-zer0-doctor
+    kind: component
+    type: pipeline
+    name: zer0 doctor
+    description: Runs on workflow_dispatch, schedule.
+    parent: ci
+    source: .github/workflows/zer0-doctor.yml
+  - id: jekyll
+    kind: container
+    name: jekyll
+    parent: zer0-mistakes
+    port: 4000
+    env:
+      JEKYLL_ENV: test
+      JEKYLL_LIVERELOAD: ${JEKYLL_LIVERELOAD}
+      BUNDLE_PATH: /usr/local/bundle
+      PAGES_REPO_NWO: bamr87/zer0-mistakes
+      CI: 'true'
+    source: docker-compose.test.yml
+    description: Local server with live reload for the same site. The test compose file overrides some of its 
+      settings.
+    tags:
+      - dev
+    zone: private
+  - id: site
+    kind: container
+    type: webapp
+    name: zer0-mistakes
+    description: "The theme's own site at zer0-mistakes.com: its documentation and a live example of every layout."
+    technology: Jekyll
+    parent: zer0-mistakes
+    url: https://zer0-mistakes.com
+    source: _config.yml
+    zone: public
+    data: public
+  - id: site-_design-system
+    kind: component
+    type: module
+    name: _design-system
+    technology: JavaScript
+    parent: site
+    source: _design-system
+  - id: site-about
+    kind: component
+    type: module
+    name: about
+    technology: Jekyll collection
+    parent: site
+    source: pages/_about
+  - id: site-assets
+    kind: component
+    type: module
+    name: assets
+    technology: JavaScript
+    parent: site
+    source: assets
+  - id: site-docs
+    kind: component
+    type: module
+    name: docs
+    technology: Jekyll collection
+    parent: site
+    source: pages/_docs
+  - id: site-notebooks
+    kind: component
+    type: module
+    name: notebooks
+    technology: Jekyll collection
+    parent: site
+    source: pages/_notebooks
+  - id: site-notes
+    kind: component
+    type: module
+    name: notes
+    technology: Jekyll collection
+    parent: site
+    source: pages/_notes
+  - id: site-posts
+    kind: component
+    type: module
+    name: posts
+    technology: Jekyll collection
+    parent: site
+    source: pages/_posts
+  - id: site-quickstart
+    kind: component
+    type: module
+    name: quickstart
+    technology: Jekyll collection
+    parent: site
+    source: pages/_quickstart
+  - id: site-recipes
+    kind: component
+    type: module
+    name: recipes
+    technology: Jekyll collection
+    parent: site
+    source: pages/_recipes
+  - id: site-scripts
+    kind: component
+    type: module
+    name: scripts
+    technology: JavaScript
+    parent: site
+    source: scripts
+  - id: site-studio
+    kind: component
+    type: module
+    name: studio
+    technology: JavaScript
+    parent: site
+    source: studio
+  - id: site-templates
+    kind: component
+    type: module
+    name: templates
+    technology: JavaScript
+    parent: site
+    source: templates
+  - id: studio
+    kind: container
+    type: webapp
+    name: studio
+    parent: zer0-mistakes
+    port: 3000
+    env:
+      THEME_DIR: /theme
+      SITES_DIR: /sites
+      THEME_BUNDLE_PATH: /usr/local/bundle
+      SOLID_QUEUE_IN_PUMA: '1'
+      STUDIO_TRUST_DOCKER_GATEWAY: '1'
+      STUDIO_PASSWORD: ${STUDIO_PASSWORD}
+      STUDIO_USER: ${STUDIO_USER}
+      SECRET_KEY_BASE: ${SECRET_KEY_BASE}
+      PAGES_REPO_NWO: ${PAGES_REPO_NWO}
+    source: docker-compose.yml
+    description: "zer0 studio, a Rails workbench: changes the theme's files, previews them and updates sites. A
+      password is needed beyond loopback."
+    zone: private
+  - id: validate
+    kind: container
+    name: validate
+    parent: zer0-mistakes
+    env:
+      CI: 'true'
+      PAGES_REPO_NWO: bamr87/zer0-mistakes
+    source: docker-compose.test.yml
+    type: job
+    description: Runs the theme's test suite once in a container and exits.
+    tags:
+      - dev
+  - id: reader
+    kind: person
+    type: user
+    name: Reader
+    description: Reads the theme's documentation.
+  - id: site-owner
+    kind: person
+    type: user
+    name: Site owner
+    description: Uses the theme for a site and adjusts it, by hand or in the studio.
+  - id: github-pages
+    kind: system
+    type: system
+    name: GitHub Pages
+    description: Serves the theme's site and builds the sites that name the theme as remote theme.
+    external: true
+  - id: rubygems
+    kind: system
+    type: system
+    name: RubyGems
+    description: Where the theme gem is published.
+    external: true
+  - id: github
+    kind: system
+    type: system
+    name: GitHub API
+    description: Issues and pull requests that a reader's chat can open.
+    external: true
+  - id: anthropic-api
+    kind: system
+    type: system
+    name: Anthropic API
+    description: Claude models behind the chat.
+    external: true
+  - id: xai-api
+    kind: system
+    type: system
+    name: xAI API
+    description: Grok models, the other choice behind the chat.
+    external: true
+  - id: posthog
+    kind: system
+    type: system
+    name: PostHog Cloud
+    description: Usage analytics for the site.
+    external: true
+  - id: google-analytics
+    kind: system
+    type: system
+    name: Google Analytics
+    description: Page statistics for the site.
+    external: true
+  - id: giscus
+    kind: system
+    type: system
+    name: giscus
+    description: Comments under a page, kept as GitHub Discussions.
+    external: true
+  - id: theme
+    kind: container
+    type: library
+    name: jekyll-theme-zer0
+    description: 'The theme itself: layouts, includes, styles and scripts. Sites take it as the gem or as a remote
+      theme from this repository.'
+    technology: Jekyll
+    parent: zer0-mistakes
+  - id: chat-proxy
+    kind: container
+    type: function
+    name: chat proxy
+    description: Cloudflare Worker that holds the keys for the site's chat and feedback. Written, but not 
+      deployed.
+    technology: Cloudflare Workers, JavaScript
+    parent: zer0-mistakes
+    status: planned
+    zone: dmz
+relations:
+  - from: wf-pr-review
+    to: bamr87-bamr87
+    label: pr-review.yml
+    source: .github/workflows/pr-review.yml
+  - from: wf-release
+    to: bamr87-github
+    label: release-please.yml
+    source: .github/workflows/release.yml
+  - from: wf-zer0-doctor
+    to: bamr87-zer0-cms
+    label: zer0-doctor.yml
+    source: .github/workflows/zer0-doctor.yml
+  - from: reader
+    to: site
+    label: reads
+    technology: HTTPS
+    encrypted: true
+  - from: site-owner
+    to: studio
+    label: designs and updates
+    technology: HTTP
+  - from: site-owner
+    to: theme
+    label: bases a site on
+    technology: Jekyll
+  - from: site
+    to: theme
+    kind: depends
+    label: is rendered by
+    technology: Jekyll
+  - from: jekyll
+    to: site
+    label: serves locally
+    technology: Jekyll
+  - from: studio
+    to: theme
+    kind: writes
+    label: edits files, runs the theme's scripts
+    technology: files
+  - from: validate
+    to: theme
+    label: tests
+    technology: Ruby
+  - from: site
+    to: github-pages
+    label: is served by
+    technology: Jekyll
+  - from: site
+    to: posthog
+    kind: calls
+    label: sends page events from the browser
+    technology: HTTPS
+    encrypted: true
+  - from: site
+    to: google-analytics
+    kind: calls
+    label: sends page views from the browser
+    technology: HTTPS
+    encrypted: true
+  - from: site
+    to: giscus
+    kind: calls
+    label: shows comments
+    technology: HTTPS
+    encrypted: true
+  - from: site
+    to: chat-proxy
+    kind: calls
+    label: will send chat and feedback
+    technology: HTTPS
+  - from: chat-proxy
+    to: anthropic-api
+    kind: calls
+    label: asks for an answer
+    technology: HTTPS
+    encrypted: true
+  - from: chat-proxy
+    to: xai-api
+    kind: calls
+    label: asks for an answer
+    technology: HTTPS
+    encrypted: true
+  - from: chat-proxy
+    to: github
+    kind: calls
+    label: opens issues and pull requests
+    technology: HTTPS
+    encrypted: true
+  - from: ci
+    to: rubygems
+    kind: calls
+    label: publishes the gem
+    technology: HTTPS
+    encrypted: true
+  - from: ci
+    to: github-pages
+    kind: calls
+    label: deploys the site
+    technology: HTTPS
+    encrypted: true
+  - from: ci
+    to: chat-proxy
+    kind: calls
+    label: deploys it once Cloudflare secrets exist
+    technology: Wrangler
+views:
+  - id: landscape
+    name: Landscape
+    kind: landscape
+  - id: containers
+    name: Containers
+  - id: ci-components
+    name: CI components
+    kind: component
+    scope: ci
+  - id: site-components
+    name: zer0-mistakes components
+    kind: component
+    scope: site
+decisions:
+  - id: one-guarded-chat-proxy
+    title: Keep one chat proxy for the fleet, with the safety limits in it
+    date: '2026-12-26'
+    context: "The theme's chat widget needs a server that holds the model and GitHub keys. The fleet has four copies
+      of that server. The reference is the Cloudflare Worker here (`templates/deploy/chat-proxy/worker.js`). `bash-365.com/api/src/functions/chat.js:14`
+      is a port of it to Azure Functions. `year-of-ai.github.io` and `ai-world-view.github.io` each carry an older
+      copy, 400 lines against 643 here, without `providers.js`.\n\nOnly the port has limits: requests per address
+      (`bash-365.com/api/src/lib/gate.js:103`) and body size (`bash-365.com/api/src/functions/chat.js:149`). The
+      reference checks only the `Origin` header (`templates/deploy/chat-proxy/worker.js:148`), which any script
+      can set. Behind it are a paid model key and, once a GitHub token is set, a route that opens pull requests
+      for anonymous visitors (`templates/deploy/chat-proxy/worker.js:590`). The port always refuses that route (`bash-365.com/api/src/functions/github.js:8`).\n\
+      \nOnly the Azure build of bash-365.com switches the chat on (`bash-365.com/_config.azure.yml:21`), and that
+      is the port with the limits. The reference is switched on for no public site (`_config.yml:398`), but its
+      workflow deploys it as soon as the Cloudflare secrets exist (`.github/workflows/deploy-chat-proxy.yml:24`)."
+    options:
+      - Make the reference a small core with the port's limits and two thin adapters, Cloudflare and Azure. 
+        Sites call it or install it, and the copies go.
+      - Let each site keep its copy, and only add the limits to the reference and refuse pull requests by 
+        default.
+      - Drop the hosted proxy and keep the local dev proxy plus prefilled GitHub links.
+    decision: The first. The limits belong in the shared core. Refuse the pull-request route unless a 
+      deployment turns it on behind a sign-in. Do it before the first deployment, while no public site depends
+      on the reference.
+    consequences: A public chat can no longer spend the key without a limit, and a fix reaches every site. The
+      two old copies go, and the port becomes an adapter. The cost is a package boundary in the theme, an 
+      Azure adapter and a counter that works across worker instances.
+    elements:
+      - chat-proxy
+      - site
+      - ci

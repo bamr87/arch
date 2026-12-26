@@ -1,0 +1,102 @@
+schema: arch-model/v1
+name: fleet-mobile
+description: Kotlin Multiplatform app to monitor the bamr87 fleet's bots, CI and PRs from a phone.
+owner: Amr
+elements:
+  - id: fleet-mobile
+    kind: system
+    type: system
+    name: fleet-mobile
+    description: Kotlin Multiplatform app to monitor the bamr87 fleet's bots, CI and PRs from a phone.
+    url: https://github.com/bamr87/fleet-mobile
+  - id: bamr87-bamr87
+    kind: system
+    type: system
+    name: bamr87/bamr87
+    external: true
+    design: hub
+    description: The fleet's hub. This repository calls its shared workflows.
+  - id: ci
+    kind: container
+    type: pipeline
+    name: CI
+    description: Automation on GitHub, started by pull request, push, issue comment, pull request review 
+      comment.
+    technology: GitHub Actions
+    parent: fleet-mobile
+  - id: wf-ci
+    kind: component
+    type: pipeline
+    name: CI
+    description: Runs on pull_request, push.
+    parent: ci
+    source: .github/workflows/ci.yml
+  - id: wf-claude
+    kind: component
+    type: pipeline
+    name: Claude
+    description: Runs on issue_comment, pull_request_review_comment, pull_request_review, issues.
+    parent: ci
+    source: .github/workflows/claude.yml
+  - id: shared
+    kind: container
+    type: library
+    name: shared
+    technology: Kotlin Multiplatform
+    parent: fleet-mobile
+    source: shared/build.gradle.kts
+    description: The Kotlin code both platforms will share. Today it holds the repository status model and the
+      rule for what needs attention.
+  - id: maintainer
+    kind: person
+    type: user
+    name: Maintainer
+    description: Watches the fleet's bots, CI and pull requests from a phone.
+  - id: android-app
+    kind: container
+    type: mobile
+    name: Android app
+    description: The planned app with a list of repositories and their status (FR4).
+    technology: Kotlin
+    parent: fleet-mobile
+    status: planned
+  - id: zer0-id
+    kind: system
+    type: system
+    name: zer0-id
+    description: The planned sign-in for data that is not public (FR8).
+    external: true
+    status: planned
+    design: zer0-id
+relations:
+  - from: wf-ci
+    to: bamr87-bamr87
+    label: standard-ci.yml
+    source: .github/workflows/ci.yml
+  - from: maintainer
+    to: android-app
+    label: checks the fleet
+  - from: android-app
+    to: shared
+    label: status model
+    technology: Kotlin
+  - from: android-app
+    to: bamr87-bamr87
+    kind: calls
+    label: fetches fleet data (FR3)
+    technology: HTTPS, Ktor
+  - from: android-app
+    to: zer0-id
+    kind: calls
+    label: signs in (FR8)
+    technology: OpenID Connect
+views:
+  - id: landscape
+    name: Landscape
+    kind: landscape
+  - id: containers
+    name: Containers
+  - id: ci-components
+    name: CI components
+    kind: component
+    scope: ci

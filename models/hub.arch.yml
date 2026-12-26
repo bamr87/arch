@@ -1,0 +1,2509 @@
+schema: arch-model/v1
+name: bamr87
+description: 'The hub: registry, shared standards, control plane and the Harness Console.'
+owner: Amr
+elements:
+  - id: bamr87
+    kind: system
+    type: system
+    name: bamr87
+    description: 'The hub: registry, shared standards, control plane and the Harness Console.'
+  - id: archify
+    kind: container
+    type: cli
+    name: archify
+    description: JSON-IR diagram renderers (architecture / workflow / sequence / dataflow / lifecycle).
+    technology: JavaScript
+    parent: bamr87
+    source: .agents/skills/archify/package.json
+  - id: archify-bin
+    kind: component
+    type: module
+    name: bin
+    technology: JavaScript
+    parent: archify
+    source: .agents/skills/archify/bin
+  - id: archify-delta
+    kind: component
+    type: module
+    name: delta
+    technology: JavaScript
+    parent: archify
+    source: .agents/skills/archify/delta/architecture-delta.mjs
+  - id: archify-recipes
+    kind: component
+    type: module
+    name: recipes
+    technology: JavaScript
+    parent: archify
+    source: .agents/skills/archify/recipes/scenarios.mjs
+  - id: archify-renderers
+    kind: component
+    type: module
+    name: renderers
+    technology: JavaScript
+    parent: archify
+    source: .agents/skills/archify/renderers
+  - id: archify-scripts
+    kind: component
+    type: module
+    name: scripts
+    technology: JavaScript
+    parent: archify
+    source: .agents/skills/archify/scripts
+  - id: console-backend
+    kind: component
+    type: module
+    name: backend
+    description: 'Python packages the console runs beside its FastAPI app: the Django backend for accounts and settings,
+      and the MCP layer for agents.'
+    technology: Python
+    parent: console
+    source: tools/console/backend
+  - id: backups
+    kind: container
+    type: storage
+    name: Backups
+    technology: Cloud Storage
+    parent: bamr87
+    source: infra/gcp/node/main.tf
+    description: A planned bucket for the cloud machine's backups. It exists only once node.enabled is true.
+    status: planned
+  - id: bamr87-bamr87
+    kind: system
+    type: system
+    name: bamr87/bamr87
+    external: true
+    design: hub
+    description: 'This repository again: its own reusable workflow ai-lane.yml, called by the weekly workflows as
+      other repositories call it.'
+  - id: ci
+    kind: container
+    type: pipeline
+    name: CI
+    description: Automation on GitHub, started by workflow dispatch, schedule, pull request, push.
+    technology: GitHub Actions
+    parent: bamr87
+  - id: wf-ai-lane
+    kind: component
+    type: pipeline
+    name: ai-lane
+    description: Runs on workflow_call.
+    parent: ci
+    source: .github/workflows/ai-lane.yml
+  - id: wf-ai-runner-contract
+    kind: component
+    type: pipeline
+    name: ai-runner-contract
+    description: Runs on pull_request, push.
+    parent: ci
+    source: .github/workflows/ai-runner-contract.yml
+  - id: wf-api-keys
+    kind: component
+    type: pipeline
+    name: 🔑 API Key Watch
+    description: Runs on schedule, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/api-keys.yml
+  - id: wf-assist-browser
+    kind: component
+    type: pipeline
+    name: Assist browser
+    description: Runs on pull_request, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/assist-browser.yml
+  - id: wf-backlog-fanout
+    kind: component
+    type: pipeline
+    name: backlog-fanout
+    description: Runs on schedule, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/backlog-fanout.yml
+  - id: wf-build-dash
+    kind: component
+    type: pipeline
+    name: 🛰️ Build & Deploy Dash
+    description: Runs on push, pull_request, schedule, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/build-dash.yml
+  - id: wf-claude
+    kind: component
+    type: pipeline
+    name: Claude
+    description: Runs on issue_comment, pull_request_review_comment, pull_request_review, issues.
+    parent: ci
+    source: .github/workflows/claude.yml
+  - id: wf-conformance
+    kind: component
+    type: pipeline
+    name: Conformance
+    description: Runs on pull_request.
+    parent: ci
+    source: .github/workflows/conformance.yml
+  - id: wf-console-web
+    kind: component
+    type: pipeline
+    name: Console page
+    description: Runs on pull_request, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/console-web.yml
+  - id: wf-deep-dive
+    kind: component
+    type: pipeline
+    name: 🔬 Deep-dive tracker
+    description: Runs on schedule, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/deep-dive.yml
+  - id: wf-drift-check
+    kind: component
+    type: pipeline
+    name: 🚧 Drift Check
+    description: Runs on push, pull_request, schedule, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/drift-check.yml
+  - id: wf-fanout
+    kind: component
+    type: pipeline
+    name: fanout
+    description: Runs on workflow_dispatch.
+    parent: ci
+    source: .github/workflows/fanout.yml
+  - id: wf-fleet-conformance
+    kind: component
+    type: pipeline
+    name: fleet-conformance
+    description: Runs on workflow_call.
+    parent: ci
+    source: .github/workflows/fleet-conformance.yml
+  - id: wf-fleet-engines-contract
+    kind: component
+    type: pipeline
+    name: fleet-engines-contract
+    description: Runs on pull_request, push.
+    parent: ci
+    source: .github/workflows/fleet-engines-contract.yml
+  - id: wf-fleet-pm
+    kind: component
+    type: pipeline
+    name: Fleet PM review
+    description: Runs on schedule, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/fleet-pm.yml
+  - id: wf-fleet-pulse
+    kind: component
+    type: pipeline
+    name: 🩺 Fleet Pulse
+    description: Runs on schedule, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/fleet-pulse.yml
+  - id: wf-fleet-snapshots
+    kind: component
+    type: pipeline
+    name: 📸 Fleet snapshots
+    description: Runs on schedule, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/fleet-snapshots.yml
+  - id: wf-fleet-verify
+    kind: component
+    type: pipeline
+    name: fleet-verify
+    description: Runs on workflow_call.
+    parent: ci
+    source: .github/workflows/fleet-verify.yml
+  - id: wf-infra
+    kind: component
+    type: pipeline
+    name: infra
+    description: Runs on pull_request, push.
+    parent: ci
+    source: .github/workflows/infra.yml
+  - id: wf-instance-check
+    kind: component
+    type: pipeline
+    name: instance-check
+    description: Runs on workflow_call.
+    parent: ci
+    source: .github/workflows/instance-check.yml
+  - id: wf-issue-pipeline
+    kind: component
+    type: pipeline
+    name: 🧭 Issue Pipeline
+    description: Runs on schedule, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/issue-pipeline.yml
+  - id: wf-jev-conflicts
+    kind: component
+    type: pipeline
+    name: 🧩 JEV — conflict triage
+    description: Runs on schedule, push, repository_dispatch, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/jev-conflicts.yml
+  - id: wf-jev-number
+    kind: component
+    type: pipeline
+    name: 🔢 JEV — assign numbers at merge
+    description: Runs on push, issues, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/jev-number.yml
+  - id: wf-langchain-kit
+    kind: component
+    type: pipeline
+    name: langchain-kit
+    description: Runs on pull_request, push.
+    parent: ci
+    source: .github/workflows/langchain-kit.yml
+  - id: wf-link-check
+    kind: component
+    type: pipeline
+    name: 🔗 Link check
+    description: Runs on schedule, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/link-check.yml
+  - id: wf-markdown-oneline
+    kind: component
+    type: pipeline
+    name: markdown-oneline
+    description: Runs on pull_request, push.
+    parent: ci
+    source: .github/workflows/markdown-oneline.yml
+  - id: wf-pr-ai-review
+    kind: component
+    type: pipeline
+    name: AI review
+    description: Runs on pull_request, workflow_dispatch, workflow_call.
+    parent: ci
+    source: .github/workflows/pr-ai-review.yml
+  - id: wf-pr-events
+    kind: component
+    type: pipeline
+    name: PR events
+    description: Runs on pull_request.
+    parent: ci
+    source: .github/workflows/pr-events.yml
+  - id: wf-pr-review
+    kind: component
+    type: pipeline
+    name: PR review
+    description: Runs on workflow_run, workflow_call.
+    parent: ci
+    source: .github/workflows/pr-review.yml
+  - id: wf-prettier
+    kind: component
+    type: pipeline
+    name: prettier
+    description: Runs on pull_request.
+    parent: ci
+    source: .github/workflows/prettier.yml
+  - id: wf-publish-kits
+    kind: component
+    type: pipeline
+    name: publish-kits
+    description: Runs on push, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/publish-kits.yml
+  - id: wf-python-tests
+    kind: component
+    type: pipeline
+    name: 🐍 Python Tests
+    description: Runs on pull_request, push, schedule, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/python-tests.yml
+  - id: wf-qa-lead
+    kind: component
+    type: pipeline
+    name: QA Lead
+    description: Runs on pull_request, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/qa-lead.yml
+  - id: wf-reconcile-registry
+    kind: component
+    type: pipeline
+    name: 🧭 Reconcile Registry
+    description: Runs on schedule, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/reconcile-registry.yml
+  - id: wf-release-please
+    kind: component
+    type: pipeline
+    name: release-please
+    description: Runs on workflow_call.
+    parent: ci
+    source: .github/workflows/release-please.yml
+  - id: wf-repo-evolution
+    kind: component
+    type: pipeline
+    name: 🌿 Repo Evolution
+    description: Runs on schedule, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/repo-evolution.yml
+  - id: wf-repo-scout
+    kind: component
+    type: pipeline
+    name: 🔭 Repo Scout
+    description: Runs on schedule, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/repo-scout.yml
+  - id: wf-schema-vendor
+    kind: component
+    type: pipeline
+    name: 🔺 Schema Vendor Sync
+    description: Runs on schedule, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/schema-vendor.yml
+  - id: wf-scorecard-sweep
+    kind: component
+    type: pipeline
+    name: 🛡️ Scorecard sweep
+    description: Runs on schedule, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/scorecard-sweep.yml
+  - id: wf-site-quality
+    kind: component
+    type: pipeline
+    name: site-quality
+    description: Runs on workflow_call.
+    parent: ci
+    source: .github/workflows/site-quality.yml
+  - id: wf-site-quality-selftest
+    kind: component
+    type: pipeline
+    name: site-quality self-test
+    description: Runs on pull_request, push, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/site-quality-selftest.yml
+  - id: wf-spec-gate
+    kind: component
+    type: pipeline
+    name: spec-gate
+    description: Runs on workflow_call.
+    parent: ci
+    source: .github/workflows/spec-gate.yml
+  - id: wf-standard-ci
+    kind: component
+    type: pipeline
+    name: standard-ci
+    description: Runs on workflow_call.
+    parent: ci
+    source: .github/workflows/standard-ci.yml
+  - id: wf-standard-lint
+    kind: component
+    type: pipeline
+    name: standard-lint
+    description: Runs on workflow_call.
+    parent: ci
+    source: .github/workflows/standard-lint.yml
+  - id: wf-stargazer
+    kind: component
+    type: pipeline
+    name: ⭐ Stargazer
+    description: Runs on schedule, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/stargazer.yml
+  - id: wf-token-rotation
+    kind: component
+    type: pipeline
+    name: 🔑 Token Rotation
+    description: Runs on schedule, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/token-rotation.yml
+  - id: wf-update-submodules
+    kind: component
+    type: pipeline
+    name: 🔀 Update Submodules
+    description: Runs on schedule, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/update-submodules.yml
+  - id: wf-verify
+    kind: component
+    type: pipeline
+    name: Verify
+    description: Runs on pull_request, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/verify.yml
+  - id: wf-weekly-closeout
+    kind: component
+    type: pipeline
+    name: weekly-closeout
+    description: Runs on schedule, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/weekly-closeout.yml
+  - id: wf-weekly-finalize
+    kind: component
+    type: pipeline
+    name: weekly-finalize
+    description: Runs on schedule, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/weekly-finalize.yml
+  - id: wf-weekly-gather
+    kind: component
+    type: pipeline
+    name: weekly-gather
+    description: Runs on schedule, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/weekly-gather.yml
+  - id: console
+    kind: container
+    name: console
+    parent: bamr87
+    port: 4001
+    env:
+      GIT_CONFIG_COUNT: '1'
+      GIT_CONFIG_KEY_0: safe.directory
+      GIT_CONFIG_VALUE_0: '*'
+      CONSOLE_HOST: 0.0.0.0
+      CONSOLE_PORT: '4001'
+      CONSOLE_UDS: /home/vscode/.dash-run/console.sock
+      FLEET_HOME: ${FLEET_HOME}
+      DASH_CONSOLE_JOBS: /home/vscode/.dash-run/jobs
+      DASH_CONSOLE_STATE: /home/vscode/.dash-run/state
+      PYTHONDONTWRITEBYTECODE: '1'
+      GH_TOKEN: ${GH_TOKEN}
+      FLEET_TOKEN: ${FLEET_TOKEN}
+      GITHUB_TOKEN: ${GITHUB_TOKEN}
+      CLAUDE_CODE_OAUTH_TOKEN: ${CLAUDE_CODE_OAUTH_TOKEN}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY}
+      DASH_CONSOLE_TOKEN: ${DASH_CONSOLE_TOKEN}
+      DASH_CONSOLE_ALLOWED_HOSTS: ${DASH_CONSOLE_ALLOWED_HOSTS}
+      DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY}
+      GITHUB_OAUTH_CLIENT_ID: ${GITHUB_OAUTH_CLIENT_ID}
+      GITHUB_OAUTH_CLIENT_SECRET: ${GITHUB_OAUTH_CLIENT_SECRET}
+      PHOENIX_COLLECTOR_ENDPOINT: http://phoenix:6006
+      PHOENIX_UI_URL: http://127.0.0.1:${PHOENIX_PORT:-6006}
+      DASH_LAKE_DIR: /workspace/.dash-lake
+      ES_URL: http://elasticsearch:9200
+      KIBANA_URL: http://kibana:5601
+      GRAFANA_URL: http://grafana:3000
+      LOGSTASH_URL: http://logstash:8088
+      QDRANT_URL: http://qdrant:6333
+      PROMETHEUS_URL: http://prometheus:9090
+      OTEL_COLLECTOR_URL: http://otel-collector:13133
+      STARS_OTLP_ENDPOINT: http://otel-collector:4318
+      OLLAMA_URL: ${OLLAMA_URL}
+      AGENTS_OBSERVE_URL: ${AGENTS_OBSERVE_URL}
+      AGENTS_OBSERVE_TEXT: ${AGENTS_OBSERVE_TEXT}
+      LANGGRAPH_URL: http://langgraph:2024
+    source: docker-compose.yml
+    description: "The Harness Console's server: the web page, its API, accounts, and a runner for an allowlist of
+      jobs. It holds the GitHub and Claude tokens."
+    technology: Python, FastAPI
+    zone: private
+  - id: db
+    kind: container
+    type: database
+    name: db
+    technology: PostgreSQL
+    parent: bamr87
+    image: postgres:18-alpine
+    port: 5432
+    env:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_INITDB_ARGS: --encoding=UTF8 --lc-collate=C --lc-ctype=C
+      FLEET_DB_PASSWORD: ${FLEET_DB_PASSWORD}
+    source: docker-compose.yml
+    description: "The Postgres server the fleet shares: the wiki's database, and one database and role for each
+      project that declares database: true."
+    zone: private
+  - id: devenv
+    kind: container
+    name: devenv
+    parent: bamr87
+    port: 4000
+    env:
+      NODE_ENV: ${NODE_ENV}
+      PYTHONDONTWRITEBYTECODE: '1'
+      PYTHONUNBUFFERED: '1'
+      GH_TOKEN: ${GH_TOKEN}
+      FLEET_TOKEN: ${FLEET_TOKEN}
+      GITHUB_TOKEN: ${GITHUB_TOKEN}
+      CLAUDE_CODE_OAUTH_TOKEN: ${CLAUDE_CODE_OAUTH_TOKEN}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY}
+      PHOENIX_COLLECTOR_ENDPOINT: http://phoenix:6006
+      PHOENIX_UI_URL: http://127.0.0.1:${PHOENIX_PORT:-6006}
+      DASH_LAKE_DIR: /workspace/.dash-lake
+      DASH_SERVE_HOST: 0.0.0.0
+      ES_URL: http://elasticsearch:9200
+      KIBANA_URL: http://kibana:5601
+      GRAFANA_URL: http://grafana:3000
+      LOGSTASH_URL: http://logstash:8088
+      QDRANT_URL: http://qdrant:6333
+      PROMETHEUS_URL: http://prometheus:9090
+      OTEL_COLLECTOR_URL: http://otel-collector:13133
+      STARS_OTLP_ENDPOINT: http://otel-collector:4318
+      OLLAMA_URL: ${OLLAMA_URL}
+    source: docker-compose.yml
+    type: cli
+    description: 'A development shell in a container: the dash command line, the generators, and the dev servers
+      of projects without a compose file.'
+    tags:
+      - dev
+    zone: private
+  - id: elasticsearch
+    kind: container
+    type: search
+    name: elasticsearch
+    technology: Elasticsearch
+    parent: bamr87
+    image: elasticsearch:9.5.3
+    port: 9200
+    env:
+      discovery.type: single-node
+      xpack.security.enabled: 'false'
+      ES_JAVA_OPTS: -Xms${ES_HEAP:-512m} -Xmx${ES_HEAP:-512m}
+      xpack.license.self_generated.type: basic
+      cluster.routing.allocation.disk.threshold_enabled: 'true'
+    source: docker-compose.yml
+    description: "Holds every log of the fleet: CI runs, containers, Claude Code events, a node's system journal
+      and its triage verdicts."
+    zone: private
+    data: confidential
+  - id: filebeat
+    kind: container
+    name: filebeat
+    parent: bamr87
+    image: elastic/filebeat:9.5.3
+    source: docker-compose.yml
+    type: worker
+    description: Reads the logs of labelled containers through the Docker socket and ships them to Logstash.
+    technology: Filebeat
+    zone: private
+  - id: fleet-assist
+    kind: container
+    type: library
+    name: fleet-assist
+    description: "The fleet's page bridge: a zero-dependency <fleet-assist> web component that lets an assistant
+      session see the page a person has open and, as far as they allow, use it — through the Harness Console on
+      their own machine. Spec: bamr87/bamr87 specs/ASSIST.md."
+    technology: TypeScript
+    parent: bamr87
+    source: templates/assistant/package.json
+  - id: fleet-engines
+    kind: container
+    type: library
+    name: fleet-engines
+    description: "The fleet's pure engines, versioned once: fleet/v1 manifest parse + emit, workflow facts, the
+      audit rulebook, metrics, the harness scorecard and trip wires, and the GithubClient contract every console
+      implements over its own fetch. Consumed by dependency by GitFactory and zer0-CMS."
+    technology: TypeScript
+    parent: bamr87
+    source: templates/fleet-engines/package.json
+  - id: fleet-engines-fleet
+    kind: component
+    type: module
+    name: fleet
+    technology: TypeScript
+    parent: fleet-engines
+    source: templates/fleet-engines/src/fleet
+  - id: fleet-engines-github
+    kind: component
+    type: module
+    name: github
+    technology: TypeScript
+    parent: fleet-engines
+    source: templates/fleet-engines/src/github
+  - id: fleet-engines-harness
+    kind: component
+    type: module
+    name: harness
+    technology: TypeScript
+    parent: fleet-engines
+    source: templates/fleet-engines/src/harness
+  - id: fleet-engines-index
+    kind: component
+    type: module
+    name: index
+    technology: TypeScript
+    parent: fleet-engines
+    source: templates/fleet-engines/src/index.ts
+  - id: fleet-feedback
+    kind: container
+    type: library
+    name: fleet-feedback
+    description: "Universal 'Improve this page' widget: a zero-dependency <fleet-feedback> web component that files
+      a prefilled GitHub issue with page context, environment, and captured console errors. Spec: bamr87/bamr87
+      specs/FEEDBACK.md."
+    technology: TypeScript
+    parent: bamr87
+    source: templates/feedback/package.json
+  - id: fleet-feedback-adapters
+    kind: component
+    type: module
+    name: adapters
+    technology: TypeScript
+    parent: fleet-feedback
+    source: templates/feedback/adapters
+  - id: fleet-feedback-archive
+    kind: component
+    type: module
+    name: archive
+    technology: TypeScript
+    parent: fleet-feedback
+    source: templates/feedback/archive
+  - id: fleet_langchain
+    kind: container
+    type: cli
+    name: fleet_langchain
+    description: "LangChain and LangGraph under the bamr87 fleet's AI contract: Claude over Claude Code OAuth, the
+      node's pinned local model, caps and a run record per call"
+    technology: Python
+    parent: bamr87
+    source: templates/langchain/fleet_langchain
+  - id: fleet_langchain-chain
+    kind: component
+    type: module
+    name: chain
+    description: '`fleet_chat_model`: the one entry point a fleet app or the harness builds its model from.'
+    technology: Python
+    parent: fleet_langchain
+    source: templates/langchain/fleet_langchain/chain.py
+  - id: fleet_langchain-claude_code
+    kind: component
+    type: module
+    name: claude_code
+    description: Claude as a LangChain chat model, through the Claude Code CLI on the user's OAuth login.
+    technology: Python
+    parent: fleet_langchain
+    source: templates/langchain/fleet_langchain/claude_code.py
+  - id: fleet_langchain-contract
+    kind: component
+    type: module
+    name: contract
+    description: The fleet's AI contract for LangChain, as plain data and pure functions.
+    technology: Python
+    parent: fleet_langchain
+    source: templates/langchain/fleet_langchain/contract.py
+  - id: fleet_langchain-local
+    kind: component
+    type: module
+    name: local
+    description: The node's pinned local model as a LangChain chat model, and the callback that records its 
+      runs.
+    technology: Python
+    parent: fleet_langchain
+    source: templates/langchain/fleet_langchain/local.py
+  - id: tools
+    kind: container
+    type: cli
+    name: Fleet tools
+    description: The fleet's Python tools. All of them build on fleetcore, the shared core for status, graph, 
+      pull request queue, nodes and settings; JEV plans and runs agent work.
+    technology: Python
+    parent: bamr87
+    source: tools
+  - id: grafana
+    kind: container
+    name: grafana
+    parent: bamr87
+    image: grafana/grafana:12.4
+    port: 3000
+    env:
+      GF_SECURITY_ALLOW_EMBEDDING: 'true'
+      GF_AUTH_ANONYMOUS_ENABLED: 'true'
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      GF_AUTH_BASIC_ENABLED: 'false'
+      GF_USERS_DEFAULT_THEME: dark
+      GF_ANALYTICS_REPORTING_ENABLED: 'false'
+      GF_ANALYTICS_CHECK_FOR_UPDATES: 'false'
+      GF_ELASTIC_URL: http://elasticsearch:9200
+    source: docker-compose.yml
+    type: webapp
+    description: Dashboards for spend, logs, stars and a node's hardware, embedded in the console.
+    technology: Grafana
+    zone: private
+  - id: harness-console-ui
+    kind: container
+    type: library
+    name: harness-console-ui
+    description: React components for the Harness Console's design language, extracted from the console's 
+      former hand-written page (the live page is tools/console/web)
+    technology: TypeScript, React
+    parent: bamr87
+    source: tools/console/design-system/package.json
+  - id: harness-console-ui-appheader
+    kind: component
+    type: module
+    name: AppHeader
+    technology: TypeScript
+    parent: harness-console-ui
+    source: tools/console/design-system/src/AppHeader.tsx
+  - id: harness-console-ui-banner
+    kind: component
+    type: module
+    name: Banner
+    technology: TypeScript
+    parent: harness-console-ui
+    source: tools/console/design-system/src/Banner.tsx
+  - id: harness-console-ui-barlist
+    kind: component
+    type: module
+    name: BarList
+    technology: TypeScript
+    parent: harness-console-ui
+    source: tools/console/design-system/src/BarList.tsx
+  - id: harness-console-ui-button
+    kind: component
+    type: module
+    name: Button
+    technology: TypeScript
+    parent: harness-console-ui
+    source: tools/console/design-system/src/Button.tsx
+  - id: harness-console-ui-card
+    kind: component
+    type: module
+    name: Card
+    technology: TypeScript
+    parent: harness-console-ui
+    source: tools/console/design-system/src/Card.tsx
+  - id: harness-console-ui-cardgrid
+    kind: component
+    type: module
+    name: CardGrid
+    technology: TypeScript
+    parent: harness-console-ui
+    source: tools/console/design-system/src/CardGrid.tsx
+  - id: harness-console-ui-chip
+    kind: component
+    type: module
+    name: Chip
+    technology: TypeScript
+    parent: harness-console-ui
+    source: tools/console/design-system/src/Chip.tsx
+  - id: harness-console-ui-columnchart
+    kind: component
+    type: module
+    name: ColumnChart
+    technology: TypeScript
+    parent: harness-console-ui
+    source: tools/console/design-system/src/ColumnChart.tsx
+  - id: harness-console-ui-consoleroot
+    kind: component
+    type: module
+    name: ConsoleRoot
+    technology: TypeScript
+    parent: harness-console-ui
+    source: tools/console/design-system/src/ConsoleRoot.tsx
+  - id: harness-console-ui-credentialrow
+    kind: component
+    type: module
+    name: CredentialRow
+    technology: TypeScript
+    parent: harness-console-ui
+    source: tools/console/design-system/src/CredentialRow.tsx
+  - id: harness-console-ui-cx
+    kind: component
+    type: module
+    name: cx
+    technology: TypeScript
+    parent: harness-console-ui
+    source: tools/console/design-system/src/cx.ts
+  - id: harness-console-ui-field
+    kind: component
+    type: module
+    name: Field
+    technology: TypeScript
+    parent: harness-console-ui
+    source: tools/console/design-system/src/Field.tsx
+  - id: harness-console-ui-hero
+    kind: component
+    type: module
+    name: Hero
+    technology: TypeScript
+    parent: harness-console-ui
+    source: tools/console/design-system/src/Hero.tsx
+  - id: harness-console-ui-index
+    kind: component
+    type: module
+    name: index
+    technology: TypeScript
+    parent: harness-console-ui
+    source: tools/console/design-system/src/index.ts
+  - id: harness-console-ui-logview
+    kind: component
+    type: module
+    name: LogView
+    technology: TypeScript
+    parent: harness-console-ui
+    source: tools/console/design-system/src/LogView.tsx
+  - id: harness-console-ui-meter
+    kind: component
+    type: module
+    name: Meter
+    technology: TypeScript
+    parent: harness-console-ui
+    source: tools/console/design-system/src/Meter.tsx
+  - id: harness-console-ui-pillarmeter
+    kind: component
+    type: module
+    name: PillarMeter
+    technology: TypeScript
+    parent: harness-console-ui
+    source: tools/console/design-system/src/PillarMeter.tsx
+  - id: harness-console-ui-section
+    kind: component
+    type: module
+    name: Section
+    technology: TypeScript
+    parent: harness-console-ui
+    source: tools/console/design-system/src/Section.tsx
+  - id: harness-console-ui-stattile
+    kind: component
+    type: module
+    name: StatTile
+    technology: TypeScript
+    parent: harness-console-ui
+    source: tools/console/design-system/src/StatTile.tsx
+  - id: harness-console-ui-status
+    kind: component
+    type: module
+    name: Status
+    technology: TypeScript
+    parent: harness-console-ui
+    source: tools/console/design-system/src/Status.tsx
+  - id: harness-console-ui-table
+    kind: component
+    type: module
+    name: Table
+    technology: TypeScript
+    parent: harness-console-ui
+    source: tools/console/design-system/src/Table.tsx
+  - id: harness-console-ui-tabs
+    kind: component
+    type: module
+    name: Tabs
+    technology: TypeScript
+    parent: harness-console-ui
+    source: tools/console/design-system/src/Tabs.tsx
+  - id: harness-console-ui-toast
+    kind: component
+    type: module
+    name: Toast
+    technology: TypeScript
+    parent: harness-console-ui
+    source: tools/console/design-system/src/Toast.tsx
+  - id: harness-console-ui-toolbar
+    kind: component
+    type: module
+    name: Toolbar
+    technology: TypeScript
+    parent: harness-console-ui
+    source: tools/console/design-system/src/Toolbar.tsx
+  - id: harness-console-web
+    kind: container
+    type: webapp
+    name: harness-console-web
+    description: The Harness Console front end — React + Mantine, served by tools/console/app.py and published
+      static to GitHub Pages
+    technology: TypeScript, React
+    parent: bamr87
+    source: tools/console/web/package.json
+  - id: harness-console-web-api
+    kind: component
+    type: module
+    name: api
+    technology: TypeScript
+    parent: harness-console-web
+    source: tools/console/web/src/api
+  - id: harness-console-web-assist
+    kind: component
+    type: module
+    name: assist
+    technology: TypeScript
+    parent: harness-console-web
+    source: tools/console/web/src/assist
+  - id: harness-console-web-components
+    kind: component
+    type: module
+    name: components
+    technology: TypeScript
+    parent: harness-console-web
+    source: tools/console/web/src/components
+  - id: harness-console-web-github
+    kind: component
+    type: module
+    name: github
+    technology: TypeScript
+    parent: harness-console-web
+    source: tools/console/web/src/github
+  - id: harness-console-web-jobs
+    kind: component
+    type: module
+    name: jobs
+    technology: TypeScript
+    parent: harness-console-web
+    source: tools/console/web/src/jobs
+  - id: harness-console-web-langgraph
+    kind: component
+    type: module
+    name: langgraph
+    technology: TypeScript
+    parent: harness-console-web
+    source: tools/console/web/src/langgraph
+  - id: harness-console-web-lib
+    kind: component
+    type: module
+    name: lib
+    technology: TypeScript
+    parent: harness-console-web
+    source: tools/console/web/src/lib
+  - id: harness-console-web-main
+    kind: component
+    type: module
+    name: main
+    technology: TypeScript
+    parent: harness-console-web
+    source: tools/console/web/src/main.tsx
+  - id: harness-console-web-nav
+    kind: component
+    type: module
+    name: nav
+    technology: TypeScript
+    parent: harness-console-web
+    source: tools/console/web/src/nav.ts
+  - id: harness-console-web-pages
+    kind: component
+    type: module
+    name: pages
+    technology: TypeScript
+    parent: harness-console-web
+    source: tools/console/web/src/pages
+  - id: harness-console-web-theme
+    kind: component
+    type: module
+    name: theme
+    technology: TypeScript
+    parent: harness-console-web
+    source: tools/console/web/src/theme.ts
+  - id: kibana
+    kind: container
+    name: kibana
+    parent: bamr87
+    image: kibana:9.5.3
+    port: 5601
+    env:
+      ELASTICSEARCH_HOSTS: http://elasticsearch:9200
+      SERVER_PUBLICBASEURL: http://127.0.0.1:${KIBANA_PORT:-5601}
+      TELEMETRY_OPTIN: 'false'
+      SERVER_SECURITYRESPONSEHEADERS_DISABLEEMBEDDING: 'false'
+    source: docker-compose.yml
+    type: webapp
+    description: Search and dashboards over the log store, for people.
+    technology: Kibana
+    zone: private
+  - id: langgraph
+    kind: container
+    name: langgraph
+    parent: bamr87
+    image: python:3.14-slim
+    port: 2024
+    env:
+      DASH_CONSOLE_URL: http://console:4001
+      DASH_CONSOLE_HOST_HEADER: 127.0.0.1:4001
+      OLLAMA_URL: ${OLLAMA_URL}
+      PYTHONPATH: /workspace/tools/console
+      FLEET_LLM_RUN_LOG: /state/runs.jsonl
+      LANGSMITH_TRACING: 'false'
+      PYTHONDONTWRITEBYTECODE: '1'
+      PIP_DISABLE_PIP_VERSION_CHECK: '1'
+    source: docker-compose.yml
+    description: Runs the console's LangChain agent on the local model, behind LangGraph's own API. Off until 
+      langchain.enabled is true.
+    technology: Python, LangGraph
+    zone: private
+  - id: logstash
+    kind: container
+    name: logstash
+    parent: bamr87
+    image: logstash:9.5.3
+    port: 5044
+    env:
+      LS_JAVA_OPTS: -Xms${LS_HEAP:-512m} -Xmx${LS_HEAP:-512m}
+      ELASTIC_HOSTS: http://elasticsearch:9200
+      xpack.monitoring.enabled: 'false'
+    source: docker-compose.yml
+    type: pipeline
+    description: 'The one path into the log store: it removes secrets, gives every line the same fields and routes
+      it to its data stream.'
+    technology: Logstash
+    zone: private
+  - id: mcp
+    kind: container
+    name: mcp
+    parent: bamr87
+    image: python:3.14-slim
+    port: 4002
+    env:
+      DASH_CONSOLE_URL: http://console:4001
+      FLEET_HOME: ${FLEET_HOME}
+      DASH_CONSOLE_HOST_HEADER: 127.0.0.1:4001
+      HARNESS_MCP_ALLOW_WRITES: ${HARNESS_MCP_ALLOW_WRITES}
+      HARNESS_MCP_SCOPES: ${HARNESS_MCP_SCOPES}
+      HARNESS_MCP_ALLOW_HOSTS: ${HARNESS_MCP_ALLOW_HOSTS}
+      HARNESS_MCP_AUDIT: /audit/audit.jsonl
+      PYTHONDONTWRITEBYTECODE: '1'
+      PIP_DISABLE_PIP_VERSION_CHECK: '1'
+    source: docker-compose.yml
+    type: gateway
+    description: Serves the console's API to agents as MCP tools over HTTP. Every request needs a bearer 
+      token; it only reads unless writes are switched on.
+    technology: Python, MCP
+    zone: dmz
+  - id: mcp-tunnel
+    kind: container
+    name: mcp-tunnel
+    parent: bamr87
+    image: cloudflare/cloudflared:latest
+    port: 2000
+    source: docker-compose.yml
+    type: gateway
+    description: Opens a Cloudflare quick tunnel to the MCP server, so an agent outside this machine can reach
+      it.
+    technology: cloudflared
+    zone: dmz
+  - id: mkdocs
+    kind: container
+    name: mkdocs
+    parent: bamr87
+    image: squidfunk/mkdocs-material
+    port: 8000
+    source: docker-compose.yml
+    type: webapp
+    description: Serves the documentation of the README repository as a MkDocs site with live reload.
+    technology: MkDocs
+    tags:
+      - dev
+    zone: private
+  - id: node
+    kind: container
+    name: Node
+    technology: Compute Engine
+    parent: bamr87
+    source: infra/gcp/node/main.tf
+    type: host
+    description: A planned Google Cloud machine that would run the platform as one more fleet node. 
+      node.enabled is false and nothing has been applied.
+    status: planned
+  - id: otel-collector
+    kind: container
+    name: otel-collector
+    parent: bamr87
+    image: otel/opentelemetry-collector-contrib:0.163.1
+    port: 4318
+    source: docker-compose.yml
+    type: worker
+    description: Receives telemetry from Claude Code and jobs over OTLP and sends metrics, logs and traces on 
+      to their stores.
+    technology: OpenTelemetry Collector
+    zone: private
+  - id: pgadmin
+    kind: container
+    name: pgadmin
+    parent: bamr87
+    image: dpage/pgadmin4:latest
+    port: 80
+    env:
+      PGADMIN_DEFAULT_EMAIL: ${PGADMIN_DEFAULT_EMAIL}
+      PGADMIN_DEFAULT_PASSWORD: ${PGADMIN_DEFAULT_PASSWORD}
+      PGADMIN_LISTEN_PORT: '80'
+    source: docker-compose.yml
+    type: webapp
+    description: Admin screen for the shared Postgres. Off by default.
+    technology: pgAdmin
+    tags:
+      - dev
+    zone: private
+  - id: phoenix
+    kind: container
+    name: phoenix
+    parent: bamr87
+    image: arizephoenix/phoenix:latest
+    port: 6006
+    env:
+      PHOENIX_WORKING_DIR: /mnt/data
+      PHOENIX_ENABLE_AUTH: ${PHOENIX_ENABLE_AUTH}
+    source: docker-compose.yml
+    type: webapp
+    description: Keeps and shows the traces of model calls and agent sessions, for the hub and for projects on
+      the shared network.
+    technology: Arize Phoenix
+    zone: private
+  - id: platform
+    kind: node
+    type: network
+    name: Platform
+    technology: Google VPC
+    source: infra/gcp/node/main.tf
+    description: The planned private network of the Google Cloud machine.
+    status: planned
+  - id: prometheus
+    kind: container
+    type: database
+    name: prometheus
+    technology: Prometheus
+    parent: bamr87
+    image: prom/prometheus:v3.13.4
+    port: 9090
+    source: docker-compose.yml
+    description: Stores Claude Code's usage metrics. On a node it also stores the host, GPU and triage 
+      metrics.
+    zone: private
+  - id: qdrant
+    kind: container
+    type: search
+    name: qdrant
+    technology: Vector store
+    parent: bamr87
+    image: qdrant/qdrant:v1.18.1
+    port: 6333
+    source: docker-compose.yml
+    description: Holds the vector index of the fleet's code, which code search asks.
+    zone: private
+  - id: redis
+    kind: container
+    type: cache
+    name: redis
+    technology: Redis
+    parent: bamr87
+    image: redis:8-alpine
+    port: 6379
+    source: docker-compose.yml
+    description: A cache for projects that choose the shared one. Nothing in the hub itself uses it.
+    zone: private
+  - id: site-quality-runner
+    kind: container
+    type: job
+    name: site-quality-runner
+    description: "Runtime of the hub's reusable site-quality.yml workflow: Lighthouse CI, axe-core and pa11y contrast
+      against a built Jekyll _site or live URLs. Exact pins + committed lockfile (Platform Architect decision; Dependabot
+      npm entry in .github/dependabot.yml)."
+    technology: JavaScript
+    parent: bamr87
+    source: .github/site-quality/package.json
+  - id: tui
+    kind: container
+    name: tui
+    parent: bamr87
+    env:
+      GIT_CONFIG_COUNT: '1'
+      GIT_CONFIG_KEY_0: safe.directory
+      GIT_CONFIG_VALUE_0: '*'
+      PYTHONDONTWRITEBYTECODE: '1'
+      TERM: ${TERM}
+      COLORTERM: ${COLORTERM}
+      DASH_DOCKER_HOST: ${DASH_DOCKER_HOST}
+      TUI_SKIP_INSTALL: ${TUI_SKIP_INSTALL}
+      GH_TOKEN: ${GH_TOKEN}
+      DASH_CONSOLE_URL: ${DASH_CONSOLE_URL}
+      FLEET_HOME: ${FLEET_HOME}
+      DASH_CONSOLE_TOKEN: ${DASH_CONSOLE_TOKEN}
+    source: docker-compose.yml
+    type: cli
+    description: The console in a terminal. It talks to the console over a Unix socket and can look at Docker 
+      hosts over SSH.
+    technology: Python
+  - id: twindash
+    kind: container
+    type: cli
+    name: twindash
+    description: 'twindash: one machine definition, two dashboards — a terminal UI and Grafana — showing the same
+      boards.'
+    technology: Python
+    parent: bamr87
+    source: tools/twindash/twindash
+  - id: twindash-boards
+    kind: component
+    type: module
+    name: boards
+    description: "The boards, defined once for both UIs and shaped by the machine file: GPU rows only with GPUs,
+      a row per application kind that has probes, the uplink by name, mounts and disks from [host]. Metric names
+      carry the machine's prefix (xe_host_cp"
+    technology: Python
+    parent: twindash
+    source: tools/twindash/twindash/boards.py
+  - id: twindash-cli
+    kind: component
+    type: module
+    name: cli
+    description: twindash — one machine definition, two UIs (terminal and Grafana) showing the same boards.
+    technology: Python
+    parent: twindash
+    source: tools/twindash/twindash/cli.py
+  - id: twindash-collectors
+    kind: component
+    type: module
+    name: collectors
+    description: 'Collectors: what the exporter samples on the machine. Stdlib only, no root.'
+    technology: Python
+    parent: twindash
+    source: tools/twindash/twindash/collectors
+  - id: twindash-config
+    kind: component
+    type: module
+    name: config
+    description: 'A machine definition: one TOML file (machines/<name>.toml) merged over DEFAULTS. Everything machine-specific
+      — names, ports, sensors, mounts, thresholds, which containers get application probes, which terminal extras
+      exist — lives there; th'
+    technology: Python
+    parent: twindash
+    source: tools/twindash/twindash/config.py
+  - id: twindash-exporter
+    kind: component
+    type: module
+    name: exporter
+    description: 'The exporter: samples the machine and serves it twice, on <exporter.listen>:<exporter.port>.'
+    technology: Python
+    parent: twindash
+    source: tools/twindash/twindash/exporter.py
+  - id: twindash-grafana
+    kind: component
+    type: module
+    name: grafana
+    description: Board → Grafana dashboard JSON, plus Grafana's provisioning (datasources, dashboard 
+      provider).
+    technology: Python
+    parent: twindash
+    source: tools/twindash/twindash/grafana.py
+  - id: twindash-otlp
+    kind: component
+    type: module
+    name: otlp
+    description: "Traces to an OpenTelemetry backend (Arize Phoenix) over OTLP/HTTP, stdlib only: the few protobuf
+      messages a trace needs, encoded by hand, instead of the opentelemetry SDK a monitored machine's system python
+      doesn't have. (Phoenix's /v1/trac"
+    technology: Python
+    parent: twindash
+    source: tools/twindash/twindash/otlp.py
+  - id: twindash-session
+    kind: component
+    type: module
+    name: session
+    description: "The terminal UI on the machine: a tmux session (its own socket, so the machine's other tmux is
+      untouched) with a window per board — the same boards, in the same order, as the Grafana dashboards — then
+      the native live tools from [terminal.na"
+    technology: Python
+    parent: twindash
+    source: tools/twindash/twindash/session.py
+  - id: twindash-spec
+    kind: component
+    type: module
+    name: spec
+    description: The board model both UIs render. A board is rows of panels; every panel is a query plus 
+      presentation hints, and grafana.py and tui.py each turn the same Board into their own output — so the 
+      terminal and the web show the same elements from t
+    technology: Python
+    parent: twindash
+    source: tools/twindash/twindash/spec.py
+  - id: twindash-stack
+    kind: component
+    type: module
+    name: stack
+    description: "The machine side of the web UI: renders the stack's files from the machine definition (compose
+      project with Prometheus, Grafana and node_exporter, all on the host network bound to loopback; Prometheus'
+      scrape config; Grafana's provisioning "
+    technology: Python
+    parent: twindash
+    source: tools/twindash/twindash/stack.py
+  - id: twindash-triage
+    kind: component
+    type: module
+    name: triage
+    description: triage — the journal, read continuously, grouped into patterns and judged.
+    technology: Python
+    parent: twindash
+    source: tools/twindash/twindash/triage
+  - id: twindash-tui
+    kind: component
+    type: module
+    name: tui
+    description: "Board → terminal. The same boards Grafana shows, from the same queries: PromQL against the machine's
+      Prometheus (instant for stats without a graph and tables, query_range for charts and sparklines) and the exporter's
+      live JSON for Live pane"
+    technology: Python
+    parent: twindash
+    source: tools/twindash/twindash/tui.py
+  - id: twindash-util
+    kind: component
+    type: module
+    name: util
+    description: 'Small shared helpers: sysfs/proc reads, formatting, ANSI, HTTP, rates. Stdlib only — this runs
+      on the monitored machine with its system python3 and nothing installed.'
+    technology: Python
+    parent: twindash
+    source: tools/twindash/twindash/util.py
+  - id: wiki
+    kind: container
+    name: wiki
+    parent: bamr87
+    image: requarks/wiki:2
+    port: 3000
+    env:
+      DB_TYPE: postgres
+      DB_HOST: db
+      DB_PORT: '5432'
+      DB_USER: ${DB_USER}
+      DB_PASS: ${DB_PASS}
+      DB_NAME: ${DB_NAME}
+      WIKI_ADMIN_EMAIL: ${WIKI_ADMIN_EMAIL}
+      WIKI_SITE_URL: ${WIKI_SITE_URL}
+    source: docker-compose.yml
+    type: webapp
+    description: Wiki.js over the documentation of the README repository.
+    technology: Wiki.js
+    zone: private
+  - id: maintainer
+    kind: person
+    type: user
+    name: Maintainer
+    description: Runs the fleet, approves changes and is the only one who merges.
+  - id: visitor
+    kind: person
+    type: user
+    name: Site visitor
+    description: Anyone who opens the public site.
+  - id: remote-agent
+    kind: system
+    type: system
+    name: Remote agent
+    description: An MCP client that runs elsewhere, such as a Grok bot. It reads the fleet through the tunnel 
+      with a bearer token.
+    external: true
+  - id: github
+    kind: system
+    type: system
+    name: GitHub
+    description: Holds the repositories, issues, pull requests and Actions that the hub reads and changes.
+    external: true
+    url: https://github.com
+  - id: claude
+    kind: system
+    type: system
+    name: Claude
+    description: Anthropic's models, reached through Claude Code for assistant answers, reviews and scheduled 
+      agent work.
+    external: true
+    url: https://www.anthropic.com
+  - id: cloudflare
+    kind: system
+    type: system
+    name: Cloudflare Tunnel
+    description: Gives the MCP server a public https address without an open port.
+    external: true
+  - id: fleet-projects
+    kind: system
+    type: system
+    name: Fleet projects
+    description: The other repositories of the fleet, checked out as submodules under projects/.
+    external: true
+    design: fleet
+  - id: model-plane
+    kind: system
+    type: system
+    name: Model plane
+    description: Local llama.cpp and speech servers for the fleet, owned by the model-plane repository.
+    external: true
+    design: model-plane
+  - id: agents-observe
+    kind: system
+    type: system
+    name: Agents Observe
+    description: Records the hook events of Claude Code sessions on this machine. It answers on loopback only.
+    external: true
+    url: https://github.com/simple10/agents-observe
+  - id: dash
+    kind: container
+    type: cli
+    name: dash
+    description: "The hub's command line: starts the stack, regenerates files, checks drift and runs the fleet's
+      jobs."
+    technology: Bash, Python
+    parent: bamr87
+  - id: site
+    kind: container
+    type: webapp
+    name: Public site
+    description: The console's page built as static files with a snapshot of its data. It has no server behind
+      it.
+    technology: GitHub Pages
+    parent: bamr87
+    zone: public
+    data: public
+    url: https://bamr87.github.io/bamr87/
+  - id: registry
+    kind: container
+    type: storage
+    name: Registries
+    description: 'The files in _data that say what the fleet is: projects, ports, settings, budgets, hosting and
+      roadmap. Everything else is generated from them.'
+    technology: YAML in git
+    parent: bamr87
+    data: public
+  - id: lake
+    kind: container
+    type: database
+    name: Lake
+    description: A local store of Actions runs, agent sessions and the assistant's audit rows, so reports need
+      no new API calls.
+    technology: SQLite
+    parent: bamr87
+    zone: private
+    data: confidential
+  - id: console-state
+    kind: container
+    type: database
+    name: Console state
+    description: The Django backend's accounts and secret key, and the history and logs of console jobs, on 
+      the console's own volume.
+    technology: SQLite, files
+    parent: bamr87
+    zone: private
+  - id: ollama
+    kind: container
+    name: Ollama
+    description: Serves the fleet's pinned local models on a node's GPU. It runs as a Podman unit from 
+      infra/ollama, not from compose.
+    technology: Local LLM
+    parent: bamr87
+    zone: private
+    port: 11434
+  - id: node-exporter
+    kind: container
+    name: node-exporter
+    description: Reports a node's CPU, memory, disks and GPU. Only the overlay compose/x870e.yml adds it.
+    technology: node_exporter
+    parent: bamr87
+    zone: private
+    port: 9100
+  - id: console-mcp_layer
+    kind: component
+    type: module
+    name: mcp_layer
+    description: Harness Console MCP layer — the console's HTTP API as an MCP server (see 
+      ../docs/mcp-layer.md).
+    technology: Python
+    parent: console
+    source: tools/console/mcp_layer
+  - id: fleet-mcp-tunnel
+    kind: container
+    name: fleet-mcp-tunnel
+    description: 'The same tunnel as a Podman unit, with a fixed name: it opens the MCP server to agents outside
+      this machine.'
+    parent: bamr87
+    image: docker.io/cloudflare/cloudflared:latest
+    port: 2000
+    source: infra/cloudflared/fleet-mcp-tunnel.container
+    type: gateway
+    technology: cloudflared
+  - id: tools-fleetcore
+    kind: component
+    type: module
+    name: fleetcore
+    technology: Python
+    parent: tools
+    source: tools/fleetcore
+  - id: tools-jev
+    kind: component
+    type: module
+    name: jev
+    description: 'File: tools/jev/__init__.py Description: JEV — the harness-level agent logic engine. Its first
+      capability is              a tiered, mostly-deterministic PR CONFLICT triage and resolution              engine,
+      and the conflict-free NUMBERING '
+    technology: Python
+    parent: tools
+    source: tools/jev
+  - id: tools-tui
+    kind: component
+    type: module
+    name: tui
+    technology: Python
+    parent: tools
+    source: tools/tui
+  - id: tools-weekly
+    kind: component
+    type: module
+    name: weekly
+    description: 'The weekly routine (docs/WEEKLY.md): Friday closes the week, Saturday prepares the next, Sunday
+      plans it.'
+    technology: Python
+    parent: tools
+    source: tools/weekly
+  - id: tools-xe_meter
+    kind: component
+    type: module
+    name: xe_meter
+    description: 'Hourly xe utilization meter: the machine, its containers, and local model tokens.'
+    technology: Python
+    parent: tools
+    source: tools/xe_meter
+relations:
+  - from: archify-bin
+    to: archify-renderers
+    kind: depends
+    source: .agents/skills/archify/bin/archify.mjs
+  - from: archify-scripts
+    to: archify-renderers
+    kind: depends
+    source: .agents/skills/archify/scripts/check-render-output.mjs
+  - from: console
+    to: elasticsearch
+    technology: HTTP
+    label: searches logs
+  - from: console
+    to: grafana
+    kind: calls
+    technology: HTTP
+    label: checks health, embeds panels
+  - from: console
+    to: kibana
+    kind: calls
+    technology: HTTP
+    label: checks health, links
+  - from: console
+    to: langgraph
+    kind: calls
+    technology: HTTP
+    label: relays the agent's API
+  - from: console
+    to: logstash
+    kind: calls
+    technology: HTTP
+    label: ships runs as logs
+  - from: console
+    to: otel-collector
+    kind: calls
+    technology: OTLP over HTTP
+    label: star metrics, health
+  - from: console
+    to: phoenix
+    kind: calls
+    technology: HTTP
+    label: traces
+  - from: console
+    to: prometheus
+    technology: HTTP
+    label: Claude Code usage
+  - from: console
+    to: qdrant
+    technology: HTTP
+    label: code search
+  - from: devenv
+    to: elasticsearch
+    technology: HTTP
+  - from: devenv
+    to: grafana
+    kind: calls
+    technology: HTTP
+  - from: devenv
+    to: kibana
+    kind: calls
+    technology: HTTP
+  - from: devenv
+    to: logstash
+    kind: calls
+    technology: HTTP
+  - from: devenv
+    to: otel-collector
+    kind: calls
+    technology: HTTP
+  - from: devenv
+    to: phoenix
+    kind: calls
+    technology: HTTP
+  - from: devenv
+    to: prometheus
+    technology: HTTP
+  - from: devenv
+    to: qdrant
+    technology: HTTP
+  - from: filebeat
+    to: logstash
+    kind: calls
+    source: docker-compose.yml
+    label: container logs
+    technology: Beats
+  - from: fleet-engines-fleet
+    to: fleet-engines-github
+    kind: depends
+    source: templates/fleet-engines/src/fleet/import.ts
+  - from: fleet-engines-fleet
+    to: fleet-engines-harness
+    kind: depends
+    source: templates/fleet-engines/src/fleet/import.ts
+  - from: fleet-engines-harness
+    to: fleet-engines-github
+    kind: depends
+    source: templates/fleet-engines/src/harness/hub-paths.ts
+  - from: fleet-engines-index
+    to: fleet-engines-fleet
+    kind: depends
+    source: templates/fleet-engines/src/index.ts
+  - from: fleet-engines-index
+    to: fleet-engines-github
+    kind: depends
+    source: templates/fleet-engines/src/index.ts
+  - from: fleet-engines-index
+    to: fleet-engines-harness
+    kind: depends
+    source: templates/fleet-engines/src/index.ts
+  - from: fleet_langchain-chain
+    to: fleet_langchain-claude_code
+    kind: depends
+    source: templates/langchain/fleet_langchain/chain.py
+  - from: fleet_langchain-chain
+    to: fleet_langchain-contract
+    kind: depends
+    source: templates/langchain/fleet_langchain/chain.py
+  - from: fleet_langchain-chain
+    to: fleet_langchain-local
+    kind: depends
+    source: templates/langchain/fleet_langchain/chain.py
+  - from: fleet_langchain-claude_code
+    to: fleet_langchain-contract
+    kind: depends
+    source: templates/langchain/fleet_langchain/claude_code.py
+  - from: fleet_langchain-local
+    to: fleet_langchain-contract
+    kind: depends
+    source: templates/langchain/fleet_langchain/local.py
+  - from: grafana
+    to: elasticsearch
+    technology: HTTP
+    source: docker-compose.yml
+    label: log panels
+  - from: harness-console-ui-banner
+    to: harness-console-ui-cx
+    kind: depends
+    source: tools/console/design-system/src/Banner.tsx
+  - from: harness-console-ui-button
+    to: harness-console-ui-cx
+    kind: depends
+    source: tools/console/design-system/src/Button.tsx
+  - from: harness-console-ui-card
+    to: harness-console-ui-cx
+    kind: depends
+    source: tools/console/design-system/src/Card.tsx
+  - from: harness-console-ui-cardgrid
+    to: harness-console-ui-cx
+    kind: depends
+    source: tools/console/design-system/src/CardGrid.tsx
+  - from: harness-console-ui-chip
+    to: harness-console-ui-cx
+    kind: depends
+    source: tools/console/design-system/src/Chip.tsx
+  - from: harness-console-ui-consoleroot
+    to: harness-console-ui-cx
+    kind: depends
+    source: tools/console/design-system/src/ConsoleRoot.tsx
+  - from: harness-console-ui-field
+    to: harness-console-ui-cx
+    kind: depends
+    source: tools/console/design-system/src/Field.tsx
+  - from: harness-console-ui-hero
+    to: harness-console-ui-card
+    kind: depends
+    source: tools/console/design-system/src/Hero.tsx
+  - from: harness-console-ui-index
+    to: harness-console-ui-appheader
+    kind: depends
+    source: tools/console/design-system/src/index.ts
+  - from: harness-console-ui-index
+    to: harness-console-ui-banner
+    kind: depends
+    source: tools/console/design-system/src/index.ts
+  - from: harness-console-ui-index
+    to: harness-console-ui-barlist
+    kind: depends
+    source: tools/console/design-system/src/index.ts
+  - from: harness-console-ui-index
+    to: harness-console-ui-button
+    kind: depends
+    source: tools/console/design-system/src/index.ts
+  - from: harness-console-ui-index
+    to: harness-console-ui-card
+    kind: depends
+    source: tools/console/design-system/src/index.ts
+  - from: harness-console-ui-index
+    to: harness-console-ui-cardgrid
+    kind: depends
+    source: tools/console/design-system/src/index.ts
+  - from: harness-console-ui-index
+    to: harness-console-ui-chip
+    kind: depends
+    source: tools/console/design-system/src/index.ts
+  - from: harness-console-ui-index
+    to: harness-console-ui-columnchart
+    kind: depends
+    source: tools/console/design-system/src/index.ts
+  - from: harness-console-ui-index
+    to: harness-console-ui-consoleroot
+    kind: depends
+    source: tools/console/design-system/src/index.ts
+  - from: harness-console-ui-index
+    to: harness-console-ui-credentialrow
+    kind: depends
+    source: tools/console/design-system/src/index.ts
+  - from: harness-console-ui-index
+    to: harness-console-ui-field
+    kind: depends
+    source: tools/console/design-system/src/index.ts
+  - from: harness-console-ui-index
+    to: harness-console-ui-hero
+    kind: depends
+    source: tools/console/design-system/src/index.ts
+  - from: harness-console-ui-index
+    to: harness-console-ui-logview
+    kind: depends
+    source: tools/console/design-system/src/index.ts
+  - from: harness-console-ui-index
+    to: harness-console-ui-meter
+    kind: depends
+    source: tools/console/design-system/src/index.ts
+  - from: harness-console-ui-index
+    to: harness-console-ui-pillarmeter
+    kind: depends
+    source: tools/console/design-system/src/index.ts
+  - from: harness-console-ui-index
+    to: harness-console-ui-section
+    kind: depends
+    source: tools/console/design-system/src/index.ts
+  - from: harness-console-ui-index
+    to: harness-console-ui-stattile
+    kind: depends
+    source: tools/console/design-system/src/index.ts
+  - from: harness-console-ui-index
+    to: harness-console-ui-status
+    kind: depends
+    source: tools/console/design-system/src/index.ts
+  - from: harness-console-ui-index
+    to: harness-console-ui-table
+    kind: depends
+    source: tools/console/design-system/src/index.ts
+  - from: harness-console-ui-index
+    to: harness-console-ui-tabs
+    kind: depends
+    source: tools/console/design-system/src/index.ts
+  - from: harness-console-ui-index
+    to: harness-console-ui-toast
+    kind: depends
+    source: tools/console/design-system/src/index.ts
+  - from: harness-console-ui-index
+    to: harness-console-ui-toolbar
+    kind: depends
+    source: tools/console/design-system/src/index.ts
+  - from: harness-console-ui-meter
+    to: harness-console-ui-cx
+    kind: depends
+    source: tools/console/design-system/src/Meter.tsx
+  - from: harness-console-ui-stattile
+    to: harness-console-ui-card
+    kind: depends
+    source: tools/console/design-system/src/StatTile.tsx
+  - from: harness-console-ui-status
+    to: harness-console-ui-cx
+    kind: depends
+    source: tools/console/design-system/src/Status.tsx
+  - from: harness-console-ui-table
+    to: harness-console-ui-cx
+    kind: depends
+    source: tools/console/design-system/src/Table.tsx
+  - from: harness-console-ui-tabs
+    to: harness-console-ui-cx
+    kind: depends
+    source: tools/console/design-system/src/Tabs.tsx
+  - from: harness-console-ui-toast
+    to: harness-console-ui-cx
+    kind: depends
+    source: tools/console/design-system/src/Toast.tsx
+  - from: harness-console-ui-toolbar
+    to: harness-console-ui-cx
+    kind: depends
+    source: tools/console/design-system/src/Toolbar.tsx
+  - from: harness-console-web-assist
+    to: harness-console-web-api
+    kind: depends
+    source: tools/console/web/src/assist/AssistDock.tsx
+  - from: harness-console-web-assist
+    to: harness-console-web-components
+    kind: depends
+    source: tools/console/web/src/assist/AssistDock.tsx
+  - from: harness-console-web-assist
+    to: harness-console-web-jobs
+    kind: depends
+    source: tools/console/web/src/assist/AssistDock.tsx
+  - from: harness-console-web-assist
+    to: harness-console-web-lib
+    kind: depends
+    source: tools/console/web/src/assist/AssistDock.tsx
+  - from: harness-console-web-assist
+    to: harness-console-web-nav
+    kind: depends
+    source: tools/console/web/src/assist/pageBridge.ts
+  - from: harness-console-web-components
+    to: harness-console-web-api
+    kind: depends
+    source: tools/console/web/src/components/AskAgent.tsx
+  - from: harness-console-web-components
+    to: harness-console-web-assist
+    kind: depends
+    source: tools/console/web/src/components/AskAgent.tsx
+  - from: harness-console-web-components
+    to: harness-console-web-jobs
+    kind: depends
+    source: tools/console/web/src/components/CommandCenter.tsx
+  - from: harness-console-web-components
+    to: harness-console-web-lib
+    kind: depends
+    source: tools/console/web/src/components/Charts.tsx
+  - from: harness-console-web-components
+    to: harness-console-web-nav
+    kind: depends
+    source: tools/console/web/src/components/CommandCenter.tsx
+  - from: harness-console-web-components
+    to: harness-console-web-theme
+    kind: depends
+    source: tools/console/web/src/components/Shell.tsx
+  - from: harness-console-web-github
+    to: harness-console-web-api
+    kind: depends
+    source: tools/console/web/src/github/ConnectPanel.tsx
+  - from: harness-console-web-github
+    to: harness-console-web-components
+    kind: depends
+    source: tools/console/web/src/github/ConnectPanel.tsx
+  - from: harness-console-web-github
+    to: harness-console-web-lib
+    kind: depends
+    source: tools/console/web/src/github/RepoManager.tsx
+  - from: harness-console-web-jobs
+    to: harness-console-web-api
+    kind: depends
+    source: tools/console/web/src/jobs/AssistAnswer.tsx
+  - from: harness-console-web-jobs
+    to: harness-console-web-components
+    kind: depends
+    source: tools/console/web/src/jobs/AssistAnswer.tsx
+  - from: harness-console-web-jobs
+    to: harness-console-web-lib
+    kind: depends
+    source: tools/console/web/src/jobs/JobLog.tsx
+  - from: harness-console-web-langgraph
+    to: harness-console-web-api
+    kind: depends
+    source: tools/console/web/src/langgraph/chatHtml.ts
+  - from: harness-console-web-langgraph
+    to: harness-console-web-components
+    kind: depends
+    source: tools/console/web/src/langgraph/AiMessage.tsx
+  - from: harness-console-web-langgraph
+    to: harness-console-web-lib
+    kind: depends
+    source: tools/console/web/src/langgraph/ThreadList.tsx
+  - from: harness-console-web-lib
+    to: harness-console-web-api
+    kind: depends
+    source: tools/console/web/src/lib/links.ts
+  - from: harness-console-web-main
+    to: harness-console-web-api
+    kind: depends
+    source: tools/console/web/src/main.tsx
+  - from: harness-console-web-main
+    to: harness-console-web-components
+    kind: depends
+    source: tools/console/web/src/main.tsx
+  - from: harness-console-web-main
+    to: harness-console-web-jobs
+    kind: depends
+    source: tools/console/web/src/main.tsx
+  - from: harness-console-web-main
+    to: harness-console-web-lib
+    kind: depends
+    source: tools/console/web/src/main.tsx
+  - from: harness-console-web-main
+    to: harness-console-web-nav
+    kind: depends
+    source: tools/console/web/src/main.tsx
+  - from: harness-console-web-main
+    to: harness-console-web-pages
+    kind: depends
+    source: tools/console/web/src/main.tsx
+  - from: harness-console-web-main
+    to: harness-console-web-theme
+    kind: depends
+    source: tools/console/web/src/main.tsx
+  - from: harness-console-web-nav
+    to: harness-console-web-api
+    kind: depends
+    source: tools/console/web/src/nav.ts
+  - from: harness-console-web-nav
+    to: harness-console-web-lib
+    kind: depends
+    source: tools/console/web/src/nav.ts
+  - from: harness-console-web-pages
+    to: harness-console-web-api
+    kind: depends
+    source: tools/console/web/src/pages/Activity.tsx
+  - from: harness-console-web-pages
+    to: harness-console-web-assist
+    kind: depends
+    source: tools/console/web/src/pages/Assist.tsx
+  - from: harness-console-web-pages
+    to: harness-console-web-components
+    kind: depends
+    source: tools/console/web/src/pages/Activity.tsx
+  - from: harness-console-web-pages
+    to: harness-console-web-github
+    kind: depends
+    source: tools/console/web/src/pages/GithubPage.tsx
+  - from: harness-console-web-pages
+    to: harness-console-web-jobs
+    kind: depends
+    source: tools/console/web/src/pages/Activity.tsx
+  - from: harness-console-web-pages
+    to: harness-console-web-langgraph
+    kind: depends
+    source: tools/console/web/src/pages/LangGraphChat.tsx
+  - from: harness-console-web-pages
+    to: harness-console-web-lib
+    kind: depends
+    source: tools/console/web/src/pages/Activity.tsx
+  - from: harness-console-web-pages
+    to: harness-console-web-nav
+    kind: depends
+    source: tools/console/web/src/pages/Desktop.tsx
+  - from: harness-console-web-theme
+    to: harness-console-web-components
+    kind: depends
+    source: tools/console/web/src/theme.ts
+  - from: kibana
+    to: elasticsearch
+    technology: HTTP
+    source: docker-compose.yml
+    label: queries logs
+  - from: langgraph
+    to: console
+    kind: calls
+    technology: HTTP
+    label: read-only fleet tools
+  - from: logstash
+    to: elasticsearch
+    technology: HTTP
+    source: docker-compose.yml
+    label: writes logs
+  - from: mcp
+    to: console
+    kind: calls
+    technology: HTTP
+    label: every tool call
+  - from: prometheus
+    to: otel-collector
+    kind: calls
+    source: docker-compose.yml
+    label: scrapes usage metrics
+    technology: HTTP
+  - from: tui
+    to: console
+    kind: calls
+    source: docker-compose.yml
+    label: data and jobs
+    technology: HTTP over a Unix socket
+  - from: twindash-boards
+    to: twindash-spec
+    kind: depends
+    source: tools/twindash/twindash/boards.py
+  - from: twindash-cli
+    to: twindash-boards
+    kind: depends
+    source: tools/twindash/twindash/cli.py
+  - from: twindash-cli
+    to: twindash-config
+    kind: depends
+    source: tools/twindash/twindash/cli.py
+  - from: twindash-cli
+    to: twindash-exporter
+    kind: depends
+    source: tools/twindash/twindash/cli.py
+  - from: twindash-cli
+    to: twindash-grafana
+    kind: depends
+    source: tools/twindash/twindash/cli.py
+  - from: twindash-cli
+    to: twindash-session
+    kind: depends
+    source: tools/twindash/twindash/cli.py
+  - from: twindash-cli
+    to: twindash-stack
+    kind: depends
+    source: tools/twindash/twindash/cli.py
+  - from: twindash-cli
+    to: twindash-triage
+    kind: depends
+    source: tools/twindash/twindash/cli.py
+  - from: twindash-cli
+    to: twindash-tui
+    kind: depends
+    source: tools/twindash/twindash/cli.py
+  - from: twindash-cli
+    to: twindash-util
+    kind: depends
+    source: tools/twindash/twindash/cli.py
+  - from: twindash-collectors
+    to: twindash-config
+    kind: depends
+    source: tools/twindash/twindash/collectors/apps.py
+  - from: twindash-collectors
+    to: twindash-util
+    kind: depends
+    source: tools/twindash/twindash/collectors/agents.py
+  - from: twindash-exporter
+    to: twindash-collectors
+    kind: depends
+    source: tools/twindash/twindash/exporter.py
+  - from: twindash-exporter
+    to: twindash-util
+    kind: depends
+    source: tools/twindash/twindash/exporter.py
+  - from: twindash-grafana
+    to: twindash-spec
+    kind: depends
+    source: tools/twindash/twindash/grafana.py
+  - from: twindash-session
+    to: twindash-boards
+    kind: depends
+    source: tools/twindash/twindash/session.py
+  - from: twindash-session
+    to: twindash-config
+    kind: depends
+    source: tools/twindash/twindash/session.py
+  - from: twindash-session
+    to: twindash-stack
+    kind: depends
+    source: tools/twindash/twindash/session.py
+  - from: twindash-session
+    to: twindash-util
+    kind: depends
+    source: tools/twindash/twindash/session.py
+  - from: twindash-stack
+    to: twindash-boards
+    kind: depends
+    source: tools/twindash/twindash/stack.py
+  - from: twindash-stack
+    to: twindash-config
+    kind: depends
+    source: tools/twindash/twindash/stack.py
+  - from: twindash-stack
+    to: twindash-grafana
+    kind: depends
+    source: tools/twindash/twindash/stack.py
+  - from: twindash-triage
+    to: twindash-collectors
+    kind: depends
+    source: tools/twindash/twindash/triage/llm.py
+  - from: twindash-triage
+    to: twindash-config
+    kind: depends
+    source: tools/twindash/twindash/triage/__init__.py
+  - from: twindash-triage
+    to: twindash-otlp
+    kind: depends
+    source: tools/twindash/twindash/triage/daemon.py
+  - from: twindash-triage
+    to: twindash-util
+    kind: depends
+    source: tools/twindash/twindash/triage/cli.py
+  - from: twindash-tui
+    to: twindash-boards
+    kind: depends
+    source: tools/twindash/twindash/tui.py
+  - from: twindash-tui
+    to: twindash-spec
+    kind: depends
+    source: tools/twindash/twindash/tui.py
+  - from: twindash-tui
+    to: twindash-util
+    kind: depends
+    source: tools/twindash/twindash/tui.py
+  - from: wf-verify
+    to: wf-fleet-verify
+    kind: calls
+    source: .github/workflows/verify.yml
+  - from: wf-weekly-closeout
+    to: bamr87-bamr87
+    label: ai-lane.yml
+    source: .github/workflows/weekly-closeout.yml
+  - from: wf-weekly-finalize
+    to: bamr87-bamr87
+    label: ai-lane.yml
+    source: .github/workflows/weekly-finalize.yml
+  - from: wf-weekly-gather
+    to: bamr87-bamr87
+    label: ai-lane.yml
+    source: .github/workflows/weekly-gather.yml
+  - from: wiki
+    to: db
+    source: docker-compose.yml
+    label: pages
+    technology: PostgreSQL
+  - from: maintainer
+    to: console
+    label: runs the fleet from a browser
+    technology: HTTP
+  - from: maintainer
+    to: dash
+    label: runs the fleet from a shell
+    technology: CLI
+  - from: maintainer
+    to: tui
+    label: runs the fleet from a terminal
+    technology: CLI
+  - from: maintainer
+    to: twindash
+    label: watches a node
+    technology: CLI
+  - from: maintainer
+    to: kibana
+    label: reads logs
+    technology: HTTP
+  - from: maintainer
+    to: pgadmin
+    label: looks into databases
+    technology: HTTP
+  - from: maintainer
+    to: mkdocs
+    label: reads documentation
+    technology: HTTP
+  - from: visitor
+    to: site
+    label: opens
+    technology: HTTPS
+    encrypted: true
+  - from: remote-agent
+    to: cloudflare
+    kind: calls
+    label: MCP with a bearer token
+    technology: HTTPS
+    encrypted: true
+  - from: cloudflare
+    to: mcp-tunnel
+    kind: calls
+    label: forwards requests
+    technology: Cloudflare Tunnel
+    encrypted: true
+  - from: mcp-tunnel
+    to: mcp
+    kind: calls
+    label: forwards MCP requests
+    technology: HTTP
+    encrypted: false
+    authenticated: true
+  - from: console
+    to: harness-console-web
+    label: serves the built page
+    technology: HTTP
+  - from: console
+    to: console-state
+    label: keeps accounts and jobs
+    technology: SQLite
+  - from: console
+    to: lake
+    label: reads history, runs the sync
+    technology: SQLite
+  - from: console
+    to: registry
+    kind: reads
+    label: what the fleet is
+    technology: files
+  - from: console
+    to: github
+    kind: calls
+    label: repositories, issues, runs
+    technology: HTTPS
+  - from: console
+    to: claude
+    kind: calls
+    label: assistant answers
+    technology: Claude Code
+  - from: console
+    to: ollama
+    kind: calls
+    label: local model
+    technology: HTTP
+  - from: console
+    to: agents-observe
+    kind: calls
+    label: live agent sessions
+    technology: HTTP
+  - from: fleet-projects
+    to: console
+    kind: calls
+    label: a page paired with a session
+    technology: HTTP
+  - from: site
+    to: harness-console-web
+    label: the same page, built static
+    technology: Vite
+  - from: dash
+    to: tools
+    label: fleet facts and jobs
+    technology: Python
+  - from: dash
+    to: registry
+    label: reads and regenerates
+    technology: files
+  - from: dash
+    to: lake
+    kind: writes
+    label: syncs runs and sessions
+    technology: SQLite
+  - from: dash
+    to: github
+    kind: calls
+    label: reads and changes repositories
+    technology: HTTPS
+  - from: dash
+    to: logstash
+    kind: calls
+    label: replays runs as logs
+    technology: HTTP
+  - from: dash
+    to: ollama
+    kind: calls
+    label: embeds code for search
+    technology: HTTP
+  - from: dash
+    to: qdrant
+    kind: writes
+    label: the code index
+    technology: HTTP
+  - from: console
+    to: tools
+    label: fleet facts
+    technology: Python
+  - from: tui
+    to: tools
+    label: fleet facts
+    technology: Python
+  - from: langgraph
+    to: ollama
+    kind: calls
+    label: local model
+    technology: HTTP
+  - from: langgraph
+    to: fleet_langchain
+    label: the model contract
+    technology: Python
+  - from: otel-collector
+    to: logstash
+    kind: calls
+    label: logs
+    technology: OTLP over HTTP
+  - from: otel-collector
+    to: phoenix
+    kind: calls
+    label: traces
+    technology: OTLP over HTTP
+  - from: grafana
+    to: prometheus
+    kind: reads
+    label: metrics
+    technology: HTTP
+  - from: prometheus
+    to: node-exporter
+    kind: calls
+    label: scrapes the host
+    technology: HTTP
+  - from: prometheus
+    to: twindash
+    kind: calls
+    label: scrapes the journal and triage
+    technology: HTTP
+  - from: twindash
+    to: logstash
+    kind: calls
+    label: the journal and verdicts
+    technology: HTTP
+  - from: twindash
+    to: ollama
+    kind: calls
+    label: judges log patterns
+    technology: HTTP
+  - from: twindash
+    to: agents-observe
+    kind: calls
+    label: agent events
+    technology: HTTP
+  - from: pgadmin
+    to: db
+    label: administers
+    technology: PostgreSQL
+  - from: fleet-projects
+    to: db
+    label: their own database
+    technology: PostgreSQL
+  - from: fleet-projects
+    to: redis
+    label: shared cache, by choice
+    technology: Redis
+  - from: fleet-projects
+    to: phoenix
+    kind: calls
+    label: traces
+    technology: OTLP over HTTP
+  - from: fleet-projects
+    to: fleet-assist
+    label: mount the page bridge
+    technology: web component
+  - from: fleet-projects
+    to: fleet-feedback
+    label: mount the feedback form
+    technology: web component
+  - from: fleet-feedback
+    to: github
+    label: opens a filled-in issue
+    technology: HTTPS
+  - from: fleet-projects
+    to: ci
+    kind: calls
+    label: shared CI workflows
+    technology: GitHub Actions
+  - from: ci
+    to: site-quality-runner
+    label: checks a built site
+    technology: Node
+  - from: ci
+    to: site
+    kind: writes
+    label: publishes
+    technology: GitHub Pages
+  - from: ci
+    to: claude
+    kind: calls
+    label: scheduled agent work
+    technology: Claude Code
+  - from: ci
+    to: registry
+    kind: reads
+    label: what to check and run
+    technology: files
+  - from: console
+    to: model-plane
+    kind: calls
+    label: reads its status
+    technology: CLI
+  - from: node
+    to: backups
+    kind: writes
+    label: backups
+    technology: Cloud Storage
+  - from: wf-weekly-closeout
+    to: wf-ai-lane
+    kind: calls
+    source: .github/workflows/weekly-closeout.yml
+  - from: wf-weekly-finalize
+    to: wf-ai-lane
+    kind: calls
+    source: .github/workflows/weekly-finalize.yml
+  - from: wf-weekly-gather
+    to: wf-ai-lane
+    kind: calls
+    source: .github/workflows/weekly-gather.yml
+  - from: tools-jev
+    to: tools-fleetcore
+    kind: depends
+    source: tools/jev/decide/cli.py
+  - from: tools-tui
+    to: tools-fleetcore
+    kind: depends
+    source: tools/tui/app.py
+  - from: fleet-mcp-tunnel
+    to: mcp
+    kind: calls
+    label: passes agents' requests on
+    technology: HTTP
+views:
+  - id: landscape
+    name: Landscape
+    kind: landscape
+  - id: containers
+    name: Containers
+  - id: archify-components
+    name: archify components
+    kind: component
+    scope: archify
+  - id: backend-components
+    name: Console components
+    kind: component
+    scope: console
+  - id: ci-components
+    name: CI components
+    kind: component
+    scope: ci
+  - id: fleet-engines-components
+    name: fleet-engines components
+    kind: component
+    scope: fleet-engines
+  - id: fleet-feedback-components
+    name: fleet-feedback components
+    kind: component
+    scope: fleet-feedback
+  - id: fleet_langchain-components
+    name: fleet_langchain components
+    kind: component
+    scope: fleet_langchain
+  - id: fleetcore-components
+    name: Fleet tools components
+    kind: component
+    scope: tools
+  - id: harness-console-ui-components
+    name: harness-console-ui components
+    kind: component
+    scope: harness-console-ui
+  - id: harness-console-web-components
+    name: harness-console-web components
+    kind: component
+    scope: harness-console-web
+  - id: twindash-components
+    name: twindash components
+    kind: component
+    scope: twindash
+decisions:
+  - id: register-core-ports
+    title: Register the hub's own ports in the port registry
+    date: '2026-12-26'
+    context: "_data/ports.yml calls itself the fleet's port allocation, and tools/fleet-compose.py refuses a port
+      that is claimed twice (tools/fleet-compose.py:127-133). The hub's own planes are not in it. The compose file
+      publishes 3000, 3001, 4002, 4003, 4318, 5044, 5050, 5601, 6333, 8080, 8088, 8090, 9090, 9200 and 9600, and
+      the registry has none of them. The check can therefore not see that ragio-ai also publishes 6333 (projects/ragio-ai/docker-compose.yml),
+      that law-ai's Prometheus also takes 9090, or that law-ai's Grafana and ryuoctl's Grafana both take 3002. Projects
+      that have a compose file and no row, such as email, bash-365.com, ryuoctl and posthog-xe, are not seen either.
+      Some ports of projects are missing too: 5116, the web server of arch in development, is one."
+    options:
+      - Add a row for every port the hub publishes, and let the check fail when any compose file in the hub or
+        under projects/ publishes a port with no row.
+      - Add only the hub's rows by hand.
+      - Generate the registry from the compose files.
+    decision: Take the first option. The registry stays the place where a number is chosen, and the check 
+      finds what was forgotten. Generating it would only record collisions after they exist.
+    consequences: A collision fails a pull request instead of a start-up. The first run lists about ten 
+      repositories that need a row or an exception.
+    elements:
+      - registry
+      - devenv
+      - grafana
+      - prometheus
+      - qdrant
+      - mcp
+accepted:
+  dependency-cycle:console+langgraph: "ADR 0024 decides both directions: the browser reaches the agent only through
+    the console (langgraph_proxy.py), and the agent's read tools come from the console's MCP layer. Neither starts
+    the other."
+  dependency-cycle:fleetcore-apps+fleetcore-assist: 'tools/fleetcore/apps.py:375 says it: assist builds on this
+    module and is imported inside the function, not at the top.'
+  dependency-cycle:fleetcore-graph+fleetcore-graph_base: 'tools/fleetcore/graph.py:1209 says it: graph_base is the
+    one reader of git objects and is imported inside the function, because graph runs no subprocess.'
+  dependency-cycle:fleetcore-stars+fleetcore-stars_ai: 'tools/fleetcore/stars.py:794 says it: stars_ai builds on
+    this module and is imported when called.'
+  dependency-cycle:fleetcore-refine+fleetcore-reflect: 'tools/jev/refine.py:1175 says it: the reflector imports
+    the loop engine, so the import back is inside the function.'
+  ? dependency-cycle:fleetcore-adapters+fleetcore-common+fleetcore-context+fleetcore-headless+fleetcore-ledger+fleetcore-library+fleetcore-loop+fleetcore-loop_budget+fleetcore-loop_canary+fleetcore-loop_common+fleetcore-loop_context+fleetcore-loop_host+fleetcore-loop_publish+fleetcore-loop_runs+fleetcore-spec+fleetcore-sprints+fleetcore-workspace
+  : 'tools/jev says it at each link back: tools/jev/loop.py:47, common.py:743, context.py:644, library.py:258, loop_canary.py:121,
+    loop_host.py:279, loop_publish.py:274, spec.py:527 and sprints.py:416 import inside a function on purpose. No
+    loop exists when the modules load.'

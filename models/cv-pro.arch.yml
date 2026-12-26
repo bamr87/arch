@@ -1,0 +1,338 @@
+schema: arch-model/v1
+name: cv-pro
+description: 'CV as code and the CV Builder Pro app in one repository: cv/ holds the data, the CVData contract and
+  every render; app/ is the React builder.'
+owner: Amr
+elements:
+  - id: cv-pro
+    kind: system
+    type: system
+    name: cv-pro
+    description: 'CV as code and the CV Builder Pro app in one repository: cv/ holds the data, the CVData contract
+      and every render; app/ is the React builder.'
+    url: https://github.com/bamr87/cv-pro
+  - id: bamr87-bamr87
+    kind: system
+    type: system
+    name: bamr87/bamr87
+    external: true
+    design: hub
+    description: The fleet's hub. Its shared workflows run in this repository's automation.
+  - id: ci
+    kind: container
+    type: pipeline
+    name: CI
+    description: Automation on GitHub, started by push, pull request, workflow dispatch, issue comment.
+    technology: GitHub Actions
+    parent: cv-pro
+  - id: wf-ci
+    kind: component
+    type: pipeline
+    name: CI
+    description: Runs on pull_request, push.
+    parent: ci
+    source: .github/workflows/ci.yml
+  - id: wf-claude
+    kind: component
+    type: pipeline
+    name: Claude
+    description: Runs on issue_comment, pull_request_review_comment, pull_request_review, issues.
+    parent: ci
+    source: .github/workflows/claude.yml
+  - id: wf-conformance
+    kind: component
+    type: pipeline
+    name: Conformance
+    description: Runs on pull_request, push.
+    parent: ci
+    source: .github/workflows/conformance.yml
+  - id: wf-cv-latex-preview
+    kind: component
+    type: pipeline
+    name: cv-latex-preview
+    description: Runs on pull_request.
+    parent: ci
+    source: .github/workflows/cv-latex-preview.yml
+  - id: wf-cv-publish
+    kind: component
+    type: pipeline
+    name: cv-publish
+    description: Runs on push, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/cv-publish.yml
+  - id: wf-cv-release
+    kind: component
+    type: pipeline
+    name: cv-release
+    description: Runs on push, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/cv-release.yml
+  - id: wf-pr-review
+    kind: component
+    type: pipeline
+    name: PR review
+    description: Runs on workflow_run.
+    parent: ci
+    source: .github/workflows/pr-review.yml
+  - id: wf-release
+    kind: component
+    type: pipeline
+    name: Release
+    description: Runs on push, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/release.yml
+  - id: wf-verify
+    kind: component
+    type: pipeline
+    name: Verify
+    description: Runs on pull_request, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/verify.yml
+  - id: cv
+    kind: container
+    name: cv
+    description: 'Builds the CV from cv.json: Markdown, plain text, LaTeX, HTML and PDF. Holds the data and the
+      format every other part uses.'
+    technology: TypeScript
+    parent: cv-pro
+    source: cv/package.json
+    type: job
+  - id: spark-template
+    kind: container
+    type: webapp
+    name: CV Builder Pro
+    description: Edits a CV in the browser and exports it. The CV stays in the browser's storage.
+    technology: TypeScript, React
+    parent: cv-pro
+    source: app/package.json
+  - id: spark-template-app
+    kind: component
+    type: module
+    name: App
+    technology: TypeScript
+    parent: spark-template
+    source: app/src/App.tsx
+  - id: spark-template-components
+    kind: component
+    type: module
+    name: components
+    technology: TypeScript
+    parent: spark-template
+    source: app/src/components
+  - id: spark-template-context
+    kind: component
+    type: module
+    name: context
+    technology: TypeScript
+    parent: spark-template
+    source: app/src/context/AuthContext.tsx
+  - id: spark-template-errorfallback
+    kind: component
+    type: module
+    name: ErrorFallback
+    technology: TypeScript
+    parent: spark-template
+    source: app/src/ErrorFallback.tsx
+  - id: spark-template-hooks
+    kind: component
+    type: module
+    name: hooks
+    technology: TypeScript
+    parent: spark-template
+    source: app/src/hooks/use-mobile.ts
+  - id: spark-template-lib
+    kind: component
+    type: module
+    name: lib
+    technology: TypeScript
+    parent: spark-template
+    source: app/src/lib
+  - id: spark-template-main
+    kind: component
+    type: module
+    name: main
+    technology: TypeScript
+    parent: spark-template
+    source: app/src/main.tsx
+  - id: spark-template-pages
+    kind: component
+    type: module
+    name: pages
+    technology: TypeScript
+    parent: spark-template
+    source: app/src/pages
+  - id: spark-template-types
+    kind: component
+    type: module
+    name: types
+    technology: TypeScript
+    parent: spark-template
+    source: app/src/types/cv.ts
+  - id: cv-site
+    kind: container
+    type: webapp
+    name: Published CV
+    description: The CV as a web page with files to download.
+    technology: GitHub Pages
+    parent: cv-pro
+    zone: public
+    data: public
+    url: https://bamr87.github.io/cv-pro/
+  - id: cv-author
+    kind: person
+    type: user
+    name: CV author
+    description: Keeps the CV as data and publishes it, or builds one in the app.
+  - id: cv-reader
+    kind: person
+    type: user
+    name: Reader
+    description: Reads or downloads the published CV.
+  - id: firebase
+    kind: system
+    type: system
+    name: Firebase
+    description: Sign-in, and storage of each user's AI provider and API key. Optional.
+    external: true
+  - id: ai-provider
+    kind: system
+    type: system
+    name: AI provider
+    description: xAI or OpenAI, with the user's own key. Turns pasted CV text into fields. Optional.
+    external: true
+relations:
+  - from: spark-template-app
+    to: spark-template-components
+    kind: depends
+    source: app/src/App.tsx
+  - from: spark-template-app
+    to: spark-template-context
+    kind: depends
+    source: app/src/App.tsx
+  - from: spark-template-app
+    to: spark-template-pages
+    kind: depends
+    source: app/src/App.tsx
+  - from: spark-template-components
+    to: spark-template-context
+    kind: depends
+    source: app/src/components/cv/AIParser.tsx
+  - from: spark-template-components
+    to: spark-template-hooks
+    kind: depends
+    source: app/src/components/ui/sidebar.tsx
+  - from: spark-template-components
+    to: spark-template-lib
+    kind: depends
+    source: app/src/components/cv/AIParser.tsx
+  - from: spark-template-components
+    to: spark-template-types
+    kind: depends
+    source: app/src/components/cv/AIParser.tsx
+  - from: spark-template-context
+    to: spark-template-lib
+    kind: depends
+    source: app/src/context/AuthContext.tsx
+  - from: spark-template-errorfallback
+    to: spark-template-components
+    kind: depends
+    source: app/src/ErrorFallback.tsx
+  - from: spark-template-lib
+    to: spark-template-types
+    kind: depends
+    source: app/src/lib/cv-json.ts
+  - from: spark-template-main
+    to: spark-template-app
+    kind: depends
+    source: app/src/main.tsx
+  - from: spark-template-main
+    to: spark-template-errorfallback
+    kind: depends
+    source: app/src/main.tsx
+  - from: spark-template-pages
+    to: spark-template-components
+    kind: depends
+    source: app/src/pages/LoginPage.tsx
+  - from: spark-template-pages
+    to: spark-template-context
+    kind: depends
+    source: app/src/pages/LoginPage.tsx
+  - from: spark-template-pages
+    to: spark-template-lib
+    kind: depends
+    source: app/src/pages/SettingsPage.tsx
+  - from: wf-ci
+    to: bamr87-bamr87
+    label: standard-ci.yml
+    source: .github/workflows/ci.yml
+  - from: wf-conformance
+    to: bamr87-bamr87
+    label: fleet-conformance.yml
+    source: .github/workflows/conformance.yml
+  - from: wf-pr-review
+    to: bamr87-bamr87
+    label: pr-review.yml
+    source: .github/workflows/pr-review.yml
+  - from: wf-release
+    to: bamr87-bamr87
+    label: release-please.yml
+    source: .github/workflows/release.yml
+  - from: wf-verify
+    to: bamr87-bamr87
+    label: fleet-verify.yml
+    source: .github/workflows/verify.yml
+  - from: cv-author
+    to: cv
+    label: edits cv.json and builds
+    technology: Command line
+  - from: cv-author
+    to: spark-template
+    label: edits and exports a CV
+    technology: Browser
+  - from: cv-reader
+    to: cv-site
+    kind: reads
+    label: reads the CV
+    technology: HTTPS
+    encrypted: true
+  - from: spark-template
+    to: cv
+    label: exchanges cv.json and follows its schema
+    technology: JSON file
+  - from: spark-template
+    to: firebase
+    kind: calls
+    label: signs in, keeps the AI key
+    technology: HTTPS
+    encrypted: true
+    authenticated: true
+  - from: spark-template
+    to: ai-provider
+    kind: calls
+    label: sends CV text to be read
+    technology: HTTPS, user's API key
+    encrypted: true
+    authenticated: true
+  - from: wf-cv-publish
+    to: cv
+    label: builds the CV
+    technology: Node.js
+  - from: wf-cv-publish
+    to: cv-site
+    kind: writes
+    label: publishes the result
+    technology: GitHub Pages
+views:
+  - id: landscape
+    name: Landscape
+    kind: landscape
+  - id: containers
+    name: Containers
+  - id: ci-components
+    name: CI components
+    kind: component
+    scope: ci
+  - id: spark-template-components
+    name: spark-template components
+    kind: component
+    scope: spark-template

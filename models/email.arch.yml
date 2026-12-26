@@ -1,0 +1,353 @@
+schema: arch-model/v1
+name: email
+description: 'Basic local email server for people and AI agents: SMTP in, an HTTP API, MCP tools and a web inbox
+  in one Docker container. It never relays.'
+owner: Amr
+elements:
+  - id: email-system
+    kind: system
+    type: system
+    name: email
+    description: 'Basic local email server for people and AI agents: SMTP in, an HTTP API, MCP tools and a web inbox
+      in one Docker container. It never relays.'
+    url: https://github.com/bamr87/email
+  - id: bamr87-bamr87
+    kind: system
+    type: system
+    name: bamr87/bamr87
+    external: true
+    design: hub
+    description: The fleet's hub. This repository calls its shared CI workflow.
+  - id: ci
+    kind: container
+    type: pipeline
+    name: CI
+    description: Automation on GitHub, started by pull request, push.
+    technology: GitHub Actions
+    parent: email-system
+  - id: wf-ci
+    kind: component
+    type: pipeline
+    name: CI
+    description: Runs on pull_request, push.
+    parent: ci
+    source: .github/workflows/ci.yml
+  - id: email
+    kind: container
+    name: email
+    description: Accepts mail over SMTP on port 1025 and offers it as MCP tools, a JSON API and a web inbox on
+      port 8025. It never relays. Port 2525 opens only for mail from the internet.
+    technology: Python, FastAPI
+    parent: email-system
+    image: email:local
+    env:
+      EMAIL_DOMAIN: ${EMAIL_DOMAIN}
+      EMAIL_DEFAULT_SENDER: ${EMAIL_DEFAULT_SENDER}
+      EMAIL_ALLOWED_HOSTS: ${EMAIL_ALLOWED_HOSTS}
+      EMAIL_MAX_MESSAGE_BYTES: ${EMAIL_MAX_MESSAGE_BYTES}
+      EMAIL_MAX_RECIPIENTS: ${EMAIL_MAX_RECIPIENTS}
+      EMAIL_MAX_MESSAGES: ${EMAIL_MAX_MESSAGES}
+      EMAIL_MAX_WAIT_SECONDS: ${EMAIL_MAX_WAIT_SECONDS}
+      EMAIL_INBOUND_LISTEN: 0.0.0.0:2525
+      EMAIL_INBOUND_DOMAINS: ${EMAIL_INBOUND_DOMAINS}
+    source: docker-compose.inbound.yml
+    runs_on:
+      - host
+  - id: email-app
+    kind: component
+    type: module
+    name: app
+    description: 'The HTTP side: the JSON API, the web inbox and the MCP endpoint, in one app.'
+    technology: Python
+    parent: email
+    source: src/fleetmail/app.py
+  - id: email-config
+    kind: component
+    type: module
+    name: config
+    description: Settings, read once from the environment. Every variable is in `.env.example`.
+    technology: Python
+    parent: email
+    source: src/fleetmail/config.py
+  - id: email-mcp_server
+    kind: component
+    type: module
+    name: mcp_server
+    description: 'The MCP tools: what an agent such as Claude Code sees of the mail server.'
+    technology: Python
+    parent: email
+    source: src/fleetmail/mcp_server.py
+  - id: email-message
+    kind: component
+    type: module
+    name: message
+    description: Reading and writing RFC 5322 messages with the standard library.
+    technology: Python
+    parent: email
+    source: src/fleetmail/message.py
+  - id: email-service
+    kind: component
+    type: module
+    name: service
+    description: 'The mail service: the one place SMTP, the HTTP API and the MCP tools meet.'
+    technology: Python
+    parent: email
+    source: src/fleetmail/service.py
+  - id: email-smtp
+    kind: component
+    type: module
+    name: smtp
+    description: 'The SMTP listeners: store what arrives, relay nothing.'
+    technology: Python
+    parent: email
+    source: src/fleetmail/smtp.py
+  - id: email-store
+    kind: component
+    type: module
+    name: store
+    description: 'The message store: one SQLite file, one row per delivered copy.'
+    technology: Python
+    parent: email
+    source: src/fleetmail/store.py
+  - id: operator
+    kind: person
+    type: user
+    name: Operator
+    description: Reads mail in the web inbox and runs the hosted server.
+  - id: agent
+    kind: system
+    type: system
+    name: AI agents
+    description: Claude Code and other MCP clients that send, wait for and read test mail.
+    external: true
+  - id: apps
+    kind: system
+    type: system
+    name: Local apps
+    description: Programs that send mail over SMTP while they are developed or tested.
+    external: true
+  - id: mail-servers
+    kind: system
+    type: system
+    name: Other mail servers
+    description: Servers on the internet, such as Gmail, that deliver mail for the domains the server accepts.
+    external: true
+  - id: mail-store
+    kind: container
+    type: database
+    name: Mail store
+    description: Every message the server accepted, in one file on the volume email-data. On the hosted server
+      this is real mail.
+    technology: SQLite
+    parent: email-system
+    data: confidential
+  - id: host
+    kind: node
+    type: host
+    name: Mail host
+    description: The hosted server for bamr87.com. It opens port 25 to the internet and port 22 to the 
+      operator's address. infra/ describes it.
+    technology: Azure virtual machine
+relations:
+  - from: email-app
+    to: email-config
+    kind: depends
+    source: src/fleetmail/app.py
+  - from: email-app
+    to: email-mcp_server
+    kind: depends
+    source: src/fleetmail/app.py
+  - from: email-app
+    to: email-message
+    kind: depends
+    source: src/fleetmail/app.py
+  - from: email-app
+    to: email-service
+    kind: depends
+    source: src/fleetmail/app.py
+  - from: email-app
+    to: email-smtp
+    kind: depends
+    source: src/fleetmail/app.py
+  - from: email-app
+    to: email-store
+    kind: depends
+    source: src/fleetmail/app.py
+  - from: email-mcp_server
+    to: email-message
+    kind: depends
+    source: src/fleetmail/mcp_server.py
+  - from: email-mcp_server
+    to: email-service
+    kind: depends
+    source: src/fleetmail/mcp_server.py
+  - from: email-service
+    to: email-config
+    kind: depends
+    source: src/fleetmail/service.py
+  - from: email-service
+    to: email-message
+    kind: depends
+    source: src/fleetmail/service.py
+  - from: email-service
+    to: email-store
+    kind: depends
+    source: src/fleetmail/service.py
+  - from: email-smtp
+    to: email-config
+    kind: depends
+    source: src/fleetmail/smtp.py
+  - from: email-smtp
+    to: email-message
+    kind: depends
+    source: src/fleetmail/smtp.py
+  - from: email-smtp
+    to: email-service
+    kind: depends
+    source: src/fleetmail/smtp.py
+  - from: email-store
+    to: email-message
+    kind: depends
+    source: src/fleetmail/store.py
+  - from: wf-ci
+    to: bamr87-bamr87
+    label: standard-ci.yml
+    source: .github/workflows/ci.yml
+  - from: operator
+    to: email
+    label: web inbox
+    technology: HTTP
+    authenticated: false
+  - from: agent
+    to: email
+    kind: calls
+    label: MCP tools
+    technology: HTTP
+    authenticated: false
+  - from: apps
+    to: email
+    kind: calls
+    label: send mail and use the JSON API
+    technology: SMTP, HTTP
+    authenticated: false
+  - from: mail-servers
+    to: email
+    kind: calls
+    label: deliver mail, only with the inbound overlay
+    technology: SMTP
+    authenticated: false
+  - from: email
+    to: mail-store
+    label: stores and searches messages
+    technology: SQLite
+  - from: operator
+    to: host
+    label: deploys, and tunnels to the inbox
+    technology: SSH
+    encrypted: true
+    authenticated: true
+operations:
+  - element: email
+    method: GET
+    path: /
+    summary: Inbox
+    source: src/fleetmail/app.py:274
+  - element: email
+    method: GET
+    path: /api/mailboxes
+    summary: Every mailbox that holds mail, with its total and unread counts.
+    source: src/fleetmail/app.py:155
+  - element: email
+    method: DELETE
+    path: /api/messages
+    summary: Delete one mailbox's messages, or every message with `everything=true`.
+    source: src/fleetmail/app.py:185
+  - element: email
+    method: GET
+    path: /api/messages
+    summary: Message summaries, newest first. `total` counts every match.
+    source: src/fleetmail/app.py:160
+  - element: email
+    method: POST
+    path: /api/messages
+    summary: Send a message. It is delivered to local mailboxes only.
+    source: src/fleetmail/app.py:177
+  - element: email
+    method: GET
+    path: /api/messages/wait
+    summary: Block until a matching message exists (long poll). `message` is null on timeout.
+    source: src/fleetmail/app.py:193
+  - element: email
+    method: DELETE
+    path: /api/messages/{message_id}
+    summary: Delete message
+    source: src/fleetmail/app.py:231
+  - element: email
+    method: GET
+    path: /api/messages/{message_id}
+    summary: "One message in full: headers, text, HTML and its attachments' descriptions."
+    source: src/fleetmail/app.py:214
+  - element: email
+    method: GET
+    path: /api/messages/{message_id}/attachments/{index}
+    summary: One attachment, always as a download.
+    source: src/fleetmail/app.py:257
+  - element: email
+    method: GET
+    path: /api/messages/{message_id}/html
+    summary: 'The HTML body, served sandboxed: it cannot run scripts or load anything.'
+    source: src/fleetmail/app.py:245
+  - element: email
+    method: GET
+    path: /api/messages/{message_id}/raw
+    summary: The message as it arrived (RFC 5322).
+    source: src/fleetmail/app.py:236
+  - element: email
+    method: POST
+    path: /api/messages/{message_id}/read
+    summary: Mark a message read (the default) or unread.
+    source: src/fleetmail/app.py:219
+  - element: email
+    method: POST
+    path: /api/messages/{message_id}/reply
+    summary: Reply from the mailbox that received the message, in the same thread.
+    source: src/fleetmail/app.py:226
+  - element: email
+    method: GET
+    path: /healthz
+    summary: Is the server up, and what does it hold.
+    source: src/fleetmail/app.py:139
+views:
+  - id: landscape
+    name: Landscape
+    kind: landscape
+  - id: containers
+    name: Containers
+  - id: email-components
+    name: email components
+    kind: component
+    scope: email
+decisions:
+  - id: hosted-inbox-own-address
+    title: Give the hosted inbox its own local address
+    date: '2026-12-26'
+    context: infra/deploy.sh --tunnel puts the inbox of the live domain on 127.0.0.1:8025 
+      (infra/deploy.sh:312-316). That is also the address of the local test server (docker-compose.yml) and 
+      the one every agent in this repository is configured to use (.mcp.json:5). infra/README.md:73 describes 
+      this as intended. While the tunnel is open, an agent that means to clean up test mail works on real 
+      mail, and the MCP server offers it delete_message (src/fleetmail/mcp_server.py:208). The server has no 
+      sign-in. Only the domain in its instructions and in /healthz shows which server answered.
+    options:
+      - Let --tunnel listen on another port by default, for example 8026, and add a second entry to .mcp.json 
+        for it.
+      - Keep the port and add a read-only setting that the hosted server turns on.
+      - Leave it, with the warning in the README.
+    decision: Take the first option. The address then says which mail it is, and no client has to change its 
+      behaviour.
+    consequences: Test runs cannot touch real mail by accident. The cost is one more address to remember, and 
+      an agent must be told when it should read the hosted mail.
+    elements:
+      - email
+      - host
+      - agent
+      - mail-store

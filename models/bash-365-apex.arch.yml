@@ -1,0 +1,131 @@
+schema: arch-model/v1
+name: bash-365-apex
+description: Client-side redirect from the bash-365.com apex domain to www, served by GitHub Pages for BASH 
+  Consulting.
+owner: Amr
+elements:
+  - id: bash-365-apex
+    kind: system
+    type: system
+    name: bash-365-apex
+    description: Client-side redirect from the bash-365.com apex domain to www, served by GitHub Pages for 
+      BASH Consulting.
+    url: https://bash-365.com
+  - id: bamr87-bamr87
+    kind: system
+    type: system
+    name: bamr87/bamr87
+    external: true
+    design: hub
+    description: "The fleet's hub: shared workflows, standards and the registry of projects."
+  - id: ci
+    kind: container
+    type: pipeline
+    name: CI
+    description: "GitHub Actions: the fleet's checks. There is nothing to build."
+    technology: GitHub Actions
+    parent: bash-365-apex
+  - id: wf-ci
+    kind: component
+    type: pipeline
+    name: CI
+    description: Runs on pull_request, push.
+    parent: ci
+    source: .github/workflows/ci.yml
+  - id: wf-claude
+    kind: component
+    type: pipeline
+    name: Claude
+    description: Runs on issue_comment, pull_request_review_comment, pull_request_review, issues.
+    parent: ci
+    source: .github/workflows/claude.yml
+  - id: wf-conformance
+    kind: component
+    type: pipeline
+    name: Conformance
+    description: Runs on pull_request, push.
+    parent: ci
+    source: .github/workflows/conformance.yml
+  - id: wf-release
+    kind: component
+    type: pipeline
+    name: Release
+    description: Runs on push, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/release.yml
+  - id: wf-verify
+    kind: component
+    type: pipeline
+    name: Verify
+    description: Runs on pull_request, push, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/verify.yml
+  - id: visitor
+    kind: person
+    type: user
+    name: Visitor
+    description: Types bash-365.com without www.
+  - id: github-pages
+    kind: system
+    type: system
+    name: GitHub Pages
+    description: Serves the redirect pages for the bare domain.
+    external: true
+  - id: bash-365-bash-365-com
+    kind: system
+    type: system
+    name: bash-365/bash-365.com
+    description: The site at www.bash-365.com.
+    external: true
+    design: bash-365-com
+  - id: redirect
+    kind: container
+    type: webapp
+    name: redirect
+    description: Two static pages that send every path on bash-365.com to the same path on www.bash-365.com.
+    technology: HTML, JavaScript
+    parent: bash-365-apex
+    zone: public
+    data: public
+    url: https://bash-365.com
+relations:
+  - from: wf-ci
+    to: bamr87-bamr87
+    label: standard-ci.yml
+    source: .github/workflows/ci.yml
+  - from: wf-conformance
+    to: bamr87-bamr87
+    label: fleet-conformance.yml
+    source: .github/workflows/conformance.yml
+  - from: wf-release
+    to: bamr87-bamr87
+    label: release-please.yml
+    source: .github/workflows/release.yml
+  - from: wf-verify
+    to: bamr87-bamr87
+    label: fleet-verify.yml
+    source: .github/workflows/verify.yml
+  - from: visitor
+    to: redirect
+    label: opens the bare domain
+    technology: HTTPS
+  - from: redirect
+    to: bash-365-bash-365-com
+    kind: calls
+    label: sends the browser on
+    technology: HTTPS
+    encrypted: true
+  - from: redirect
+    to: github-pages
+    label: is served by
+    technology: HTML
+views:
+  - id: landscape
+    name: Landscape
+    kind: landscape
+  - id: containers
+    name: Containers
+  - id: ci-components
+    name: CI components
+    kind: component
+    scope: ci

@@ -1,0 +1,270 @@
+schema: arch-model/v1
+name: bamr87.github.io
+description: Amr Abdel-Motaleb's personal profile, résumé and project portfolio site, built with Jekyll on 
+  GitHub Pages.
+owner: Amr
+elements:
+  - id: bamr87-github-io
+    kind: system
+    type: system
+    name: bamr87.github.io
+    description: Amr Abdel-Motaleb's personal profile, résumé and project portfolio site, built with Jekyll on
+      GitHub Pages.
+    url: https://bamr87.github.io
+  - id: bamr87-bamr87
+    kind: system
+    type: system
+    name: bamr87/bamr87
+    external: true
+    design: hub
+    description: "The fleet's hub: shared workflows, standards and the registry of projects."
+  - id: bamr87-zer0-mistakes
+    kind: system
+    type: system
+    name: bamr87/zer0-mistakes
+    external: true
+    design: zer0-mistakes
+    description: The Jekyll theme the site is rendered with.
+  - id: ci
+    kind: container
+    type: pipeline
+    name: CI
+    description: "GitHub Actions: checks on links, content and the pull requests. The deploy is GitHub Pages' own."
+    technology: GitHub Actions
+    parent: bamr87-github-io
+  - id: wf-ci
+    kind: component
+    type: pipeline
+    name: CI
+    description: Runs on pull_request, push.
+    parent: ci
+    source: .github/workflows/ci.yml
+  - id: wf-claude
+    kind: component
+    type: pipeline
+    name: Claude
+    description: Runs on issue_comment, pull_request_review_comment, pull_request_review, issues.
+    parent: ci
+    source: .github/workflows/claude.yml
+  - id: wf-conformance
+    kind: component
+    type: pipeline
+    name: Conformance
+    description: Runs on pull_request, push.
+    parent: ci
+    source: .github/workflows/conformance.yml
+  - id: wf-generate-features-index
+    kind: component
+    type: pipeline
+    name: Regenerate site indexes
+    description: Runs on schedule, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/generate-features-index.yml
+  - id: wf-link-check
+    kind: component
+    type: pipeline
+    name: Link check
+    description: Runs on pull_request, push, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/link-check.yml
+  - id: wf-markdown-oneline
+    kind: component
+    type: pipeline
+    name: markdown-oneline
+    description: Runs on pull_request, push.
+    parent: ci
+    source: .github/workflows/markdown-oneline.yml
+  - id: wf-pr-review
+    kind: component
+    type: pipeline
+    name: PR review
+    description: Runs on workflow_run.
+    parent: ci
+    source: .github/workflows/pr-review.yml
+  - id: wf-release
+    kind: component
+    type: pipeline
+    name: Release
+    description: Runs on push, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/release.yml
+  - id: wf-site-quality
+    kind: component
+    type: pipeline
+    name: Site quality
+    description: Runs on pull_request, push, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/site-quality.yml
+  - id: wf-verify
+    kind: component
+    type: pipeline
+    name: Verify
+    description: Runs on pull_request, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/verify.yml
+  - id: site
+    kind: container
+    type: webapp
+    name: Amr Abdel-Motaleb
+    description: 'Personal site: profile, résumé, projects and articles.'
+    technology: Jekyll
+    parent: bamr87-github-io
+    url: https://bamr87.github.io
+    source: _config.yml
+    zone: public
+    data: public
+  - id: site-about
+    kind: component
+    type: module
+    name: about
+    technology: Jekyll collection
+    parent: site
+    source: pages/_about
+  - id: site-docs
+    kind: component
+    type: module
+    name: docs
+    technology: Jekyll collection
+    parent: site
+    source: pages/_docs
+  - id: site-generate_collections_reference
+    kind: component
+    type: module
+    name: generate_collections_reference
+    description: generate_collections_reference.py Renders docs/reference/collections.md from _config.yml, so 
+      the site's content model is read from the config Jekyll actually uses instead of a hand-copied table.
+    technology: Python
+    parent: site
+    source: scripts/generate_collections_reference.py
+  - id: site-generate_features_index
+    kind: component
+    type: module
+    name: generate_features_index
+    description: generate_features_index.py Collects feature metadata from sibling repos or via the GitHub API
+      and generates a consolidated `pages/_about/features/index.md` for the site. Supports a local scan mode 
+      and a remote GitHub mode.
+    technology: Python
+    parent: site
+    source: scripts/generate_features_index.py
+  - id: site-generate_portfolio
+    kind: component
+    type: module
+    name: generate_portfolio
+    description: generate_portfolio.py Builds and maintains the profile/portfolio landing page for 
+      bamr87.github.io.
+    technology: Python
+    parent: site
+    source: scripts/generate_portfolio.py
+  - id: site-hobbies
+    kind: component
+    type: module
+    name: hobbies
+    technology: Jekyll collection
+    parent: site
+    source: pages/_hobbies
+  - id: site-notebooks
+    kind: component
+    type: module
+    name: notebooks
+    technology: Jekyll collection
+    parent: site
+    source: pages/_notebooks
+  - id: site-notes
+    kind: component
+    type: module
+    name: notes
+    technology: Jekyll collection
+    parent: site
+    source: pages/_notes
+  - id: site-posts
+    kind: component
+    type: module
+    name: posts
+    technology: Jekyll collection
+    parent: site
+    source: pages/_posts
+  - id: site-validate_features
+    kind: component
+    type: module
+    name: validate_features
+    description: Minimal validation of per-repo features metadata.
+    technology: Python
+    parent: site
+    source: scripts/validate_features.py
+  - id: visitor
+    kind: person
+    type: user
+    name: Visitor
+    description: Looks at the profile, the résumé and the projects.
+  - id: github-pages
+    kind: system
+    type: system
+    name: GitHub Pages
+    description: Builds and serves the site.
+    external: true
+  - id: google-analytics
+    kind: system
+    type: system
+    name: Google Analytics
+    description: Page statistics for the site.
+    external: true
+relations:
+  - from: site
+    to: bamr87-zer0-mistakes
+    kind: depends
+    label: theme
+    technology: Jekyll
+    source: _config.yml
+  - from: wf-ci
+    to: bamr87-bamr87
+    label: standard-ci.yml
+    source: .github/workflows/ci.yml
+  - from: wf-conformance
+    to: bamr87-bamr87
+    label: fleet-conformance.yml
+    source: .github/workflows/conformance.yml
+  - from: wf-pr-review
+    to: bamr87-bamr87
+    label: pr-review.yml
+    source: .github/workflows/pr-review.yml
+  - from: wf-release
+    to: bamr87-bamr87
+    label: release-please.yml
+    source: .github/workflows/release.yml
+  - from: wf-site-quality
+    to: bamr87-bamr87
+    label: site-quality.yml
+    source: .github/workflows/site-quality.yml
+  - from: wf-verify
+    to: bamr87-bamr87
+    label: fleet-verify.yml
+    source: .github/workflows/verify.yml
+  - from: visitor
+    to: site
+    label: reads
+    technology: HTTPS
+    encrypted: true
+  - from: site
+    to: github-pages
+    label: is built and served by
+    technology: Jekyll
+  - from: site
+    to: google-analytics
+    kind: calls
+    label: sends page views from the browser
+    technology: HTTPS
+    encrypted: true
+views:
+  - id: landscape
+    name: Landscape
+    kind: landscape
+  - id: containers
+    name: Containers
+  - id: ci-components
+    name: CI components
+    kind: component
+    scope: ci
+  - id: site-components
+    name: Amr Abdel-Motaleb components
+    kind: component
+    scope: site

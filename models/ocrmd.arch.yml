@@ -1,0 +1,1907 @@
+schema: arch-model/v1
+name: ocrmd
+description: 'Scan books and pages into cross-checked Markdown: local OCR diffed against a Claude vision read, with
+  full-text search.'
+owner: Amr
+elements:
+  - id: ocrmd-system
+    kind: system
+    type: system
+    name: ocrmd
+    description: 'Scan books and pages into cross-checked Markdown: local OCR diffed against a Claude vision read,
+      with full-text search.'
+    url: https://github.com/bamr87/ocrmd
+  - id: bamr87-bamr87
+    kind: system
+    type: system
+    name: bamr87/bamr87
+    external: true
+    design: hub
+    description: The fleet's hub. Its shared workflows run in this repository's automation.
+  - id: ci
+    kind: container
+    type: pipeline
+    name: CI
+    description: Automation on GitHub, started by push, pull request, workflow dispatch, issue comment.
+    technology: GitHub Actions
+    parent: ocrmd-system
+  - id: wf-ci
+    kind: component
+    type: pipeline
+    name: ci
+    description: Runs on push, pull_request, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/ci.yml
+  - id: wf-claude
+    kind: component
+    type: pipeline
+    name: Claude
+    description: Runs on issue_comment, pull_request_review_comment, pull_request_review, issues.
+    parent: ci
+    source: .github/workflows/claude.yml
+  - id: wf-conformance
+    kind: component
+    type: pipeline
+    name: Conformance
+    description: Runs on pull_request, push.
+    parent: ci
+    source: .github/workflows/conformance.yml
+  - id: wf-pr-review
+    kind: component
+    type: pipeline
+    name: PR review
+    description: Runs on workflow_run.
+    parent: ci
+    source: .github/workflows/pr-review.yml
+  - id: wf-release
+    kind: component
+    type: pipeline
+    name: Release
+    description: Runs on push, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/release.yml
+  - id: wf-verify
+    kind: component
+    type: pipeline
+    name: Verify
+    description: Runs on pull_request, push, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/verify.yml
+  - id: ocrmd
+    kind: container
+    name: ocrmd
+    description: Captures pages, reads each one twice, compares the readings and serves the review interface. 
+      Runs on the operator's computer.
+    technology: Python, FastAPI
+    parent: ocrmd-system
+    source: ocrmd
+    zone: private
+  - id: ocrmd-annotate
+    kind: component
+    type: module
+    name: annotate
+    description: Keep the Markdown in sync with what someone writes on the paper.
+    technology: Python
+    parent: ocrmd
+    source: ocrmd/annotate.py
+  - id: ocrmd-api
+    kind: component
+    type: module
+    name: api
+    description: 'ocrmd as a library: the embedding surface for another program.'
+    technology: Python
+    parent: ocrmd
+    source: ocrmd/api.py
+  - id: ocrmd-bench
+    kind: component
+    type: module
+    name: bench
+    description: Measure local OCR against the LLM transcriptions already in the store.
+    technology: Python
+    parent: ocrmd
+    source: ocrmd/bench.py
+  - id: ocrmd-camctl
+    kind: component
+    type: module
+    name: camctl
+    description: macOS camera control via AVFoundation.
+    technology: Python
+    parent: ocrmd
+    source: ocrmd/camctl.py
+  - id: ocrmd-camview
+    kind: component
+    type: module
+    name: camview
+    description: 'Camera view: rotation + digital zoom/pan applied identically to preview and captured frames. Persisted
+      per camera name so a rig set up once stays set up.'
+    technology: Python
+    parent: ocrmd
+    source: ocrmd/camview.py
+  - id: ocrmd-capture
+    kind: component
+    type: module
+    name: capture
+    description: 'Webcam auto-shutter: motion gate -> focus gate -> hand gate -> novelty gate -> quality gate ->
+      capture.'
+    technology: Python
+    parent: ocrmd
+    source: ocrmd/capture.py
+  - id: ocrmd-cli
+    kind: component
+    type: module
+    name: cli
+    technology: Python
+    parent: ocrmd
+    source: ocrmd/cli.py
+  - id: ocrmd-config
+    kind: component
+    type: module
+    name: config
+    description: 'Settings: defaults -> ocrmd.toml -> environment (OCRMD_*), plus logging setup.'
+    technology: Python
+    parent: ocrmd
+    source: ocrmd/config.py
+  - id: ocrmd-devices
+    kind: component
+    type: module
+    name: devices
+    description: 'Paired devices: how the phone app is let in.'
+    technology: Python
+    parent: ocrmd
+    source: ocrmd/devices.py
+  - id: ocrmd-edits
+    kind: component
+    type: module
+    name: edits
+    description: "A person's writes to a page: edit the body or context, resolve a disagreement, sign off, reopen."
+    technology: Python
+    parent: ocrmd
+    source: ocrmd/edits.py
+  - id: ocrmd-etl
+    kind: component
+    type: module
+    name: etl
+    description: "Declarative extraction over a scanned document: DocETL's operator model, on ocrmd's own pages."
+    technology: Python
+    parent: ocrmd
+    source: ocrmd/etl.py
+  - id: ocrmd-export
+    kind: component
+    type: module
+    name: export
+    description: 'Exporters: a finished document turned into the shape something else wants.'
+    technology: Python
+    parent: ocrmd
+    source: ocrmd/export
+  - id: ocrmd-fingerprint
+    kind: component
+    type: module
+    name: fingerprint
+    description: 'Hashes: exact (sha256) and perceptual (dHash) for dedup + page-turn detection.'
+    technology: Python
+    parent: ocrmd
+    source: ocrmd/fingerprint.py
+  - id: ocrmd-focus
+    kind: component
+    type: module
+    name: focus
+    description: Keeping the lens on the page, on cameras that will not say where the lens is.
+    technology: Python
+    parent: ocrmd
+    source: ocrmd/focus.py
+  - id: ocrmd-hud
+    kind: component
+    type: module
+    name: hud
+    description: Preview overlay for `ocrmd scan`.
+    technology: Python
+    parent: ocrmd
+    source: ocrmd/hud.py
+  - id: ocrmd-layout
+    kind: component
+    type: module
+    name: layout
+    description: Where the words actually sat on the page — and what each of them was.
+    technology: Python
+    parent: ocrmd
+    source: ocrmd/layout.py
+  - id: ocrmd-legibility
+    kind: component
+    type: module
+    name: legibility
+    description: Should this capture become a page at all?
+    technology: Python
+    parent: ocrmd
+    source: ocrmd/legibility.py
+  - id: ocrmd-library
+    kind: component
+    type: module
+    name: library
+    description: 'The inventory: what has been scanned, what is known about each document, and search across all
+      of it.'
+    technology: Python
+    parent: ocrmd
+    source: ocrmd/library.py
+  - id: ocrmd-llm
+    kind: component
+    type: module
+    name: llm
+    description: 'LLM providers: Anthropic (Claude, structured outputs, batches) and xAI (OpenAI-compatible JSON
+      schema).'
+    technology: Python
+    parent: ocrmd
+    source: ocrmd/llm.py
+  - id: ocrmd-multifocus
+    kind: component
+    type: module
+    name: multifocus
+    description: 'Focus bracketing resolved at the line level: read the page again at a different focus.'
+    technology: Python
+    parent: ocrmd
+    source: ocrmd/multifocus.py
+  - id: ocrmd-occlusion
+    kind: component
+    type: module
+    name: occlusion
+    description: Hand-in-frame detection for the auto-shutter.
+    technology: Python
+    parent: ocrmd
+    source: ocrmd/occlusion.py
+  - id: ocrmd-ocr
+    kind: component
+    type: module
+    name: ocr
+    description: 'Local OCR: engines, image preparation, and a cross-engine merge.'
+    technology: Python
+    parent: ocrmd
+    source: ocrmd/ocr.py
+  - id: ocrmd-pdfsrc
+    kind: component
+    type: module
+    name: pdfsrc
+    description: 'A PDF as a source: what a born-digital page already knows, before anything is guessed from pixels.'
+    technology: Python
+    parent: ocrmd
+    source: ocrmd/pdfsrc.py
+  - id: ocrmd-pipeline
+    kind: component
+    type: module
+    name: pipeline
+    description: 'Stage runner: ingest a frame, then run missing stages for a page.'
+    technology: Python
+    parent: ocrmd
+    source: ocrmd/pipeline.py
+  - id: ocrmd-preprocess
+    kind: component
+    type: module
+    name: preprocess
+    description: Page detection (bright region on dark desk) + rotated-rect warp, spread split, orientation, 
+      deskew, binarise.
+    technology: Python
+    parent: ocrmd
+    source: ocrmd/preprocess.py
+  - id: ocrmd-reconcile
+    kind: component
+    type: module
+    name: reconcile
+    description: Diff local OCR (A) against LLM transcription (B); decide, flag, score.
+    technology: Python
+    parent: ocrmd
+    source: ocrmd/reconcile.py
+  - id: ocrmd-reconstruct
+    kind: component
+    type: module
+    name: reconstruct
+    description: 'Put the page back: Markdown + LaTeX + SVG out, PDF/PNG back, and a number saying how close it
+      is.'
+    technology: Python
+    parent: ocrmd
+    source: ocrmd/reconstruct.py
+  - id: ocrmd-render
+    kind: component
+    type: module
+    name: render
+    description: Canonical Markdown page + document writer, and the document-level metadata file.
+    technology: Python
+    parent: ocrmd
+    source: ocrmd/render.py
+  - id: ocrmd-review
+    kind: component
+    type: module
+    name: review
+    description: 'Human review support: flag sites in a page body, applying decisions, and edit preservation.'
+    technology: Python
+    parent: ocrmd
+    source: ocrmd/review.py
+  - id: ocrmd-scene
+    kind: component
+    type: module
+    name: scene
+    description: What the shutter is looking at, and whether it has stopped changing.
+    technology: Python
+    parent: ocrmd
+    source: ocrmd/scene.py
+  - id: ocrmd-session
+    kind: component
+    type: module
+    name: session
+    description: Scan orchestration shared by the CLI and the web UI.
+    technology: Python
+    parent: ocrmd
+    source: ocrmd/session.py
+  - id: ocrmd-sinks
+    kind: component
+    type: module
+    name: sinks
+    description: Destinations — a page ocrmd has read is handed to another system.
+    technology: Python
+    parent: ocrmd
+    source: ocrmd/sinks.py
+  - id: ocrmd-store
+    kind: component
+    type: module
+    name: store
+    description: 'SQLite state: documents, pages, captures, stages, llm_calls, batches, paired devices.'
+    technology: Python
+    parent: ocrmd
+    source: ocrmd/store.py
+  - id: ocrmd-web
+    kind: component
+    type: module
+    name: web
+    description: 'Local web UI: FastAPI backend + static single-page frontend. Started by `ocrmd serve`.'
+    technology: Python
+    parent: ocrmd
+    source: ocrmd/web
+  - id: ocrmd-mobile
+    kind: container
+    type: mobile
+    name: ocrmd-mobile
+    description: "The ocrmd phone app: shoot pages with the phone's camera, review the cross-checked transcriptions,
+      on iOS and Android."
+    technology: TypeScript, React Native
+    parent: ocrmd-system
+    source: mobile/package.json
+  - id: ocrmd-mobile-api
+    kind: component
+    type: module
+    name: api
+    technology: TypeScript
+    parent: ocrmd-mobile
+    source: mobile/src/api/client.ts
+  - id: ocrmd-mobile-app
+    kind: component
+    type: module
+    name: app
+    technology: TypeScript
+    parent: ocrmd-mobile
+    source: mobile/src/app
+  - id: ocrmd-mobile-components
+    kind: component
+    type: module
+    name: components
+    technology: TypeScript
+    parent: ocrmd-mobile
+    source: mobile/src/components/ui.tsx
+  - id: ocrmd-mobile-lib
+    kind: component
+    type: module
+    name: lib
+    technology: TypeScript
+    parent: ocrmd-mobile
+    source: mobile/src/lib
+  - id: ocrmd-mobile-state
+    kind: component
+    type: module
+    name: state
+    technology: TypeScript
+    parent: ocrmd-mobile
+    source: mobile/src/state
+  - id: ocrmd-db
+    kind: container
+    type: database
+    name: Page index
+    description: Inventory of documents, pages, jobs, paired phones and the full-text index.
+    technology: SQLite
+    parent: ocrmd-system
+    zone: private
+  - id: ocrmd-files
+    kind: container
+    type: storage
+    name: Document folders
+    description: Raw captures, page images, both readings and the finished Markdown. A person can edit these 
+      files.
+    technology: Files
+    parent: ocrmd-system
+    zone: private
+  - id: scanner-operator
+    kind: person
+    type: user
+    name: Scanner operator
+    description: Scans books at a desk or with the phone, and settles the differences between the readings.
+  - id: claude-api
+    kind: system
+    type: system
+    name: Claude API
+    description: The default second reader. It receives the page image.
+    external: true
+  - id: xai-api
+    kind: system
+    type: system
+    name: xAI API
+    description: The alternative second reader. It receives the page image.
+    external: true
+  - id: law-ai
+    kind: system
+    type: system
+    name: Law AI
+    description: Turns a page into draft questions, or files it as a source on a matter.
+    external: true
+    design: law-ai
+  - id: bookstore
+    kind: system
+    type: system
+    name: 1984 Bookstore
+    description: Files a page under a book in the shop.
+    external: true
+    design: 1984-bookstore
+relations:
+  - from: ocrmd-annotate
+    to: ocrmd-ocr
+    kind: depends
+    source: ocrmd/annotate.py
+  - from: ocrmd-api
+    to: ocrmd-config
+    kind: depends
+    source: ocrmd/api.py
+  - from: ocrmd-api
+    to: ocrmd-edits
+    kind: depends
+    source: ocrmd/api.py
+  - from: ocrmd-api
+    to: ocrmd-export
+    kind: depends
+    source: ocrmd/api.py
+  - from: ocrmd-api
+    to: ocrmd-library
+    kind: depends
+    source: ocrmd/api.py
+  - from: ocrmd-api
+    to: ocrmd-pipeline
+    kind: depends
+    source: ocrmd/api.py
+  - from: ocrmd-api
+    to: ocrmd-render
+    kind: depends
+    source: ocrmd/api.py
+  - from: ocrmd-api
+    to: ocrmd-review
+    kind: depends
+    source: ocrmd/api.py
+  - from: ocrmd-api
+    to: ocrmd-session
+    kind: depends
+    source: ocrmd/api.py
+  - from: ocrmd-api
+    to: ocrmd-sinks
+    kind: depends
+    source: ocrmd/api.py
+  - from: ocrmd-api
+    to: ocrmd-store
+    kind: depends
+    source: ocrmd/api.py
+  - from: ocrmd-api
+    to: ocrmd-web
+    kind: depends
+    source: ocrmd/api.py
+  - from: ocrmd-bench
+    to: ocrmd-config
+    kind: depends
+    source: ocrmd/bench.py
+  - from: ocrmd-bench
+    to: ocrmd-llm
+    kind: depends
+    source: ocrmd/bench.py
+  - from: ocrmd-bench
+    to: ocrmd-ocr
+    kind: depends
+    source: ocrmd/bench.py
+  - from: ocrmd-bench
+    to: ocrmd-store
+    kind: depends
+    source: ocrmd/bench.py
+  - from: ocrmd-capture
+    to: ocrmd-camctl
+    kind: depends
+    source: ocrmd/capture.py
+  - from: ocrmd-capture
+    to: ocrmd-camview
+    kind: depends
+    source: ocrmd/capture.py
+  - from: ocrmd-capture
+    to: ocrmd-config
+    kind: depends
+    source: ocrmd/capture.py
+  - from: ocrmd-capture
+    to: ocrmd-fingerprint
+    kind: depends
+    source: ocrmd/capture.py
+  - from: ocrmd-capture
+    to: ocrmd-focus
+    kind: depends
+    source: ocrmd/capture.py
+  - from: ocrmd-capture
+    to: ocrmd-hud
+    kind: depends
+    source: ocrmd/capture.py
+  - from: ocrmd-capture
+    to: ocrmd-occlusion
+    kind: depends
+    source: ocrmd/capture.py
+  - from: ocrmd-capture
+    to: ocrmd-preprocess
+    kind: depends
+    source: ocrmd/capture.py
+  - from: ocrmd-capture
+    to: ocrmd-scene
+    kind: depends
+    source: ocrmd/capture.py
+  - from: ocrmd-cli
+    to: ocrmd-bench
+    kind: depends
+    source: ocrmd/cli.py
+  - from: ocrmd-cli
+    to: ocrmd-capture
+    kind: depends
+    source: ocrmd/cli.py
+  - from: ocrmd-cli
+    to: ocrmd-config
+    kind: depends
+    source: ocrmd/cli.py
+  - from: ocrmd-cli
+    to: ocrmd-devices
+    kind: depends
+    source: ocrmd/cli.py
+  - from: ocrmd-cli
+    to: ocrmd-etl
+    kind: depends
+    source: ocrmd/cli.py
+  - from: ocrmd-cli
+    to: ocrmd-export
+    kind: depends
+    source: ocrmd/cli.py
+  - from: ocrmd-cli
+    to: ocrmd-library
+    kind: depends
+    source: ocrmd/cli.py
+  - from: ocrmd-cli
+    to: ocrmd-llm
+    kind: depends
+    source: ocrmd/cli.py
+  - from: ocrmd-cli
+    to: ocrmd-ocr
+    kind: depends
+    source: ocrmd/cli.py
+  - from: ocrmd-cli
+    to: ocrmd-pipeline
+    kind: depends
+    source: ocrmd/cli.py
+  - from: ocrmd-cli
+    to: ocrmd-reconstruct
+    kind: depends
+    source: ocrmd/cli.py
+  - from: ocrmd-cli
+    to: ocrmd-render
+    kind: depends
+    source: ocrmd/cli.py
+  - from: ocrmd-cli
+    to: ocrmd-review
+    kind: depends
+    source: ocrmd/cli.py
+  - from: ocrmd-cli
+    to: ocrmd-session
+    kind: depends
+    source: ocrmd/cli.py
+  - from: ocrmd-cli
+    to: ocrmd-sinks
+    kind: depends
+    source: ocrmd/cli.py
+  - from: ocrmd-cli
+    to: ocrmd-store
+    kind: depends
+    source: ocrmd/cli.py
+  - from: ocrmd-cli
+    to: ocrmd-web
+    kind: depends
+    source: ocrmd/cli.py
+  - from: ocrmd-devices
+    to: ocrmd-store
+    kind: depends
+    source: ocrmd/devices.py
+  - from: ocrmd-edits
+    to: ocrmd-config
+    kind: depends
+    source: ocrmd/edits.py
+  - from: ocrmd-edits
+    to: ocrmd-render
+    kind: depends
+    source: ocrmd/edits.py
+  - from: ocrmd-edits
+    to: ocrmd-review
+    kind: depends
+    source: ocrmd/edits.py
+  - from: ocrmd-edits
+    to: ocrmd-store
+    kind: depends
+    source: ocrmd/edits.py
+  - from: ocrmd-etl
+    to: ocrmd-config
+    kind: depends
+    source: ocrmd/etl.py
+  - from: ocrmd-etl
+    to: ocrmd-llm
+    kind: depends
+    source: ocrmd/etl.py
+  - from: ocrmd-etl
+    to: ocrmd-pipeline
+    kind: depends
+    source: ocrmd/etl.py
+  - from: ocrmd-etl
+    to: ocrmd-render
+    kind: depends
+    source: ocrmd/etl.py
+  - from: ocrmd-etl
+    to: ocrmd-store
+    kind: depends
+    source: ocrmd/etl.py
+  - from: ocrmd-export
+    to: ocrmd-config
+    kind: depends
+    source: ocrmd/export/__init__.py
+  - from: ocrmd-export
+    to: ocrmd-pipeline
+    kind: depends
+    source: ocrmd/export/jsondoc.py
+  - from: ocrmd-export
+    to: ocrmd-render
+    kind: depends
+    source: ocrmd/export/jsondoc.py
+  - from: ocrmd-export
+    to: ocrmd-review
+    kind: depends
+    source: ocrmd/export/jsonl.py
+  - from: ocrmd-export
+    to: ocrmd-store
+    kind: depends
+    source: ocrmd/export/__init__.py
+  - from: ocrmd-focus
+    to: ocrmd-camview
+    kind: depends
+    source: ocrmd/focus.py
+  - from: ocrmd-layout
+    to: ocrmd-ocr
+    kind: depends
+    source: ocrmd/layout.py
+  - from: ocrmd-legibility
+    to: ocrmd-ocr
+    kind: depends
+    source: ocrmd/legibility.py
+  - from: ocrmd-library
+    to: ocrmd-config
+    kind: depends
+    source: ocrmd/library.py
+  - from: ocrmd-library
+    to: ocrmd-render
+    kind: depends
+    source: ocrmd/library.py
+  - from: ocrmd-library
+    to: ocrmd-store
+    kind: depends
+    source: ocrmd/library.py
+  - from: ocrmd-llm
+    to: ocrmd-config
+    kind: depends
+    source: ocrmd/llm.py
+  - from: ocrmd-mobile-app
+    to: ocrmd-mobile-api
+    kind: depends
+    source: mobile/src/app/capture.tsx
+  - from: ocrmd-mobile-app
+    to: ocrmd-mobile-components
+    kind: depends
+    source: mobile/src/app/capture.tsx
+  - from: ocrmd-mobile-app
+    to: ocrmd-mobile-lib
+    kind: depends
+    source: mobile/src/app/capture.tsx
+  - from: ocrmd-mobile-app
+    to: ocrmd-mobile-state
+    kind: depends
+    source: mobile/src/app/_layout.tsx
+  - from: ocrmd-mobile-lib
+    to: ocrmd-mobile-api
+    kind: depends
+    source: mobile/src/lib/queue.ts
+  - from: ocrmd-mobile-state
+    to: ocrmd-mobile-api
+    kind: depends
+    source: mobile/src/state/session.tsx
+  - from: ocrmd-mobile-state
+    to: ocrmd-mobile-lib
+    kind: depends
+    source: mobile/src/state/uploads.tsx
+  - from: ocrmd-multifocus
+    to: ocrmd-ocr
+    kind: depends
+    source: ocrmd/multifocus.py
+  - from: ocrmd-pdfsrc
+    to: ocrmd-ocr
+    kind: depends
+    source: ocrmd/pdfsrc.py
+  - from: ocrmd-pipeline
+    to: ocrmd-annotate
+    kind: depends
+    source: ocrmd/pipeline.py
+  - from: ocrmd-pipeline
+    to: ocrmd-config
+    kind: depends
+    source: ocrmd/pipeline.py
+  - from: ocrmd-pipeline
+    to: ocrmd-fingerprint
+    kind: depends
+    source: ocrmd/pipeline.py
+  - from: ocrmd-pipeline
+    to: ocrmd-layout
+    kind: depends
+    source: ocrmd/pipeline.py
+  - from: ocrmd-pipeline
+    to: ocrmd-legibility
+    kind: depends
+    source: ocrmd/pipeline.py
+  - from: ocrmd-pipeline
+    to: ocrmd-llm
+    kind: depends
+    source: ocrmd/pipeline.py
+  - from: ocrmd-pipeline
+    to: ocrmd-multifocus
+    kind: depends
+    source: ocrmd/pipeline.py
+  - from: ocrmd-pipeline
+    to: ocrmd-ocr
+    kind: depends
+    source: ocrmd/pipeline.py
+  - from: ocrmd-pipeline
+    to: ocrmd-pdfsrc
+    kind: depends
+    source: ocrmd/pipeline.py
+  - from: ocrmd-pipeline
+    to: ocrmd-preprocess
+    kind: depends
+    source: ocrmd/pipeline.py
+  - from: ocrmd-pipeline
+    to: ocrmd-reconcile
+    kind: depends
+    source: ocrmd/pipeline.py
+  - from: ocrmd-pipeline
+    to: ocrmd-render
+    kind: depends
+    source: ocrmd/pipeline.py
+  - from: ocrmd-pipeline
+    to: ocrmd-review
+    kind: depends
+    source: ocrmd/pipeline.py
+  - from: ocrmd-pipeline
+    to: ocrmd-store
+    kind: depends
+    source: ocrmd/pipeline.py
+  - from: ocrmd-preprocess
+    to: ocrmd-ocr
+    kind: depends
+    source: ocrmd/preprocess.py
+  - from: ocrmd-reconstruct
+    to: ocrmd-layout
+    kind: depends
+    source: ocrmd/reconstruct.py
+  - from: ocrmd-render
+    to: ocrmd-review
+    kind: depends
+    source: ocrmd/render.py
+  - from: ocrmd-session
+    to: ocrmd-camview
+    kind: depends
+    source: ocrmd/session.py
+  - from: ocrmd-session
+    to: ocrmd-capture
+    kind: depends
+    source: ocrmd/session.py
+  - from: ocrmd-session
+    to: ocrmd-config
+    kind: depends
+    source: ocrmd/session.py
+  - from: ocrmd-session
+    to: ocrmd-hud
+    kind: depends
+    source: ocrmd/session.py
+  - from: ocrmd-session
+    to: ocrmd-legibility
+    kind: depends
+    source: ocrmd/session.py
+  - from: ocrmd-session
+    to: ocrmd-library
+    kind: depends
+    source: ocrmd/session.py
+  - from: ocrmd-session
+    to: ocrmd-llm
+    kind: depends
+    source: ocrmd/session.py
+  - from: ocrmd-session
+    to: ocrmd-pipeline
+    kind: depends
+    source: ocrmd/session.py
+  - from: ocrmd-session
+    to: ocrmd-render
+    kind: depends
+    source: ocrmd/session.py
+  - from: ocrmd-session
+    to: ocrmd-store
+    kind: depends
+    source: ocrmd/session.py
+  - from: ocrmd-sinks
+    to: ocrmd-config
+    kind: depends
+    source: ocrmd/sinks.py
+  - from: ocrmd-sinks
+    to: ocrmd-render
+    kind: depends
+    source: ocrmd/sinks.py
+  - from: ocrmd-sinks
+    to: ocrmd-review
+    kind: depends
+    source: ocrmd/sinks.py
+  - from: ocrmd-store
+    to: ocrmd-fingerprint
+    kind: depends
+    source: ocrmd/store.py
+  - from: ocrmd-web
+    to: ocrmd-camctl
+    kind: depends
+    source: ocrmd/web/health.py
+  - from: ocrmd-web
+    to: ocrmd-capture
+    kind: depends
+    source: ocrmd/web/health.py
+  - from: ocrmd-web
+    to: ocrmd-config
+    kind: depends
+    source: ocrmd/web/app.py
+  - from: ocrmd-web
+    to: ocrmd-devices
+    kind: depends
+    source: ocrmd/web/app.py
+  - from: ocrmd-web
+    to: ocrmd-edits
+    kind: depends
+    source: ocrmd/web/app.py
+  - from: ocrmd-web
+    to: ocrmd-etl
+    kind: depends
+    source: ocrmd/web/app.py
+  - from: ocrmd-web
+    to: ocrmd-export
+    kind: depends
+    source: ocrmd/web/app.py
+  - from: ocrmd-web
+    to: ocrmd-focus
+    kind: depends
+    source: ocrmd/web/health.py
+  - from: ocrmd-web
+    to: ocrmd-layout
+    kind: depends
+    source: ocrmd/web/app.py
+  - from: ocrmd-web
+    to: ocrmd-library
+    kind: depends
+    source: ocrmd/web/app.py
+  - from: ocrmd-web
+    to: ocrmd-llm
+    kind: depends
+    source: ocrmd/web/health.py
+  - from: ocrmd-web
+    to: ocrmd-ocr
+    kind: depends
+    source: ocrmd/web/health.py
+  - from: ocrmd-web
+    to: ocrmd-pipeline
+    kind: depends
+    source: ocrmd/web/app.py
+  - from: ocrmd-web
+    to: ocrmd-reconstruct
+    kind: depends
+    source: ocrmd/web/jobs.py
+  - from: ocrmd-web
+    to: ocrmd-render
+    kind: depends
+    source: ocrmd/web/app.py
+  - from: ocrmd-web
+    to: ocrmd-review
+    kind: depends
+    source: ocrmd/web/views.py
+  - from: ocrmd-web
+    to: ocrmd-session
+    kind: depends
+    source: ocrmd/web/app.py
+  - from: ocrmd-web
+    to: ocrmd-sinks
+    kind: depends
+    source: ocrmd/web/app.py
+  - from: ocrmd-web
+    to: ocrmd-store
+    kind: depends
+    source: ocrmd/web/app.py
+  - from: wf-conformance
+    to: bamr87-bamr87
+    label: fleet-conformance.yml
+    source: .github/workflows/conformance.yml
+  - from: wf-pr-review
+    to: bamr87-bamr87
+    label: pr-review.yml
+    source: .github/workflows/pr-review.yml
+  - from: wf-release
+    to: bamr87-bamr87
+    label: release-please.yml
+    source: .github/workflows/release.yml
+  - from: wf-verify
+    to: bamr87-bamr87
+    label: fleet-verify.yml
+    source: .github/workflows/verify.yml
+  - from: scanner-operator
+    to: ocrmd
+    label: scans, reviews and sends pages
+    technology: HTTP on loopback, or command line
+  - from: scanner-operator
+    to: ocrmd-mobile
+    label: photographs and reviews pages
+  - from: ocrmd-mobile
+    to: ocrmd
+    kind: calls
+    label: sends photos and reads results
+    technology: HTTP on the local network, device token
+    encrypted: false
+    authenticated: true
+  - from: ocrmd
+    to: ocrmd-db
+    label: records pages and jobs
+    technology: SQL
+  - from: ocrmd
+    to: ocrmd-files
+    kind: writes
+    label: stores images, readings and Markdown
+    technology: Files
+  - from: ocrmd
+    to: claude-api
+    kind: calls
+    label: asks for a second reading
+    technology: HTTPS
+    encrypted: true
+    authenticated: true
+  - from: ocrmd
+    to: xai-api
+    kind: calls
+    label: asks for a second reading (alternative)
+    technology: HTTPS, API key
+    encrypted: true
+    authenticated: true
+  - from: ocrmd
+    to: law-ai
+    kind: calls
+    label: sends a page's text (optional)
+    technology: HTTP, key or user token
+  - from: ocrmd
+    to: bookstore
+    kind: calls
+    label: sends a page's text (optional)
+    technology: HTTP, API key
+    authenticated: true
+entities:
+  - id: body_capture
+    name: Body_capture
+    fields:
+      - name: file
+      - name: client_id
+        nullable: true
+      - name: origin
+        nullable: true
+      - name: no_llm
+        type: boolean
+        nullable: true
+    source: docs/reference/openapi-v1.json
+  - id: capturedpage
+    name: CapturedPage
+    fields:
+      - name: sequence
+        type: integer
+      - name: status
+    source: docs/reference/openapi-v1.json
+  - id: captureresult
+    name: CaptureResult
+    description: What became of one uploaded photo.
+    fields:
+      - name: file
+      - name: client_id
+      - name: pages
+        type: json
+      - name: duplicate_of
+        type: json
+      - name: rejected
+        type: json
+      - name: error
+    source: docs/reference/openapi-v1.json
+  - id: device
+    name: Device
+    fields:
+      - name: id
+        pk: true
+      - name: name
+      - name: platform
+      - name: created_at
+      - name: paired_at
+      - name: last_seen_at
+      - name: revoked_at
+      - name: pending
+        type: boolean
+    source: docs/reference/openapi-v1.json
+  - id: document
+    name: Document
+    fields:
+      - name: slug
+      - name: title
+      - name: author
+        type: json
+      - name: year
+        type: integer
+      - name: kind
+      - name: tags
+        type: json
+      - name: project
+      - name: pages
+        type: integer
+      - name: counts
+        type: json
+      - name: done
+        type: integer
+      - name: flagged
+        type: integer
+      - name: unverified
+        type: integer
+      - name: needs_reshoot
+        type: json
+      - name: page_labels
+      - name: created_at
+      - name: last_captured_at
+      - name: scanning
+        type: boolean
+      - name: cover
+    source: docs/reference/openapi-v1.json
+  - id: documentdetail
+    name: DocumentDetail
+    fields:
+      - name: slug
+      - name: title
+      - name: author
+        type: json
+      - name: year
+        type: integer
+      - name: kind
+      - name: tags
+        type: json
+      - name: project
+      - name: pages
+        type: integer
+      - name: counts
+        type: json
+      - name: done
+        type: integer
+      - name: flagged
+        type: integer
+      - name: unverified
+        type: integer
+      - name: needs_reshoot
+        type: json
+      - name: page_labels
+      - name: created_at
+      - name: last_captured_at
+      - name: scanning
+        type: boolean
+      - name: cover
+      - name: page_list
+        type: json
+    source: docs/reference/openapi-v1.json
+  - id: flag
+    name: Flag
+    description: 'One open disagreement: `ocr` and `llm` are the two readings, `context` the text around the mark.'
+    fields:
+      - name: n
+        type: integer
+      - name: ocr
+      - name: llm
+      - name: context
+    source: docs/reference/openapi-v1.json
+  - id: hit
+    name: Hit
+    fields:
+      - name: document
+      - name: sequence
+        type: integer
+      - name: page_id
+      - name: page_label
+      - name: status
+      - name: snippet
+      - name: title
+    source: docs/reference/openapi-v1.json
+  - id: httpvalidationerror
+    name: HTTPValidationError
+    fields:
+      - name: detail
+        type: json
+        nullable: true
+    source: docs/reference/openapi-v1.json
+  - id: job
+    name: Job
+    fields:
+      - name: id
+        pk: true
+      - name: kind
+      - name: doc
+      - name: status
+      - name: created_at
+        type: float
+      - name: started_at
+        type: float
+      - name: ended_at
+        type: float
+      - name: error
+      - name: done
+        type: integer
+      - name: total
+        type: integer
+      - name: results
+        type: json
+      - name: log
+        type: json
+    source: docs/reference/openapi-v1.json
+  - id: logline
+    name: LogLine
+    fields:
+      - name: at
+        type: float
+      - name: level
+      - name: line
+    source: docs/reference/openapi-v1.json
+  - id: newdocument
+    name: NewDocument
+    fields:
+      - name: slug
+      - name: title
+        nullable: true
+      - name: author
+        type: json
+        nullable: true
+      - name: kind
+        nullable: true
+      - name: tags
+        type: json
+        nullable: true
+      - name: project
+        nullable: true
+    source: docs/reference/openapi-v1.json
+  - id: page
+    name: Page
+    fields:
+      - name: slug
+      - name: sequence
+        type: integer
+      - name: id
+        pk: true
+      - name: status
+      - name: page_label
+      - name: part
+      - name: width_px
+        type: integer
+      - name: advice
+      - name: reviewed_by
+      - name: llm_error
+      - name: captured_at
+      - name: agreement
+        type: float
+      - name: overlap
+        type: float
+      - name: body
+      - name: flags
+        type: json
+      - name: unresolved
+        type: integer
+      - name: images
+        type: json
+      - name: context
+        type: json
+      - name: frontmatter
+        type: json
+      - name: prev
+        type: integer
+      - name: next
+        type: integer
+      - name: prev_flagged
+        type: integer
+      - name: next_flagged
+        type: integer
+      - name: exists
+        type: boolean
+    source: docs/reference/openapi-v1.json
+  - id: pageeditin
+    name: PageEditIn
+    fields:
+      - name: body
+        nullable: true
+      - name: page_label
+        nullable: true
+      - name: context
+        type: json
+        nullable: true
+    source: docs/reference/openapi-v1.json
+  - id: pageref
+    name: PageRef
+    fields:
+      - name: document
+      - name: sequence
+        type: integer
+    source: docs/reference/openapi-v1.json
+  - id: pagerow
+    name: PageRow
+    fields:
+      - name: sequence
+        type: integer
+      - name: id
+        pk: true
+      - name: status
+      - name: page_label
+      - name: part
+      - name: agreement
+        type: float
+      - name: overlap
+        type: float
+      - name: captured_at
+      - name: reviewed_by
+      - name: llm_error
+      - name: thumb
+    source: docs/reference/openapi-v1.json
+  - id: pairin
+    name: PairIn
+    fields:
+      - name: code
+      - name: name
+      - name: platform
+        nullable: true
+    source: docs/reference/openapi-v1.json
+  - id: pairing
+    name: Pairing
+    fields:
+      - name: id
+        pk: true
+      - name: code
+      - name: expires_at
+        type: float
+      - name: server
+      - name: link
+      - name: qr_svg
+    source: docs/reference/openapi-v1.json
+  - id: pairingin
+    name: PairingIn
+    fields:
+      - name: name
+        nullable: true
+    source: docs/reference/openapi-v1.json
+  - id: pairout
+    name: PairOut
+    fields:
+      - name: token
+      - name: device
+        type: json
+      - name: server
+        type: json
+    source: docs/reference/openapi-v1.json
+  - id: ping
+    name: Ping
+    description: Is this an ocrmd server, which API does it speak, and does this request need (or carry) a 
+      token.
+    fields:
+      - name: ocrmd
+        type: boolean
+      - name: api
+        type: integer
+      - name: version
+      - name: access
+      - name: local
+        type: boolean
+      - name: paired
+        type: boolean
+    source: docs/reference/openapi-v1.json
+  - id: resolvein
+    name: ResolveIn
+    fields:
+      - name: n
+        type: integer
+      - name: chosen
+    source: docs/reference/openapi-v1.json
+  - id: serverinfo
+    name: ServerInfo
+    fields:
+      - name: version
+      - name: api
+        type: integer
+      - name: access
+      - name: llm
+        type: boolean
+      - name: provider
+      - name: model
+      - name: ocr_engines
+        type: json
+      - name: scanning
+      - name: sinks
+        type: json
+      - name: formats
+        type: json
+    source: docs/reference/openapi-v1.json
+  - id: signoffin
+    name: SignOffIn
+    fields:
+      - name: who
+        nullable: true
+    source: docs/reference/openapi-v1.json
+  - id: validationerror
+    name: ValidationError
+    fields:
+      - name: loc
+        type: json
+      - name: msg
+      - name: type
+      - name: input
+        nullable: true
+      - name: ctx
+        type: json
+        nullable: true
+    source: docs/reference/openapi-v1.json
+  - id: verifyin
+    name: VerifyIn
+    fields:
+      - name: refresh
+        type: boolean
+        nullable: true
+      - name: flagged_only
+        type: boolean
+        nullable: true
+      - name: no_llm
+        type: boolean
+        nullable: true
+    source: docs/reference/openapi-v1.json
+operations:
+  - element: ocrmd
+    method: GET
+    path: /
+    summary: Index
+    source: ocrmd/web/app.py:189
+  - element: ocrmd
+    method: GET
+    path: /api/cameras
+    summary: Api cameras
+    source: ocrmd/web/app.py:201
+  - element: ocrmd
+    method: GET
+    path: /api/costs
+    summary: Api costs
+    source: ocrmd/web/app.py:236
+  - element: ocrmd
+    method: GET
+    path: /api/doctor
+    summary: Api doctor
+    source: ocrmd/web/app.py:197
+  - element: ocrmd
+    method: GET
+    path: /api/documents
+    summary: Api documents
+    source: ocrmd/web/app.py:241
+  - element: ocrmd
+    method: DELETE
+    path: /api/documents/{slug}
+    summary: Irreversible. `confirm` must repeat the slug.
+    source: ocrmd/web/app.py:589
+  - element: ocrmd
+    method: GET
+    path: /api/documents/{slug}
+    summary: Api document
+    source: ocrmd/web/app.py:246
+  - element: ocrmd
+    method: GET
+    path: /api/documents/{slug}/document.md
+    summary: Api document md
+    source: ocrmd/web/app.py:257
+  - element: ocrmd
+    method: GET
+    path: /api/documents/{slug}/etl/writes
+    summary: Every field an extraction pipeline wrote back into this document's pages, layouts or metadata.
+    source: ocrmd/web/app.py:343
+  - element: ocrmd
+    method: GET
+    path: /api/documents/{slug}/export.json
+    summary: "The whole document as one JSON object: metadata, every page's frontmatter, body and layout,"
+    source: ocrmd/web/app.py:502
+  - element: ocrmd
+    method: GET
+    path: /api/documents/{slug}/export.{fmt}
+    summary: The document in another shape (md | txt | jsonl; json is above), written under <root>/export/
+    source: ocrmd/web/app.py:512
+  - element: ocrmd
+    method: GET
+    path: /api/documents/{slug}/extracted/{name}
+    summary: Download what a pipeline wrote. Name only — no paths.
+    source: ocrmd/web/app.py:349
+  - element: ocrmd
+    method: POST
+    path: /api/documents/{slug}/ingest
+    summary: Api ingest
+    source: ocrmd/web/app.py:285
+  - element: ocrmd
+    method: GET
+    path: /api/documents/{slug}/meta
+    summary: Api meta get
+    source: ocrmd/web/app.py:265
+  - element: ocrmd
+    method: PUT
+    path: /api/documents/{slug}/meta
+    summary: Api meta put
+    source: ocrmd/web/app.py:270
+  - element: ocrmd
+    method: POST
+    path: /api/documents/{slug}/pages/delete
+    summary: Api pages delete
+    source: ocrmd/web/app.py:578
+  - element: ocrmd
+    method: DELETE
+    path: /api/documents/{slug}/pages/{seq}
+    summary: Api page delete
+    source: ocrmd/web/app.py:569
+  - element: ocrmd
+    method: GET
+    path: /api/documents/{slug}/pages/{seq}
+    summary: Api page
+    source: ocrmd/web/app.py:359
+  - element: ocrmd
+    method: PUT
+    path: /api/documents/{slug}/pages/{seq}
+    summary: A human edit. The pipeline's fingerprint is deliberately *not* updated, so a later
+    source: ocrmd/web/app.py:535
+  - element: ocrmd
+    method: GET
+    path: /api/documents/{slug}/pages/{seq}/boxes
+    summary: 'Everything the image pane can draw: line boxes, block boxes by role, figure boxes, and the'
+    source: ocrmd/web/app.py:474
+  - element: ocrmd
+    method: GET
+    path: /api/documents/{slug}/pages/{seq}/figures/{n}.png
+    summary: Api figure
+    source: ocrmd/web/app.py:493
+  - element: ocrmd
+    method: GET
+    path: /api/documents/{slug}/pages/{seq}/image/{kind}
+    summary: Api page image
+    source: ocrmd/web/app.py:364
+  - element: ocrmd
+    method: GET
+    path: /api/documents/{slug}/pages/{seq}/layout
+    summary: 'The page model: blocks with roles, boxes, reading order, figures (`layout/<pid>.json`),'
+    source: ocrmd/web/app.py:442
+  - element: ocrmd
+    method: PUT
+    path: /api/documents/{slug}/pages/{seq}/layout
+    summary: A human's layout decisions — a figure box dragged, a role corrected, a caption typed. Every
+    source: ocrmd/web/app.py:453
+  - element: ocrmd
+    method: POST
+    path: /api/documents/{slug}/pages/{seq}/region
+    summary: Read one region harder than the page was read. Local OCR always; the model only when asked
+    source: ocrmd/web/app.py:396
+  - element: ocrmd
+    method: GET
+    path: /api/documents/{slug}/pages/{seq}/region.png
+    summary: The selected rectangle as `read_region` cut it, so the operator can see what was read.
+    source: ocrmd/web/app.py:377
+  - element: ocrmd
+    method: POST
+    path: /api/documents/{slug}/pages/{seq}/reopen
+    summary: 'Undo a sign-off: the page goes back to flagged/verified by its numbers.'
+    source: ocrmd/web/app.py:556
+  - element: ocrmd
+    method: POST
+    path: /api/documents/{slug}/pages/{seq}/resolve
+    summary: Api resolve
+    source: ocrmd/web/app.py:544
+  - element: ocrmd
+    method: POST
+    path: /api/documents/{slug}/pages/{seq}/send
+    summary: Hand this page — or a reading of one region of it — to a destination. Nothing here is
+    source: ocrmd/web/app.py:427
+  - element: ocrmd
+    method: POST
+    path: /api/documents/{slug}/pages/{seq}/signoff
+    summary: Api signoff
+    source: ocrmd/web/app.py:550
+  - element: ocrmd
+    method: GET
+    path: /api/documents/{slug}/pipelines
+    summary: The extraction pipelines available to this document (`documents/<slug>/etl/*.yaml`, then
+    source: ocrmd/web/app.py:304
+  - element: ocrmd
+    method: PUT
+    path: /api/documents/{slug}/pipelines/{name}
+    summary: Save a pipeline into `documents/<slug>/etl/` — by file name only, validated before it lands,
+    source: ocrmd/web/app.py:321
+  - element: ocrmd
+    method: POST
+    path: /api/index
+    summary: Api index
+    source: ocrmd/web/app.py:230
+  - element: ocrmd
+    method: GET
+    path: /api/jobs
+    summary: Api jobs
+    source: ocrmd/web/app.py:603
+  - element: ocrmd
+    method: POST
+    path: /api/jobs
+    summary: Api job create
+    source: ocrmd/web/app.py:607
+  - element: ocrmd
+    method: GET
+    path: /api/jobs/{job_id}
+    summary: Api job
+    source: ocrmd/web/app.py:618
+  - element: ocrmd
+    method: POST
+    path: /api/jobs/{job_id}/cancel
+    summary: Api job cancel
+    source: ocrmd/web/app.py:628
+  - element: ocrmd
+    method: GET
+    path: /api/library
+    summary: Every document, with its catalogue entry (document.yaml mirrored into the store) and progress.
+    source: ocrmd/web/app.py:215
+  - element: ocrmd
+    method: GET
+    path: /api/scan
+    summary: Api scan
+    source: ocrmd/web/app.py:635
+  - element: ocrmd
+    method: POST
+    path: /api/scan/command
+    summary: Api scan command
+    source: ocrmd/web/app.py:678
+  - element: ocrmd
+    method: GET
+    path: /api/scan/frame.jpg
+    summary: Api scan frame
+    source: ocrmd/web/app.py:686
+  - element: ocrmd
+    method: POST
+    path: /api/scan/start
+    summary: Api scan start
+    source: ocrmd/web/app.py:642
+  - element: ocrmd
+    method: POST
+    path: /api/scan/stop
+    summary: Api scan stop
+    source: ocrmd/web/app.py:670
+  - element: ocrmd
+    method: GET
+    path: /api/scan/stream
+    summary: Api scan stream
+    source: ocrmd/web/app.py:696
+  - element: ocrmd
+    method: GET
+    path: /api/search
+    summary: Full-text search over every page's body (FTS5 when SQLite has it, a substring scan otherwise).
+    source: ocrmd/web/app.py:222
+  - element: ocrmd
+    method: GET
+    path: /api/settings
+    summary: Api settings
+    source: ocrmd/web/app.py:205
+  - element: ocrmd
+    method: GET
+    path: /api/sinks
+    summary: The configured destinations with their descriptors, so the UI can draw each one's options —
+    source: ocrmd/web/app.py:417
+  - element: ocrmd
+    method: GET
+    path: /api/v1/devices
+    summary: Devices
+    response: device
+    many: true
+    source: docs/reference/openapi-v1.json
+  - element: ocrmd
+    method: POST
+    path: /api/v1/devices/pairings
+    summary: Start Pairing
+    request: pairingin
+    response: pairing
+    source: docs/reference/openapi-v1.json
+  - element: ocrmd
+    method: DELETE
+    path: /api/v1/devices/{device_id}
+    summary: Revoke
+    response: device
+    source: docs/reference/openapi-v1.json
+  - element: ocrmd
+    method: GET
+    path: /api/v1/documents
+    summary: Documents
+    response: document
+    many: true
+    source: docs/reference/openapi-v1.json
+  - element: ocrmd
+    method: POST
+    path: /api/v1/documents
+    summary: Create Document
+    request: newdocument
+    response: document
+    source: docs/reference/openapi-v1.json
+  - element: ocrmd
+    method: GET
+    path: /api/v1/documents/{slug}
+    summary: Document Detail
+    response: documentdetail
+    source: docs/reference/openapi-v1.json
+  - element: ocrmd
+    method: POST
+    path: /api/v1/documents/{slug}/captures
+    summary: Capture
+    request: body_capture
+    response: job
+    source: docs/reference/openapi-v1.json
+  - element: ocrmd
+    method: GET
+    path: /api/v1/documents/{slug}/pages/{seq}
+    summary: Page Get
+    response: page
+    source: docs/reference/openapi-v1.json
+  - element: ocrmd
+    method: PUT
+    path: /api/v1/documents/{slug}/pages/{seq}
+    summary: Page Edit
+    request: pageeditin
+    response: page
+    source: docs/reference/openapi-v1.json
+  - element: ocrmd
+    method: GET
+    path: /api/v1/documents/{slug}/pages/{seq}/image/{kind}
+    summary: Image
+    source: docs/reference/openapi-v1.json
+  - element: ocrmd
+    method: POST
+    path: /api/v1/documents/{slug}/pages/{seq}/reopen
+    summary: Page Reopen
+    response: page
+    source: docs/reference/openapi-v1.json
+  - element: ocrmd
+    method: POST
+    path: /api/v1/documents/{slug}/pages/{seq}/resolve
+    summary: Page Resolve
+    request: resolvein
+    response: page
+    source: docs/reference/openapi-v1.json
+  - element: ocrmd
+    method: POST
+    path: /api/v1/documents/{slug}/pages/{seq}/signoff
+    summary: Page Signoff
+    request: signoffin
+    response: page
+    source: docs/reference/openapi-v1.json
+  - element: ocrmd
+    method: POST
+    path: /api/v1/documents/{slug}/verify
+    summary: Verify
+    request: verifyin
+    response: job
+    source: docs/reference/openapi-v1.json
+  - element: ocrmd
+    method: GET
+    path: /api/v1/jobs
+    summary: Job List
+    response: job
+    many: true
+    source: docs/reference/openapi-v1.json
+  - element: ocrmd
+    method: GET
+    path: /api/v1/jobs/{job_id}
+    summary: Job Get
+    response: job
+    source: docs/reference/openapi-v1.json
+  - element: ocrmd
+    method: GET
+    path: /api/v1/me
+    summary: Me
+    response: device
+    source: docs/reference/openapi-v1.json
+  - element: ocrmd
+    method: POST
+    path: /api/v1/pair
+    summary: Pair
+    request: pairin
+    response: pairout
+    source: docs/reference/openapi-v1.json
+  - element: ocrmd
+    method: GET
+    path: /api/v1/ping
+    summary: Ping
+    response: ping
+    source: docs/reference/openapi-v1.json
+  - element: ocrmd
+    method: GET
+    path: /api/v1/search
+    summary: Search
+    response: hit
+    many: true
+    source: docs/reference/openapi-v1.json
+  - element: ocrmd
+    method: GET
+    path: /api/v1/server
+    summary: Server
+    response: serverinfo
+    source: docs/reference/openapi-v1.json
+  - element: ocrmd
+    method: GET
+    path: /devices
+    summary: Paired devices and pending codes. This computer only.
+    source: ocrmd/web/v1.py:375
+  - element: ocrmd
+    method: POST
+    path: /devices/pairings
+    summary: A one-time code for a phone, with the link and QR code that carry it. The server URL is the LAN
+    source: ocrmd/web/v1.py:380
+  - element: ocrmd
+    method: DELETE
+    path: /devices/{device_id}
+    summary: Revoke a device (or cancel a pending code) by id or name. This computer only.
+    source: ocrmd/web/v1.py:391
+  - element: ocrmd
+    method: GET
+    path: /documents
+    summary: Every document in the library, with its catalogue entry and progress.
+    source: ocrmd/web/v1.py:402
+  - element: ocrmd
+    method: POST
+    path: /documents
+    summary: Start a new document before its first capture, so it has a title from the first page on.
+    source: ocrmd/web/v1.py:408
+  - element: ocrmd
+    method: GET
+    path: /documents/{slug}
+    summary: One document with a row (and a thumbnail) per page.
+    source: ocrmd/web/v1.py:420
+  - element: ocrmd
+    method: POST
+    path: /documents/{slug}/captures
+    summary: One photo from the phone's camera → a page (or two, for a spread), read twice like any other.
+    source: ocrmd/web/v1.py:494
+  - element: ocrmd
+    method: GET
+    path: /documents/{slug}/pages/{seq}
+    summary: 'A page: its reconciled text, open disagreements, verdict, images and neighbours.'
+    source: ocrmd/web/v1.py:436
+  - element: ocrmd
+    method: PUT
+    path: /documents/{slug}/pages/{seq}
+    summary: 'A human edit: it survives the next `verify`.'
+    source: ocrmd/web/v1.py:466
+  - element: ocrmd
+    method: GET
+    path: /documents/{slug}/pages/{seq}/image/{kind}
+    summary: 'A picture of the page: `flat`, `processed`, `bin` or `raw`; `?max=` scales it down to a JPEG.'
+    source: ocrmd/web/v1.py:442
+  - element: ocrmd
+    method: POST
+    path: /documents/{slug}/pages/{seq}/reopen
+    summary: Undo a sign-off.
+    source: ocrmd/web/v1.py:487
+  - element: ocrmd
+    method: POST
+    path: /documents/{slug}/pages/{seq}/resolve
+    summary: Settle one disagreement with the OCR reading, the model's, or your own text.
+    source: ocrmd/web/v1.py:473
+  - element: ocrmd
+    method: POST
+    path: /documents/{slug}/pages/{seq}/signoff
+    summary: Mark the page reviewed; refused (409) while a disagreement is open. The reviewer defaults to the 
+      device's name.
+    source: ocrmd/web/v1.py:479
+  - element: ocrmd
+    method: POST
+    path: /documents/{slug}/verify
+    summary: Run the stages a document's pages are missing (the model pass for pages captured OCR-only).
+    source: ocrmd/web/v1.py:536
+  - element: ocrmd
+    method: GET
+    path: /jobs
+    summary: Recent jobs, newest first; `active` keeps the queued and running ones.
+    source: ocrmd/web/v1.py:542
+  - element: ocrmd
+    method: GET
+    path: /jobs/{job_id}
+    summary: A job's progress and, for a capture, what became of the photo (`results`).
+    source: ocrmd/web/v1.py:548
+  - element: ocrmd
+    method: GET
+    path: /me
+    summary: The device this request's token belongs to.
+    source: ocrmd/web/v1.py:361
+  - element: ocrmd
+    method: POST
+    path: /pair
+    summary: Exchange a pairing code made on the computer (`ocrmd pair`) for this device's token.
+    source: ocrmd/web/v1.py:349
+  - element: ocrmd
+    method: GET
+    path: /ping
+    summary: 'Open to anyone who can reach the port: says only that this is ocrmd and whether to pair.'
+    source: ocrmd/web/v1.py:343
+  - element: ocrmd
+    method: GET
+    path: /search
+    summary: Full-text search over every page of every document (or of `doc`).
+    source: ocrmd/web/v1.py:428
+  - element: ocrmd
+    method: GET
+    path: /server
+    summary: "What this server can do: API version, access mode, whether pages get the model's reading now, OCR
+      engines."
+    source: ocrmd/web/v1.py:369
+views:
+  - id: landscape
+    name: Landscape
+    kind: landscape
+  - id: containers
+    name: Containers
+  - id: ci-components
+    name: CI components
+    kind: component
+    scope: ci
+  - id: ocrmd-components
+    name: ocrmd components
+    kind: component
+    scope: ocrmd
+  - id: ocrmd-mobile-components
+    name: ocrmd-mobile components
+    kind: component
+    scope: ocrmd-mobile
+decisions:
+  - id: publish-the-sink-contract-as-a-schema
+    title: Publish the format of a sent page as a schema, and send the chapter with it
+    date: '2026-12-26'
+    context: "What ocrmd sends to another system is described only in a docstring and one function (ocrmd/sinks.py:11-21,
+      :269-284). Three receivers have retyped it by hand: law-ai twice (backend/law_ai/ingestionapp/services/ocrmd_plugin.py:53-140,
+      backend/law_ai/lsat/services/ocr_intake.py:94) and 1984-bookstore once (src/bookstore/library/api.py:216-247).
+      They have drifted already. The bookstore takes a page's chapter and section from a field called context (src/bookstore/library/api.py:276-279),
+      but ocrmd does not send that field (ocrmd/sinks.py:243-266). Its file export does (ocrmd/export/jsonl.py:27).
+      A page sent with the button therefore loses its chapter, and the same page imported from a file keeps it."
+    options:
+      - Commit a JSON Schema for the page and the descriptor with an example, test ocrmd against it, and let 
+        each receiver test against the example.
+      - Publish a small Python package with the types.
+      - Only add the missing field.
+    decision: Commit the schema and the example, and add context to it. A schema works for any receiver, also 
+      one that is not written in Python, and it needs no release. The version number that is already sent then
+      has a meaning.
+    consequences: "Better: a change that breaks a receiver shows up in a test, and sent pages keep their chapter.
+      Cost: one more file to keep current, and a small change in each receiver's tests."
+    elements:
+      - ocrmd
+      - law-ai
+      - bookstore

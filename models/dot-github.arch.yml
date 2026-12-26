@@ -1,0 +1,105 @@
+schema: arch-model/v1
+name: .github
+description: Shared reusable GitHub Actions workflows, release-please setup and community health files for 
+  every bamr87 repo.
+owner: Amr
+elements:
+  - id: github
+    kind: system
+    type: system
+    name: .github
+    description: Shared reusable GitHub Actions workflows, release-please setup and community health files for
+      every bamr87 repo.
+    url: https://github.com/bamr87/.github
+  - id: ci
+    kind: container
+    type: pipeline
+    name: CI
+    description: Automation on GitHub, started by pull request, push.
+    technology: GitHub Actions
+    parent: github
+  - id: wf-lint
+    kind: component
+    type: pipeline
+    name: 🧹 lint
+    description: Runs on pull_request, push.
+    parent: ci
+    source: .github/workflows/lint.yml
+  - id: wf-publish
+    kind: component
+    type: pipeline
+    name: 📦 publish (reusable)
+    description: Runs on workflow_call.
+    parent: ci
+    source: .github/workflows/publish.yml
+  - id: wf-release-please
+    kind: component
+    type: pipeline
+    name: 🎯 release-please (reusable)
+    description: Runs on workflow_call.
+    parent: ci
+    source: .github/workflows/release-please.yml
+  - id: reusable-workflows
+    kind: container
+    type: pipeline
+    name: Reusable workflows
+    description: 'Release and publish workflows that another repository can call: a release pull request, then a
+      gem, npm, PyPI or container package.'
+    technology: GitHub Actions
+    parent: github
+  - id: detect-stack
+    kind: container
+    type: function
+    name: detect-stack
+    description: An action that finds out which language and package kind a repository has.
+    technology: GitHub Actions
+    parent: github
+  - id: health-files
+    kind: container
+    type: storage
+    name: Community files
+    description: The default contributing guide, code of conduct, security policy and workflow templates that 
+      GitHub shows for each repository without its own.
+    technology: Markdown
+    parent: github
+    data: public
+  - id: repositories
+    kind: system
+    type: system
+    name: Repositories
+    description: The repositories of the account, which take the defaults from here.
+    external: true
+    design: fleet
+  - id: registries
+    kind: system
+    type: system
+    name: Package registries
+    description: RubyGems, npm, PyPI and the GitHub container registry.
+    external: true
+views:
+  - id: containers
+    name: Containers
+  - id: ci-components
+    name: CI components
+    kind: component
+    scope: ci
+relations:
+  - from: repositories
+    to: reusable-workflows
+    kind: calls
+    label: release and publish
+    technology: GitHub Actions
+  - from: repositories
+    to: health-files
+    kind: reads
+    label: defaults, shown by GitHub
+  - from: reusable-workflows
+    to: detect-stack
+    label: what to publish
+    technology: GitHub Actions
+  - from: reusable-workflows
+    to: registries
+    kind: writes
+    label: publishes packages
+    technology: HTTPS
+    encrypted: true

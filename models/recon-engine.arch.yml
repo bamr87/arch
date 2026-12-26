@@ -1,0 +1,178 @@
+schema: arch-model/v1
+name: recon-engine
+description: 'Recon Engine: operational events reconciled against the general ledger — one monthly residual, six
+  gross-not-net buckets, a statistical layer scoring where interpretation drifts from fact. Spec stage; Django ERP
+  adapter first.'
+owner: Amr
+elements:
+  - id: recon-engine
+    kind: system
+    type: system
+    name: recon-engine
+    description: 'Recon Engine: operational events reconciled against the general ledger — one monthly residual,
+      six gross-not-net buckets, a statistical layer scoring where interpretation drifts from fact. Spec stage;
+      Django ERP adapter first.'
+    url: https://github.com/bamr87/recon-engine
+  - id: bamr87-bamr87
+    kind: system
+    type: system
+    name: bamr87/bamr87
+    external: true
+    design: hub
+    description: The fleet's hub. Its shared workflows run in this repository's automation.
+  - id: ci
+    kind: container
+    type: pipeline
+    name: CI
+    description: Automation on GitHub, started by push, pull request, issue comment, pull request review 
+      comment.
+    technology: GitHub Actions
+    parent: recon-engine
+  - id: wf-ci
+    kind: component
+    type: pipeline
+    name: CI
+    description: Runs on pull_request, push.
+    parent: ci
+    source: .github/workflows/ci.yml
+  - id: wf-claude
+    kind: component
+    type: pipeline
+    name: Claude
+    description: Runs on issue_comment, pull_request_review_comment, pull_request_review, issues.
+    parent: ci
+    source: .github/workflows/claude.yml
+  - id: wf-conformance
+    kind: component
+    type: pipeline
+    name: Conformance
+    description: Runs on pull_request, push.
+    parent: ci
+    source: .github/workflows/conformance.yml
+  - id: wf-markdown-oneline
+    kind: component
+    type: pipeline
+    name: markdown-oneline
+    description: Runs on pull_request, push.
+    parent: ci
+    source: .github/workflows/markdown-oneline.yml
+  - id: wf-pr-review
+    kind: component
+    type: pipeline
+    name: PR review
+    description: Runs on workflow_run.
+    parent: ci
+    source: .github/workflows/pr-review.yml
+  - id: wf-release
+    kind: component
+    type: pipeline
+    name: Release
+    description: Runs on push, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/release.yml
+  - id: recon_engine
+    kind: container
+    type: library
+    name: recon_engine
+    description: Compares operational events with ledger postings and returns the monthly difference. Standard
+      library only; it stores nothing.
+    technology: Python
+    parent: recon-engine
+    source: recon_engine
+  - id: recon_engine-residual
+    kind: component
+    type: module
+    name: residual
+    description: The single monthly number (SPEC.md § 2, build step 1).
+    technology: Python
+    parent: recon_engine
+    source: recon_engine/residual.py
+  - id: recon_engine-schemas
+    kind: component
+    type: module
+    name: schemas
+    description: The neutral schemas for the two streams the engine reconciles (SPEC.md § 5.1).
+    technology: Python
+    parent: recon_engine
+    source: recon_engine/schemas.py
+  - id: analyst
+    kind: person
+    type: user
+    name: Finance or operations analyst
+    description: Passes in events and postings and looks into the difference.
+  - id: djangoerp
+    kind: system
+    type: system
+    name: DjangoERP
+    description: The first planned source of events and postings. No adapter exists yet.
+    external: true
+    design: djangoerp
+relations:
+  - from: recon_engine-residual
+    to: recon_engine-schemas
+    kind: depends
+    source: recon_engine/residual.py
+  - from: wf-ci
+    to: bamr87-bamr87
+    label: standard-ci.yml
+    source: .github/workflows/ci.yml
+  - from: wf-conformance
+    to: bamr87-bamr87
+    label: fleet-conformance.yml
+    source: .github/workflows/conformance.yml
+  - from: wf-pr-review
+    to: bamr87-bamr87
+    label: pr-review.yml
+    source: .github/workflows/pr-review.yml
+  - from: wf-release
+    to: bamr87-bamr87
+    label: release-please.yml
+    source: .github/workflows/release.yml
+  - from: analyst
+    to: recon_engine
+    label: computes the monthly difference
+    technology: Python
+  - from: recon_engine
+    to: djangoerp
+    kind: reads
+    label: will read events and postings (planned)
+views:
+  - id: landscape
+    name: Landscape
+    kind: landscape
+  - id: containers
+    name: Containers
+  - id: ci-components
+    name: CI components
+    kind: component
+    scope: ci
+  - id: recon_engine-components
+    name: recon_engine components
+    kind: component
+    scope: recon_engine
+decisions:
+  - id: let-the-erp-own-the-adapter
+    title: Let the ERP hand over events and postings, instead of reading its models
+    date: '2026-12-26'
+    context: "The first adapter is planned to read the ERP's inventory, production and journal models directly (SPEC.md:126).
+      A second plan mounts the engine inside the ERP as an app (SPEC.md:130-132). Both would read the same models,
+      from two repositories. DjangoERP proposes the opposite rule: a client uses its API, never its database (djangoerp
+      docs/adr/0006, Decision 3). An adapter here would have to follow every change of the ERP's tables, and this
+      repository would need Django for its first adapter. There is also a question of meaning. The engine values
+      operations at standard cost (SPEC.md:37), while the ERP values stock at moving average and says standard cost
+      is not the stock ledger (djangoerp products/models.py:76-79). The first difference would mostly show the two
+      costing methods."
+    options:
+      - Build only the module inside the ERP. It maps the ERP's models to the two schemas and calls this 
+        library.
+      - Build the adapter here on the ERP's REST API.
+      - Build the adapter here on the ERP's models, as specified.
+    decision: 'Build the module in the ERP and drop the direct adapter. The mapping then lives beside the models
+      it reads and changes with them. This repository keeps what is its own: the two schemas, the calculation, and
+      the file and API adapters for other systems. State which cost the ERP supplies before the first run.'
+    consequences: 'Better: the core stays free of dependencies, and each repository owns its side of the schemas.
+      Cost: the ERP needs this library as a dependency and must follow its releases, and the first visible result
+      waits for a change in the ERP.'
+    elements:
+      - recon_engine
+      - djangoerp

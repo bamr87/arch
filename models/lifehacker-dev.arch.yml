@@ -1,0 +1,967 @@
+schema: arch-model/v1
+name: lifehacker.dev
+description: 'Tech knowledge, tools and comedy at lifehacker.dev: a Jekyll site on the zer0-mistakes theme, run
+  by Claude Code.'
+owner: Amr
+elements:
+  - id: lifehacker-dev
+    kind: system
+    type: system
+    name: lifehacker.dev
+    description: 'Tech knowledge, tools and comedy at lifehacker.dev: a Jekyll site on the zer0-mistakes theme,
+      run by Claude Code.'
+    url: https://lifehacker.dev
+  - id: '1776'
+    kind: container
+    type: webapp
+    name: The Year 1776
+    description: A self-growing knowledge base about the year 1776. Next era of the year-of-ai lineage, 
+      spawned from 2005-2011.
+    technology: Jekyll
+    parent: lifehacker-dev
+    url: https://year-of-ai.github.io/1776
+    source: agencies/year-of-ai/1776/_config.yml
+    tags:
+      - agency
+      - mirror
+  - id: '1777'
+    kind: container
+    type: webapp
+    name: The Year 1777
+    description: A self-growing encyclopedic knowledge base covering the events, people, works, and 
+      discoveries of 1777.
+    technology: Jekyll
+    parent: lifehacker-dev
+    url: https://year-of-ai.github.io/1777
+    source: agencies/year-of-ai/1777/_config.yml
+    tags:
+      - agency
+      - mirror
+  - id: '1778'
+    kind: container
+    type: webapp
+    name: The Year 1778
+    description: 'Self-growing knowledge base: the year 1778'
+    technology: Jekyll
+    parent: lifehacker-dev
+    url: https://year-of-ai.github.io/1778
+    source: agencies/year-of-ai/1778/_config.yml
+    tags:
+      - agency
+      - mirror
+  - id: '2005'
+    kind: container
+    type: webapp
+    name: The Year 2005
+    description: A self-growing knowledge base about the year 2005 — history, science, arts, society, and 
+      people.
+    technology: Jekyll
+    parent: lifehacker-dev
+    url: https://year-of-ai.github.io/2005
+    source: agencies/year-of-ai/2005/_config.yml
+    tags:
+      - agency
+  - id: '2006'
+    kind: container
+    type: webapp
+    name: The Year 2006
+    description: A self-growing knowledge base about the year 2006. Successor in the year-of-ai lineage (2005 
+      → 2006).
+    technology: Jekyll
+    parent: lifehacker-dev
+    url: https://year-of-ai.github.io/2006
+    source: agencies/year-of-ai/2006/_config.yml
+    tags:
+      - agency
+      - mirror
+  - id: '2007'
+    kind: container
+    type: webapp
+    name: The Year 2007
+    description: A self-growing knowledge base about the year 2007.
+    technology: Jekyll
+    parent: lifehacker-dev
+    url: https://year-of-ai.github.io/2007
+    source: agencies/year-of-ai/2007/_config.yml
+    tags:
+      - agency
+      - mirror
+  - id: '2008'
+    kind: container
+    type: webapp
+    name: The Year 2008
+    description: A self-growing knowledge base about the year 2008
+    technology: Jekyll
+    parent: lifehacker-dev
+    url: https://year-of-ai.github.io/2008
+    source: agencies/year-of-ai/2008/_config.yml
+    tags:
+      - agency
+      - mirror
+  - id: '2009'
+    kind: container
+    type: webapp
+    name: The Year 2009
+    description: A self-growing knowledge base about the year 2009
+    technology: Jekyll
+    parent: lifehacker-dev
+    url: https://year-of-ai.github.io/2009
+    source: agencies/year-of-ai/2009/_config.yml
+    tags:
+      - agency
+      - mirror
+  - id: '2010'
+    kind: container
+    type: webapp
+    name: The Year 2010
+    description: A self-growing knowledge base about the year 2010.
+    technology: Jekyll
+    parent: lifehacker-dev
+    url: https://year-of-ai.github.io/2010
+    source: agencies/year-of-ai/2010/_config.yml
+    tags:
+      - agency
+      - mirror
+  - id: '2011'
+    kind: container
+    type: webapp
+    name: The Year 2011
+    description: A self-growing knowledge base about the year 2011
+    technology: Jekyll
+    parent: lifehacker-dev
+    url: https://year-of-ai.github.io/2011
+    source: agencies/year-of-ai/2011/_config.yml
+    tags:
+      - agency
+      - mirror
+  - id: '2012'
+    kind: container
+    type: webapp
+    name: '2012'
+    description: self-growing knowledge base — the year 2012
+    technology: Jekyll
+    parent: lifehacker-dev
+    url: https://year-of-ai.github.io/2012
+    source: agencies/year-of-ai/2012/_config.yml
+    tags:
+      - agency
+      - mirror
+  - id: bamr87-bamr87
+    kind: system
+    type: system
+    name: bamr87/bamr87
+    external: true
+    design: hub
+    description: "The fleet's hub: shared workflows, standards and the registry of projects."
+  - id: bamr87-zer0-mistakes
+    kind: system
+    type: system
+    name: bamr87/zer0-mistakes
+    external: true
+    design: zer0-mistakes
+    description: The Jekyll theme the site is rendered with.
+  - id: ci
+    kind: container
+    type: pipeline
+    name: CI
+    description: 'GitHub Actions: the test gate, and the lanes that scout, draft, triage and fix. Each lane has
+      a switch and ends in a pull request.'
+    technology: GitHub Actions
+    parent: lifehacker-dev
+  - id: wf-agent-review
+    kind: component
+    type: pipeline
+    name: agent-review
+    description: Runs on workflow_dispatch, schedule.
+    parent: ci
+    source: .github/workflows/agent-review.yml
+  - id: wf-auto-fix
+    kind: component
+    type: pipeline
+    name: auto-fix
+    description: Runs on workflow_run.
+    parent: ci
+    source: .github/workflows/auto-fix.yml
+  - id: wf-auto-merge
+    kind: component
+    type: pipeline
+    name: auto-merge
+    description: Runs on workflow_run, schedule, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/auto-merge.yml
+  - id: wf-auto-update
+    kind: component
+    type: pipeline
+    name: auto-update
+    description: Runs on workflow_run, schedule, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/auto-update.yml
+  - id: wf-ci
+    kind: component
+    type: pipeline
+    name: CI
+    description: Runs on pull_request, push.
+    parent: ci
+    source: .github/workflows/ci.yml
+  - id: wf-conformance
+    kind: component
+    type: pipeline
+    name: Conformance
+    description: Runs on pull_request, push.
+    parent: ci
+    source: .github/workflows/conformance.yml
+  - id: wf-content-factory
+    kind: component
+    type: pipeline
+    name: content-factory
+    description: Runs on schedule, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/content-factory.yml
+  - id: wf-content-scout
+    kind: component
+    type: pipeline
+    name: content-scout
+    description: Runs on workflow_dispatch, schedule.
+    parent: ci
+    source: .github/workflows/content-scout.yml
+  - id: wf-deploy-verify
+    kind: component
+    type: pipeline
+    name: deploy-verify
+    description: Runs on push, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/deploy-verify.yml
+  - id: wf-factory-issue-factory-1
+    kind: component
+    type: pipeline
+    name: 'Factory: Issue Factory 1'
+    description: Runs on workflow_dispatch, schedule.
+    parent: ci
+    source: .github/workflows/factory--issue-factory-1.yml
+  - id: wf-factory-issue-factory-2
+    kind: component
+    type: pipeline
+    name: 'Factory: Issue Factory 2'
+    description: Runs on workflow_dispatch, schedule.
+    parent: ci
+    source: .github/workflows/factory--issue-factory-2.yml
+  - id: wf-loop-tuner
+    kind: component
+    type: pipeline
+    name: loop-tuner
+    description: Runs on workflow_dispatch, schedule.
+    parent: ci
+    source: .github/workflows/loop-tuner.yml
+  - id: wf-markdown-oneline
+    kind: component
+    type: pipeline
+    name: markdown-oneline
+    description: Runs on pull_request, push.
+    parent: ci
+    source: .github/workflows/markdown-oneline.yml
+  - id: wf-mcp-tests
+    kind: component
+    type: pipeline
+    name: mcp-tests
+    description: Runs on pull_request, push, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/mcp-tests.yml
+  - id: wf-pipeline
+    kind: component
+    type: pipeline
+    name: pipeline
+    description: Runs on pull_request, push, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/pipeline.yml
+  - id: wf-quest-forge
+    kind: component
+    type: pipeline
+    name: quest-forge
+    description: Runs on push, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/quest-forge.yml
+  - id: wf-release
+    kind: component
+    type: pipeline
+    name: Release
+    description: Runs on push, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/release.yml
+  - id: wf-site-quality
+    kind: component
+    type: pipeline
+    name: site-quality
+    description: Runs on pull_request, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/site-quality.yml
+  - id: wf-theme-scout
+    kind: component
+    type: pipeline
+    name: theme-scout
+    description: Runs on workflow_dispatch, schedule.
+    parent: ci
+    source: .github/workflows/theme-scout.yml
+  - id: wf-triage
+    kind: component
+    type: pipeline
+    name: triage
+    description: Runs on workflow_dispatch, schedule.
+    parent: ci
+    source: .github/workflows/triage.yml
+  - id: wf-verify
+    kind: component
+    type: pipeline
+    name: Verify
+    description: Runs on pull_request, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/verify.yml
+  - id: wf-weekly-epic
+    kind: component
+    type: pipeline
+    name: weekly-epic
+    description: Runs on schedule, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/weekly-epic.yml
+  - id: wf-wire-scout
+    kind: component
+    type: pipeline
+    name: wire-scout
+    description: Runs on workflow_dispatch, schedule.
+    parent: ci
+    source: .github/workflows/wire-scout.yml
+  - id: drsai
+    kind: container
+    type: webapp
+    name: drsai
+    description: "AI-crafted children's picture books: stories generated with the drsai engine, illustrations rendered
+      with OpenAI image models, published as a living library with the zer0-mistakes theme."
+    technology: Jekyll
+    parent: lifehacker-dev
+    url: https://bamr87.github.io/drsai
+    source: agencies/drsai/_config.yml
+    tags:
+      - agency
+  - id: drsai-cli
+    kind: component
+    type: module
+    name: cli
+    description: DrSAI CLI - Generate Dr. Seuss-style content from the command line.
+    technology: Python
+    parent: drsai
+    source: agencies/drsai/drsai/src/drsai/cli.py
+  - id: drsai-commands
+    kind: component
+    type: module
+    name: commands
+    description: Command handlers for DrSAI CLI.
+    technology: Python
+    parent: drsai
+    source: agencies/drsai/drsai/src/drsai/commands
+  - id: drsai-core
+    kind: component
+    type: module
+    name: core
+    description: Core functionality for DrSAI.
+    technology: Python
+    parent: drsai
+    source: agencies/drsai/drsai/src/drsai/core
+  - id: drsai-models
+    kind: component
+    type: module
+    name: models
+    description: Pydantic models and schemas for DrSAI.
+    technology: Python
+    parent: drsai
+    source: agencies/drsai/drsai/src/drsai/models
+  - id: drsai-utils
+    kind: component
+    type: module
+    name: utils
+    description: Utility functions and classes for DrSAI.
+    technology: Python
+    parent: drsai
+    source: agencies/drsai/drsai/src/drsai/utils
+  - id: drsai-validation
+    kind: component
+    type: module
+    name: validation
+    description: Validation modules for DrSAI.
+    technology: Python
+    parent: drsai
+    source: agencies/drsai/drsai/src/drsai/validation
+  - id: irony-works
+    kind: container
+    type: webapp
+    name: Irony Works
+    description: Expectation, reversed. Recursively. A self-growing catalog of irony — past, present, and 
+      pending — tended by machine, curated by hand.
+    technology: Jekyll
+    parent: lifehacker-dev
+    url: https://bamr87.github.io/irony-works
+    source: agencies/irony-works/_config.yml
+    tags:
+      - agency
+  - id: jekyll
+    kind: container
+    type: webapp
+    name: jekyll
+    description: Local servers of two mirrored hub sites, ai-world-view and year-of-ai. Both compose files 
+      call their service jekyll.
+    technology: Jekyll
+    parent: lifehacker-dev
+    image: ruby:3.3
+    port: 4000
+    env:
+      JEKYLL_ENV: development
+      JEKYLL_GITHUB_TOKEN: ${JEKYLL_GITHUB_TOKEN}
+      PAGES_REPO_NWO: ai-world-view/ai-world-view.github.io
+    url: https://ai-world-view.github.io
+    source: agencies/ai-world-view/hub/docker-compose.yml
+    tags:
+      - agency
+      - mirror
+      - dev
+  - id: lifehacker-read
+    kind: container
+    type: cli
+    name: lifehacker-read
+    description: 'Read-only MCP server over a checkout: content, concepts, backlog and site health. It uses no network
+      and no secrets.'
+    technology: TypeScript
+    parent: lifehacker-dev
+    source: mcp/lifehacker-read/package.json
+    zone: private
+    data: internal
+  - id: lifehacker-read-brand
+    kind: component
+    type: module
+    name: brand
+    technology: TypeScript
+    parent: lifehacker-read
+    source: mcp/lifehacker-read/src/brand.ts
+  - id: lifehacker-read-collections
+    kind: component
+    type: module
+    name: collections
+    technology: TypeScript
+    parent: lifehacker-read
+    source: mcp/lifehacker-read/src/collections.ts
+  - id: lifehacker-read-concepts
+    kind: component
+    type: module
+    name: concepts
+    technology: TypeScript
+    parent: lifehacker-read
+    source: mcp/lifehacker-read/src/concepts.ts
+  - id: lifehacker-read-engine
+    kind: component
+    type: module
+    name: engine
+    technology: TypeScript
+    parent: lifehacker-read
+    source: mcp/lifehacker-read/src/engine.ts
+  - id: lifehacker-read-frontmatter
+    kind: component
+    type: module
+    name: frontmatter
+    technology: TypeScript
+    parent: lifehacker-read
+    source: mcp/lifehacker-read/src/frontmatter.ts
+  - id: lifehacker-read-harness
+    kind: component
+    type: module
+    name: harness
+    technology: TypeScript
+    parent: lifehacker-read
+    source: mcp/lifehacker-read/src/harness.ts
+  - id: lifehacker-read-index
+    kind: component
+    type: module
+    name: index
+    technology: TypeScript
+    parent: lifehacker-read
+    source: mcp/lifehacker-read/src/index.ts
+  - id: lifehacker-read-quarantine
+    kind: component
+    type: module
+    name: quarantine
+    technology: TypeScript
+    parent: lifehacker-read
+    source: mcp/lifehacker-read/src/quarantine.ts
+  - id: lifehacker-read-repo
+    kind: component
+    type: module
+    name: repo
+    technology: TypeScript
+    parent: lifehacker-read
+    source: mcp/lifehacker-read/src/repo.ts
+  - id: lifehacker-read-resources
+    kind: component
+    type: module
+    name: resources
+    technology: TypeScript
+    parent: lifehacker-read
+    source: mcp/lifehacker-read/src/resources.ts
+  - id: lifehacker-read-smoke
+    kind: component
+    type: module
+    name: smoke
+    technology: TypeScript
+    parent: lifehacker-read
+    source: mcp/lifehacker-read/src/smoke.ts
+  - id: lifehacker-read-tools
+    kind: component
+    type: module
+    name: tools
+    technology: TypeScript
+    parent: lifehacker-read
+    source: mcp/lifehacker-read/src/tools.ts
+  - id: site
+    kind: container
+    type: webapp
+    name: Lifehacker.dev
+    description: The published site. Only this one is built and served from here; the trees under agencies/ 
+      are left out of its build.
+    technology: Jekyll
+    parent: lifehacker-dev
+    url: https://lifehacker.dev
+    source: _config.yml
+    zone: public
+    data: public
+  - id: site-about
+    kind: component
+    type: module
+    name: about
+    technology: Jekyll collection
+    parent: site
+    source: pages/_about
+  - id: site-docs
+    kind: component
+    type: module
+    name: docs
+    technology: Jekyll collection
+    parent: site
+    source: pages/_docs
+  - id: site-posts
+    kind: component
+    type: module
+    name: posts
+    technology: Jekyll collection
+    parent: site
+    source: pages/_posts
+  - id: site-wargames
+    kind: component
+    type: module
+    name: wargames
+    technology: Jekyll collection
+    parent: site
+    source: pages/_wargames
+  - id: wargames
+    kind: container
+    type: webapp
+    name: Wargames
+    description: Curated OverTheWire security wargames — learn Linux, CTF, and cybersecurity through hands-on 
+      challenges.
+    technology: Jekyll
+    parent: lifehacker-dev
+    url: https://bamr87.github.io/wargames
+    source: agencies/wargames/_config.yml
+    tags:
+      - agency
+  - id: reader
+    kind: person
+    type: user
+    name: Reader
+    description: Reads hacks, tool reviews, field notes and the news.
+  - id: maintainer
+    kind: person
+    type: user
+    name: Maintainer
+    description: Reviews and merges what the agents draft. Nothing reaches main without a merge.
+  - id: ai-client
+    kind: person
+    type: user
+    name: AI client
+    description: An agent that reads the site's content and health through MCP.
+  - id: github-pages
+    kind: system
+    type: system
+    name: GitHub Pages
+    description: Builds and serves the public site.
+    external: true
+  - id: anthropic-api
+    kind: system
+    type: system
+    name: Anthropic API
+    description: Claude models that draft content and fixes in the workflows.
+    external: true
+  - id: news-sources
+    kind: system
+    type: system
+    name: News sources
+    description: Pages and feeds that the Wire reads for stories.
+    external: true
+  - id: year-of-ai-year-of-ai-github-io
+    kind: system
+    type: system
+    name: year-of-ai/year-of-ai.github.io
+    description: The source of the year-of-ai copies here.
+    external: true
+    design: year-of-ai-github-io
+  - id: ai-world-view-ai-world-view-github-io
+    kind: system
+    type: system
+    name: ai-world-view/ai-world-view.github.io
+    description: The source of the ai-world-view copies here.
+    external: true
+    design: ai-world-view-github-io
+  - id: drsai-drsai
+    kind: container
+    type: cli
+    name: drsai
+    description: 'DrSAI – Doctor Seuss Artificial Intelligence: Generate whimsical, rhyming content in the style
+      of Dr. Seuss'
+    technology: Python, Typer
+    parent: lifehacker-dev
+    source: agencies/drsai/drsai/src/drsai
+  - id: hub-jekyll
+    kind: container
+    type: webapp
+    name: hub jekyll
+    description: Year of AI — the organization hub for a federated network of self-growing, year-by-year 
+      knowledge bases. Each year publishes its own site, all rendered with the shared zer0-mistakes Jekyll 
+      theme.
+    technology: Jekyll
+    parent: lifehacker-dev
+    image: ruby:3.3
+    port: 4000
+    env:
+      JEKYLL_ENV: development
+      JEKYLL_GITHUB_TOKEN: ${JEKYLL_GITHUB_TOKEN}
+      PAGES_REPO_NWO: year-of-ai/year-of-ai.github.io
+    url: https://year-of-ai.github.io
+    source: agencies/year-of-ai/hub/docker-compose.yml
+relations:
+  - from: '1776'
+    to: bamr87-zer0-mistakes
+    kind: depends
+    label: theme
+    technology: Jekyll
+    source: agencies/year-of-ai/1776/_config.yml
+  - from: '1777'
+    to: bamr87-zer0-mistakes
+    kind: depends
+    label: theme
+    technology: Jekyll
+    source: agencies/year-of-ai/1777/_config.yml
+  - from: '1778'
+    to: bamr87-zer0-mistakes
+    kind: depends
+    label: theme
+    technology: Jekyll
+    source: agencies/year-of-ai/1778/_config.yml
+  - from: '2005'
+    to: bamr87-zer0-mistakes
+    kind: depends
+    label: theme
+    technology: Jekyll
+    source: agencies/year-of-ai/2005/_config.yml
+  - from: '2006'
+    to: bamr87-zer0-mistakes
+    kind: depends
+    label: theme
+    technology: Jekyll
+    source: agencies/year-of-ai/2006/_config.yml
+  - from: '2007'
+    to: bamr87-zer0-mistakes
+    kind: depends
+    label: theme
+    technology: Jekyll
+    source: agencies/year-of-ai/2007/_config.yml
+  - from: '2008'
+    to: bamr87-zer0-mistakes
+    kind: depends
+    label: theme
+    technology: Jekyll
+    source: agencies/year-of-ai/2008/_config.yml
+  - from: '2009'
+    to: bamr87-zer0-mistakes
+    kind: depends
+    label: theme
+    technology: Jekyll
+    source: agencies/year-of-ai/2009/_config.yml
+  - from: '2010'
+    to: bamr87-zer0-mistakes
+    kind: depends
+    label: theme
+    technology: Jekyll
+    source: agencies/year-of-ai/2010/_config.yml
+  - from: '2011'
+    to: bamr87-zer0-mistakes
+    kind: depends
+    label: theme
+    technology: Jekyll
+    source: agencies/year-of-ai/2011/_config.yml
+  - from: '2012'
+    to: bamr87-zer0-mistakes
+    kind: depends
+    label: theme
+    technology: Jekyll
+    source: agencies/year-of-ai/2012/_config.yml
+  - from: drsai
+    to: bamr87-zer0-mistakes
+    kind: depends
+    label: theme
+    technology: Jekyll
+    source: agencies/drsai/_config.yml
+  - from: drsai-cli
+    to: drsai-commands
+    kind: depends
+    source: agencies/drsai/drsai/src/drsai/cli.py
+  - from: drsai-cli
+    to: drsai-core
+    kind: depends
+    source: agencies/drsai/drsai/src/drsai/cli.py
+  - from: drsai-cli
+    to: drsai-models
+    kind: depends
+    source: agencies/drsai/drsai/src/drsai/cli.py
+  - from: drsai-cli
+    to: drsai-utils
+    kind: depends
+    source: agencies/drsai/drsai/src/drsai/cli.py
+  - from: drsai-cli
+    to: drsai-validation
+    kind: depends
+    source: agencies/drsai/drsai/src/drsai/cli.py
+  - from: drsai-commands
+    to: drsai-core
+    kind: depends
+    source: agencies/drsai/drsai/src/drsai/commands/base.py
+  - from: drsai-commands
+    to: drsai-models
+    kind: depends
+    source: agencies/drsai/drsai/src/drsai/commands/base.py
+  - from: drsai-commands
+    to: drsai-validation
+    kind: depends
+    source: agencies/drsai/drsai/src/drsai/commands/generate.py
+  - from: drsai-core
+    to: drsai-models
+    kind: depends
+    source: agencies/drsai/drsai/src/drsai/core/prompt_builder.py
+  - from: drsai-core
+    to: drsai-utils
+    kind: depends
+    source: agencies/drsai/drsai/src/drsai/core/llm_client.py
+  - from: drsai-utils
+    to: drsai-models
+    kind: depends
+    source: agencies/drsai/drsai/src/drsai/utils/formatting.py
+  - from: drsai-validation
+    to: drsai-models
+    kind: depends
+    source: agencies/drsai/drsai/src/drsai/validation/quality_checker.py
+  - from: irony-works
+    to: bamr87-zer0-mistakes
+    kind: depends
+    label: theme
+    technology: Jekyll
+    source: agencies/irony-works/_config.yml
+  - from: jekyll
+    to: bamr87-zer0-mistakes
+    kind: depends
+    label: theme
+    technology: Jekyll
+    source: agencies/ai-world-view/hub/_config.yml
+  - from: lifehacker-read-collections
+    to: lifehacker-read-frontmatter
+    kind: depends
+    source: mcp/lifehacker-read/src/collections.ts
+  - from: lifehacker-read-engine
+    to: lifehacker-read-collections
+    kind: depends
+    source: mcp/lifehacker-read/src/engine.ts
+  - from: lifehacker-read-engine
+    to: lifehacker-read-concepts
+    kind: depends
+    source: mcp/lifehacker-read/src/engine.ts
+  - from: lifehacker-read-harness
+    to: lifehacker-read-repo
+    kind: depends
+    source: mcp/lifehacker-read/src/harness.ts
+  - from: lifehacker-read-harness
+    to: lifehacker-read-resources
+    kind: depends
+    source: mcp/lifehacker-read/src/harness.ts
+  - from: lifehacker-read-harness
+    to: lifehacker-read-tools
+    kind: depends
+    source: mcp/lifehacker-read/src/harness.ts
+  - from: lifehacker-read-index
+    to: lifehacker-read-repo
+    kind: depends
+    source: mcp/lifehacker-read/src/index.ts
+  - from: lifehacker-read-index
+    to: lifehacker-read-resources
+    kind: depends
+    source: mcp/lifehacker-read/src/index.ts
+  - from: lifehacker-read-index
+    to: lifehacker-read-tools
+    kind: depends
+    source: mcp/lifehacker-read/src/index.ts
+  - from: lifehacker-read-resources
+    to: lifehacker-read-collections
+    kind: depends
+    source: mcp/lifehacker-read/src/resources.ts
+  - from: lifehacker-read-resources
+    to: lifehacker-read-concepts
+    kind: depends
+    source: mcp/lifehacker-read/src/resources.ts
+  - from: lifehacker-read-resources
+    to: lifehacker-read-engine
+    kind: depends
+    source: mcp/lifehacker-read/src/resources.ts
+  - from: lifehacker-read-resources
+    to: lifehacker-read-quarantine
+    kind: depends
+    source: mcp/lifehacker-read/src/resources.ts
+  - from: lifehacker-read-smoke
+    to: lifehacker-read-repo
+    kind: depends
+    source: mcp/lifehacker-read/src/smoke.ts
+  - from: lifehacker-read-tools
+    to: lifehacker-read-brand
+    kind: depends
+    source: mcp/lifehacker-read/src/tools.ts
+  - from: lifehacker-read-tools
+    to: lifehacker-read-collections
+    kind: depends
+    source: mcp/lifehacker-read/src/tools.ts
+  - from: lifehacker-read-tools
+    to: lifehacker-read-concepts
+    kind: depends
+    source: mcp/lifehacker-read/src/tools.ts
+  - from: lifehacker-read-tools
+    to: lifehacker-read-engine
+    kind: depends
+    source: mcp/lifehacker-read/src/tools.ts
+  - from: site
+    to: bamr87-zer0-mistakes
+    kind: depends
+    label: theme
+    technology: Jekyll
+    source: _config.yml
+  - from: wargames
+    to: bamr87-zer0-mistakes
+    kind: depends
+    label: theme
+    technology: Jekyll
+    source: agencies/wargames/_config.yml
+  - from: wf-ci
+    to: bamr87-bamr87
+    label: standard-ci.yml
+    source: .github/workflows/ci.yml
+  - from: wf-conformance
+    to: bamr87-bamr87
+    label: fleet-conformance.yml
+    source: .github/workflows/conformance.yml
+  - from: wf-release
+    to: bamr87-bamr87
+    label: release-please.yml
+    source: .github/workflows/release.yml
+  - from: wf-verify
+    to: bamr87-bamr87
+    label: fleet-verify.yml
+    source: .github/workflows/verify.yml
+  - from: reader
+    to: site
+    label: reads
+    technology: HTTPS
+    encrypted: true
+  - from: maintainer
+    to: ci
+    label: merges its pull requests, sets its switches
+    technology: GitHub
+  - from: ai-client
+    to: lifehacker-read
+    kind: calls
+    label: searches content and health
+    technology: MCP over stdio
+  - from: lifehacker-read
+    to: site
+    kind: reads
+    label: reads the checkout
+    technology: Markdown and YAML files
+  - from: site
+    to: github-pages
+    label: is built and served by
+    technology: Jekyll
+  - from: ci
+    to: anthropic-api
+    kind: calls
+    label: drafts content and fixes
+    technology: HTTPS
+    encrypted: true
+  - from: ci
+    to: news-sources
+    kind: calls
+    label: looks for stories
+    technology: HTTPS
+  - from: ci
+    to: site
+    kind: writes
+    label: opens pull requests with content
+    technology: Git
+  - from: jekyll
+    to: year-of-ai-year-of-ai-github-io
+    kind: depends
+    label: is copied from
+    technology: Git
+  - from: jekyll
+    to: ai-world-view-ai-world-view-github-io
+    kind: depends
+    label: is copied from
+    technology: Git
+  - from: hub-jekyll
+    to: bamr87-zer0-mistakes
+    kind: depends
+    label: theme
+    technology: Jekyll
+    source: agencies/year-of-ai/hub/_config.yml
+views:
+  - id: landscape
+    name: Landscape
+    kind: landscape
+  - id: containers
+    name: Containers
+  - id: ci-components
+    name: CI components
+    kind: component
+    scope: ci
+  - id: drsai-components
+    name: drsai components
+    kind: component
+    scope: drsai
+  - id: lifehacker-read-components
+    name: lifehacker-read components
+    kind: component
+    scope: lifehacker-read
+  - id: site-components
+    name: Lifehacker.dev components
+    kind: component
+    scope: site
+  - id: publishing
+    name: How the site is made
+    kind: custom
+    include:
+      - reader
+      - maintainer
+      - ai-client
+      - site
+      - lifehacker-read
+      - ci
+      - github-pages
+      - anthropic-api
+      - news-sources
+      - bamr87-zer0-mistakes

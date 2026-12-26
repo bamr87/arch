@@ -1,0 +1,523 @@
+schema: arch-model/v1
+name: bash-365.com
+description: BASH Consulting's website at bash-365.com — a content site the content atlas already tracks, now 
+  checked out in the hub too.
+owner: Amr
+elements:
+  - id: bash-365-com
+    kind: system
+    type: system
+    name: bash-365.com
+    description: BASH Consulting's website at bash-365.com — a content site the content atlas already tracks, 
+      now checked out in the hub too.
+    url: https://www.bash-365.com/
+  - id: bamr87-bamr87
+    kind: system
+    type: system
+    name: bamr87/bamr87
+    external: true
+    design: hub
+    description: "The fleet's hub: shared workflows, standards and the registry of projects."
+  - id: bamr87-zer0-cms
+    kind: system
+    type: system
+    name: bamr87/zer0-CMS
+    external: true
+    design: zer0-cms
+    description: The content platform. Its reusable workflows check the site and publish its posts.
+  - id: bamr87-zer0-mistakes
+    kind: system
+    type: system
+    name: bamr87/zer0-mistakes
+    external: true
+    design: zer0-mistakes
+    description: The Jekyll theme the site is rendered with.
+  - id: bash-365-api
+    kind: container
+    type: function
+    name: bash-365-api
+    description: "Functions beside the site: they pass chat to Claude and file a visitor's report as an issue. They
+      hold the keys and limit each address."
+    technology: JavaScript
+    parent: bash-365-com
+    source: api/package.json
+    zone: dmz
+  - id: bash-365-api-functions
+    kind: component
+    type: module
+    name: functions
+    technology: JavaScript
+    parent: bash-365-api
+    source: api/src/functions
+  - id: bash-365-api-lib
+    kind: component
+    type: module
+    name: lib
+    technology: JavaScript
+    parent: bash-365-api
+    source: api/src/lib/gate.js
+  - id: ci
+    kind: container
+    type: pipeline
+    name: CI
+    description: 'GitHub Actions: checks, both deploys, and the lanes that draft articles and publish to LinkedIn
+      and X.'
+    technology: GitHub Actions
+    parent: bash-365-com
+  - id: wf-azure-swa
+    kind: component
+    type: pipeline
+    name: Azure Static Web Apps
+    description: Runs on push, pull_request, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/azure-swa.yml
+  - id: wf-brain-refresh
+    kind: component
+    type: pipeline
+    name: Brain refresh
+    description: Runs on schedule, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/brain-refresh.yml
+  - id: wf-build-validate
+    kind: component
+    type: pipeline
+    name: Build & validate
+    description: Runs on push, pull_request.
+    parent: ci
+    source: .github/workflows/build-validate.yml
+  - id: wf-ci
+    kind: component
+    type: pipeline
+    name: CI
+    description: Runs on pull_request, push.
+    parent: ci
+    source: .github/workflows/ci.yml
+  - id: wf-claude
+    kind: component
+    type: pipeline
+    name: Claude
+    description: Runs on issue_comment, pull_request_review_comment, pull_request_review, issues.
+    parent: ci
+    source: .github/workflows/claude.yml
+  - id: wf-conformance
+    kind: component
+    type: pipeline
+    name: Conformance
+    description: Runs on pull_request, push.
+    parent: ci
+    source: .github/workflows/conformance.yml
+  - id: wf-content-gardener
+    kind: component
+    type: pipeline
+    name: Content gardener
+    description: Runs on schedule, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/content-gardener.yml
+  - id: wf-content-loop
+    kind: component
+    type: pipeline
+    name: Content loop
+    description: Runs on schedule, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/content-loop.yml
+  - id: wf-content-review
+    kind: component
+    type: pipeline
+    name: Content review (weekly)
+    description: Runs on schedule, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/content-review.yml
+  - id: wf-linkedin-publish
+    kind: component
+    type: pipeline
+    name: LinkedIn publish
+    description: Runs on push, schedule, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/linkedin-publish.yml
+  - id: wf-linkedin-revisit
+    kind: component
+    type: pipeline
+    name: LinkedIn revisit (weekly review)
+    description: Runs on schedule, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/linkedin-revisit.yml
+  - id: wf-linkedin-token-health
+    kind: component
+    type: pipeline
+    name: LinkedIn token health
+    description: Runs on schedule, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/linkedin-token-health.yml
+  - id: wf-linkedin-weekly
+    kind: component
+    type: pipeline
+    name: LinkedIn weekly feature
+    description: Runs on schedule, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/linkedin-weekly.yml
+  - id: wf-markdown-oneline
+    kind: component
+    type: pipeline
+    name: markdown-oneline
+    description: Runs on pull_request, push.
+    parent: ci
+    source: .github/workflows/markdown-oneline.yml
+  - id: wf-pr-to-upstream
+    kind: component
+    type: pipeline
+    name: PR to upstream (amr-bash)
+    description: Runs on schedule, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/pr-to-upstream.yml
+  - id: wf-preacher
+    kind: component
+    type: pipeline
+    name: Preacher (weekly doctrine)
+    description: Runs on schedule, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/preacher.yml
+  - id: wf-release
+    kind: component
+    type: pipeline
+    name: Release
+    description: Runs on push, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/release.yml
+  - id: wf-site-health
+    kind: component
+    type: pipeline
+    name: Site health
+    description: Runs on schedule, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/site-health.yml
+  - id: wf-verify
+    kind: component
+    type: pipeline
+    name: Verify
+    description: Runs on pull_request, push, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/verify.yml
+  - id: wf-x-publish
+    kind: component
+    type: pipeline
+    name: X publish
+    description: Runs on push, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/x-publish.yml
+  - id: wf-x-token-health
+    kind: component
+    type: pipeline
+    name: X token health
+    description: Runs on schedule, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/x-token-health.yml
+  - id: wf-zer0-doctor
+    kind: component
+    type: pipeline
+    name: zer0 doctor
+    description: Runs on schedule, pull_request, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/zer0-doctor.yml
+  - id: jekyll
+    kind: container
+    type: webapp
+    name: jekyll
+    description: 'The public site of BASH Consulting: services, articles and tools. The container is for local work.'
+    technology: Jekyll
+    parent: bash-365-com
+    image: ruby:3.4
+    port: 4042
+    env:
+      JEKYLL_ENV: development
+      BUNDLE_PATH: /usr/local/bundle
+    url: https://www.bash-365.com
+    source: docker-compose.yml
+    zone: public
+    data: public
+  - id: jekyll-case-studies
+    kind: component
+    type: module
+    name: case-studies
+    technology: Jekyll collection
+    parent: jekyll
+    source: pages/_case-studies
+  - id: jekyll-posts
+    kind: component
+    type: module
+    name: posts
+    technology: Jekyll collection
+    parent: jekyll
+    source: pages/_posts
+  - id: jekyll-services
+    kind: component
+    type: module
+    name: services
+    technology: Jekyll collection
+    parent: jekyll
+    source: pages/_services
+  - id: jekyll-toolkit
+    kind: component
+    type: module
+    name: toolkit
+    technology: Jekyll collection
+    parent: jekyll
+    source: pages/_toolkit
+  - id: prompt-orchestrator
+    kind: container
+    type: desktop
+    name: prompt-orchestrator
+    description: VS Code extension that runs the prompts in .github/prompts/ on a file, through Copilot Chat 
+      or the editor's language models.
+    technology: TypeScript, VS Code extension
+    parent: bash-365-com
+    source: extension/package.json
+  - id: prompt-orchestrator-chatintegration
+    kind: component
+    type: module
+    name: chatIntegration
+    technology: TypeScript
+    parent: prompt-orchestrator
+    source: extension/src/chatIntegration.ts
+  - id: prompt-orchestrator-extension
+    kind: component
+    type: module
+    name: extension
+    technology: TypeScript
+    parent: prompt-orchestrator
+    source: extension/src/extension.ts
+  - id: prompt-orchestrator-promptexplorer
+    kind: component
+    type: module
+    name: promptExplorer
+    technology: TypeScript
+    parent: prompt-orchestrator
+    source: extension/src/promptExplorer.ts
+  - id: prompt-orchestrator-promptmanager
+    kind: component
+    type: module
+    name: promptManager
+    technology: TypeScript
+    parent: prompt-orchestrator
+    source: extension/src/promptManager.ts
+  - id: visitor
+    kind: person
+    type: user
+    name: Visitor
+    description: A small business that looks for IT help.
+  - id: consultant
+    kind: person
+    type: user
+    name: Consultant
+    description: Writes content and approves what the agents draft.
+  - id: ai-client
+    kind: person
+    type: user
+    name: AI client
+    description: An agent that asks the brain before it changes a repository of the organization.
+  - id: azure-swa
+    kind: system
+    type: system
+    name: Azure Static Web Apps
+    description: Serves the site and runs its functions on the same host.
+    external: true
+  - id: github-pages
+    kind: system
+    type: system
+    name: GitHub Pages
+    description: Second copy of the site, kept for a DNS rollback.
+    external: true
+  - id: anthropic-api
+    kind: system
+    type: system
+    name: Anthropic API
+    description: Claude models behind the chat and the content lanes.
+    external: true
+  - id: github
+    kind: system
+    type: system
+    name: GitHub API
+    description: Takes problem reports from the chat as issues.
+    external: true
+  - id: posthog
+    kind: system
+    type: system
+    name: PostHog Cloud
+    description: Usage analytics for the site.
+    external: true
+  - id: social
+    kind: system
+    type: system
+    name: LinkedIn and X
+    description: Where the scheduled lanes publish posts.
+    external: true
+  - id: bash-brain
+    kind: container
+    type: cli
+    name: bash-brain
+    description: The organization's knowledge and rules as a searchable vault, for a person on the command 
+      line or an agent over MCP. Read-only over MCP.
+    technology: Python
+    parent: bash-365-com
+    zone: private
+    data: internal
+relations:
+  - from: bash-365-api-functions
+    to: bash-365-api-lib
+    kind: depends
+    source: api/src/functions/chat.js
+  - from: jekyll
+    to: bamr87-zer0-mistakes
+    kind: depends
+    label: theme
+    technology: Jekyll
+    source: _config.yml
+  - from: prompt-orchestrator-extension
+    to: prompt-orchestrator-chatintegration
+    kind: depends
+    source: extension/src/extension.ts
+  - from: prompt-orchestrator-extension
+    to: prompt-orchestrator-promptexplorer
+    kind: depends
+    source: extension/src/extension.ts
+  - from: prompt-orchestrator-extension
+    to: prompt-orchestrator-promptmanager
+    kind: depends
+    source: extension/src/extension.ts
+  - from: prompt-orchestrator-promptexplorer
+    to: prompt-orchestrator-promptmanager
+    kind: depends
+    source: extension/src/promptExplorer.ts
+  - from: wf-ci
+    to: bamr87-bamr87
+    label: standard-ci.yml
+    source: .github/workflows/ci.yml
+  - from: wf-conformance
+    to: bamr87-bamr87
+    label: fleet-conformance.yml
+    source: .github/workflows/conformance.yml
+  - from: wf-linkedin-publish
+    to: bamr87-zer0-cms
+    label: zer0-linkedin.yml
+    source: .github/workflows/linkedin-publish.yml
+  - from: wf-linkedin-token-health
+    to: bamr87-zer0-cms
+    label: zer0-linkedin.yml
+    source: .github/workflows/linkedin-token-health.yml
+  - from: wf-release
+    to: bamr87-bamr87
+    label: release-please.yml
+    source: .github/workflows/release.yml
+  - from: wf-verify
+    to: bamr87-bamr87
+    label: fleet-verify.yml
+    source: .github/workflows/verify.yml
+  - from: wf-x-publish
+    to: bamr87-zer0-cms
+    label: zer0-x.yml
+    source: .github/workflows/x-publish.yml
+  - from: wf-x-token-health
+    to: bamr87-zer0-cms
+    label: zer0-x.yml
+    source: .github/workflows/x-token-health.yml
+  - from: wf-zer0-doctor
+    to: bamr87-zer0-cms
+    label: zer0-doctor.yml
+    source: .github/workflows/zer0-doctor.yml
+  - from: visitor
+    to: jekyll
+    label: reads, asks the chat
+    technology: HTTPS
+    encrypted: true
+  - from: consultant
+    to: prompt-orchestrator
+    label: runs prompts on a file
+  - from: consultant
+    to: ci
+    label: merges drafts, sets switches
+    technology: GitHub
+  - from: ai-client
+    to: bash-brain
+    kind: calls
+    label: asks for rules and a work order
+    technology: MCP over stdio
+  - from: jekyll
+    to: bash-365-api
+    kind: calls
+    label: sends chat and reports, in the Azure build
+    technology: HTTPS
+    encrypted: true
+  - from: jekyll
+    to: azure-swa
+    label: is served by
+    technology: Jekyll
+  - from: jekyll
+    to: github-pages
+    label: is also built by
+    technology: Jekyll
+  - from: jekyll
+    to: posthog
+    kind: calls
+    label: sends page events from the browser
+    technology: HTTPS
+    encrypted: true
+  - from: bash-365-api
+    to: anthropic-api
+    kind: calls
+    label: asks for an answer
+    technology: HTTPS
+    encrypted: true
+  - from: bash-365-api
+    to: github
+    kind: calls
+    label: files an issue
+    technology: HTTPS
+    encrypted: true
+  - from: bash-365-api
+    to: azure-swa
+    label: runs on
+    technology: Azure Functions
+  - from: ci
+    to: azure-swa
+    kind: calls
+    label: deploys the site and the functions
+    technology: HTTPS
+    encrypted: true
+  - from: ci
+    to: anthropic-api
+    kind: calls
+    label: drafts articles
+    technology: HTTPS
+    encrypted: true
+  - from: ci
+    to: social
+    kind: calls
+    label: publishes posts
+    technology: HTTPS
+    encrypted: true
+  - from: bash-brain
+    to: jekyll
+    kind: reads
+    label: reads the repository's rules and data
+    technology: files
+views:
+  - id: landscape
+    name: Landscape
+    kind: landscape
+  - id: containers
+    name: Containers
+  - id: bash-365-api-components
+    name: bash-365-api components
+    kind: component
+    scope: bash-365-api
+  - id: ci-components
+    name: CI components
+    kind: component
+    scope: ci
+  - id: jekyll-components
+    name: jekyll components
+    kind: component
+    scope: jekyll
+  - id: prompt-orchestrator-components
+    name: prompt-orchestrator components
+    kind: component
+    scope: prompt-orchestrator
