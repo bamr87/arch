@@ -56,6 +56,7 @@ elements:
     source: web/packages/api/package.json
     tags:
       - platform
+      - headless
   - id: api-client
     kind: component
     type: module
@@ -94,7 +95,7 @@ elements:
       there.
   - id: beat
     kind: container
-    type: job
+    type: worker
     name: beat
     parent: zer0-cms-system
     env:
@@ -1056,6 +1057,7 @@ elements:
     source: web/studio/package.json
     tags:
       - platform
+      - headless
   - id: studio-ai
     kind: component
     type: module
@@ -1175,6 +1177,7 @@ elements:
     source: web/packages/ui/package.json
     tags:
       - platform
+      - headless
   - id: ui-account
     kind: component
     type: module
@@ -1503,6 +1506,7 @@ elements:
     source: web/packages/webview/package.json
     tags:
       - platform
+      - headless
   - id: webview-app
     kind: component
     type: module
@@ -1598,6 +1602,7 @@ elements:
     source: package.json
     tags:
       - platform
+      - headless
   - id: zer0-cms-agent
     kind: component
     type: module
@@ -1605,6 +1610,8 @@ elements:
     technology: TypeScript
     parent: zer0-cms
     source: src/agent
+    tags:
+      - vscode-host
   - id: zer0-cms-commands
     kind: component
     type: module
@@ -1612,6 +1619,8 @@ elements:
     technology: TypeScript
     parent: zer0-cms
     source: src/commands
+    tags:
+      - vscode-host
   - id: zer0-cms-config
     kind: component
     type: module
@@ -1619,6 +1628,8 @@ elements:
     technology: TypeScript
     parent: zer0-cms
     source: src/config.ts
+    tags:
+      - vscode-host
   - id: zer0-cms-core
     kind: component
     type: module
@@ -1626,6 +1637,8 @@ elements:
     technology: TypeScript
     parent: zer0-cms
     source: src/core
+    tags:
+      - editor-free
   - id: zer0-cms-dashboard
     kind: component
     type: module
@@ -1633,6 +1646,8 @@ elements:
     technology: TypeScript
     parent: zer0-cms
     source: src/dashboard/dashboardPanel.ts
+    tags:
+      - vscode-host
   - id: zer0-cms-diagnostics
     kind: component
     type: module
@@ -1640,6 +1655,8 @@ elements:
     technology: TypeScript
     parent: zer0-cms
     source: src/diagnostics.ts
+    tags:
+      - vscode-host
   - id: zer0-cms-extension
     kind: component
     type: module
@@ -1647,6 +1664,8 @@ elements:
     technology: TypeScript
     parent: zer0-cms
     source: src/extension.ts
+    tags:
+      - vscode-host
   - id: zer0-cms-logger
     kind: component
     type: module
@@ -1654,6 +1673,8 @@ elements:
     technology: TypeScript
     parent: zer0-cms
     source: src/logger.ts
+    tags:
+      - vscode-host
   - id: zer0-cms-mcp
     kind: component
     type: module
@@ -1661,6 +1682,8 @@ elements:
     technology: TypeScript
     parent: zer0-cms
     source: src/mcp
+    tags:
+      - editor-free
   - id: zer0-cms-mcpregistration
     kind: component
     type: module
@@ -1668,6 +1691,8 @@ elements:
     technology: TypeScript
     parent: zer0-cms
     source: src/mcpRegistration.ts
+    tags:
+      - vscode-host
   - id: zer0-cms-panel
     kind: component
     type: module
@@ -1675,6 +1700,8 @@ elements:
     technology: TypeScript
     parent: zer0-cms
     source: src/panel/panelProvider.ts
+    tags:
+      - vscode-host
   - id: zer0-cms-siterule
     kind: component
     type: module
@@ -1689,6 +1716,8 @@ elements:
     technology: TypeScript
     parent: zer0-cms
     source: src/sites.ts
+    tags:
+      - vscode-host
   - id: zer0-cms-store
     kind: component
     type: module
@@ -1696,6 +1725,8 @@ elements:
     technology: TypeScript
     parent: zer0-cms
     source: src/store.ts
+    tags:
+      - vscode-host
   - id: zer0-cms-studio
     kind: component
     type: module
@@ -1703,6 +1734,8 @@ elements:
     technology: TypeScript
     parent: zer0-cms
     source: src/studio/studio.ts
+    tags:
+      - vscode-host
   - id: zer0-cms-uistate
     kind: component
     type: module
@@ -1710,6 +1743,8 @@ elements:
     technology: TypeScript
     parent: zer0-cms
     source: src/uiState.ts
+    tags:
+      - vscode-host
   - id: zer0-cms-views
     kind: component
     type: module
@@ -1717,6 +1752,8 @@ elements:
     technology: TypeScript
     parent: zer0-cms
     source: src/views
+    tags:
+      - vscode-host
   - id: zer0-cms-webview
     kind: component
     type: module
@@ -1724,6 +1761,8 @@ elements:
     technology: TypeScript
     parent: zer0-cms
     source: src/webview
+    tags:
+      - editor-free
   - id: zer0-demo-cookbook
     kind: container
     type: webapp
@@ -1736,6 +1775,7 @@ elements:
     source: sites/zer0-demo-cookbook/_config.yml
     tags:
       - sites
+      - headless
   - id: zer0-demo-cookbook-about
     kind: component
     type: module
@@ -1769,6 +1809,7 @@ elements:
     source: sites/zer0-demo-garden/_config.yml
     tags:
       - sites
+      - headless
   - id: zer0-demo-garden-about
     kind: component
     type: module
@@ -1800,6 +1841,7 @@ elements:
     source: sites/zer0-pages-remote/_config.yml
     tags:
       - sites
+      - headless
   - id: zookeeper
     kind: container
     name: zookeeper
@@ -1823,6 +1865,7 @@ elements:
     parent: zer0-cms-system
     tags:
       - sites
+      - headless
   - id: editor
     kind: person
     type: user
@@ -1844,42 +1887,49 @@ elements:
     name: Anthropic API
     description: Claude models for writing, reviewing and scoring.
     external: true
+    zone: public
   - id: openai-api
     kind: system
     type: system
     name: OpenAI API
     description: Text and image models.
     external: true
+    zone: public
   - id: vertex-ai
     kind: system
     type: system
     name: Vertex AI
     description: Gemini models on Google Cloud.
     external: true
+    zone: public
   - id: image-providers
     kind: system
     type: system
     name: xAI, Stability and Gemini
     description: Other image models the image generator can use.
     external: true
+    zone: public
   - id: linkedin
     kind: system
     type: system
     name: LinkedIn API
     description: Where approved posts are published to a LinkedIn account.
     external: true
+    zone: public
   - id: x-api
     kind: system
     type: system
     name: X API
     description: Where approved posts are published to an X account.
     external: true
+    zone: public
   - id: wordpress
     kind: system
     type: system
     name: WordPress sites
     description: Sites that receive articles through the WordPress REST API.
     external: true
+    zone: public
   - id: github
     kind: system
     type: system
@@ -1887,18 +1937,21 @@ elements:
     description: Pull requests against site repositories, and the workflow variables that switch the content 
       lanes.
     external: true
+    zone: public
   - id: google-apis
     kind: system
     type: system
     name: Google APIs
     description: Business Profile reviews, Analytics and Search Console figures.
     external: true
+    zone: public
   - id: dataforseo
     kind: system
     type: system
     name: DataForSEO API
     description: Search result pages for a keyword.
     external: true
+    zone: public
   - id: identity-providers
     kind: system
     type: system
@@ -1917,12 +1970,14 @@ elements:
     name: Sentry
     description: Error reports, when a DSN is set.
     external: true
+    zone: public
   - id: web-pages
     kind: system
     type: system
     name: Web pages and feeds
     description: Any public page or feed a person adds as a source.
     external: true
+    zone: public
   - id: bamr87-outbox
     kind: system
     type: system
@@ -2264,6 +2319,46 @@ elements:
     technology: Python
     parent: zer0-cms-system
     source: tools
+  - id: pages-docs
+    kind: component
+    type: module
+    name: docs
+    technology: Jekyll collection
+    parent: zer0-pages
+    source: sites/zer0-pages/pages/_docs
+  - id: pages-moc
+    kind: component
+    type: module
+    name: moc
+    technology: Jekyll collection
+    parent: zer0-pages
+    source: sites/zer0-pages/pages/_moc
+  - id: pages-notes
+    kind: component
+    type: module
+    name: notes
+    technology: Jekyll collection
+    parent: zer0-pages
+    source: sites/zer0-pages/pages/_notes
+  - id: zer0-cms-tools-obsidian
+    kind: component
+    type: module
+    name: obsidian
+    description: "zer0-pages's Obsidian bridge in Python: an Obsidian vault's syntax, resolved for a plugin-less
+      Jekyll."
+    technology: Python
+    parent: zer0-cms-tools
+    source: tools/obsidian
+  - id: zer0-cms-tools-workspace
+    kind: component
+    type: module
+    name: workspace
+    description: "The workspace tool behind bin/zer0: every project in this repository, managed from one manifest
+      (workspace.yml). Python 3.9+ and PyYAML, nothing else (none of a project's own dependencies), so it runs in
+      any CI job before they are installed"
+    technology: Python
+    parent: zer0-cms-tools
+    source: tools/workspace
 relations:
   - from: aieo-cli
     to: aieo-commands
@@ -3520,6 +3615,7 @@ relations:
     kind: calls
     label: uses the content tools
     technology: MCP over HTTP
+    authenticated: true
   - from: ai-client
     to: mcp-server
     kind: calls
@@ -3530,11 +3626,13 @@ relations:
     kind: calls
     label: reads and changes content
     technology: REST
+    authenticated: true
   - from: zer0-cms
     to: content
     kind: calls
     label: reads and changes content on a connected platform
     technology: REST
+    authenticated: true
   - from: zer0-cms
     to: github
     kind: calls
@@ -3597,53 +3695,63 @@ relations:
     label: runs agents, when a model is switched on
     technology: HTTPS
     encrypted: true
+    authenticated: true
   - from: worker
     to: openai-api
     kind: calls
     label: runs agents, when a model is switched on
     technology: HTTPS
     encrypted: true
+    authenticated: true
   - from: worker
     to: vertex-ai
     kind: calls
     label: runs agents, when a model is switched on
     technology: HTTPS
     encrypted: true
+    authenticated: true
   - from: worker
     to: linkedin
     kind: calls
     label: publishes approved posts
     technology: HTTPS
     encrypted: true
+    authenticated: true
   - from: worker
     to: x-api
     kind: calls
     label: publishes approved posts
     technology: HTTPS
     encrypted: true
+    authenticated: true
   - from: worker
     to: wordpress
     kind: calls
     label: publishes approved articles
     technology: REST
+    encrypted: true
+    authenticated: true
   - from: worker
     to: github
     kind: calls
     label: opens pull requests, reads and sets switches
     technology: HTTPS
     encrypted: true
+    authenticated: true
   - from: worker
     to: google-apis
     kind: calls
     label: syncs reviews, posts approved replies, reads figures
     technology: HTTPS
     encrypted: true
+    authenticated: true
   - from: worker
     to: dataforseo
     kind: calls
     label: looks up a keyword
     technology: HTTPS
     encrypted: true
+    authenticated: true
   - from: worker
     to: email-provider
     kind: calls
@@ -8068,6 +8176,2315 @@ operations:
     path: /health/ready
     summary: Readiness check for Kubernetes.
     source: apps/aieo/backend/app/core/health.py:46
+  - element: content
+    method: GET
+    path: /admin/login/
+    summary: Wagtail admin login
+    source: content/accounts/views.py:30
+  - element: content
+    method: GET
+    path: /api/v2/account/tokens/
+    summary: Tokens
+    source: content/accounts/api.py:55
+  - element: content
+    method: POST
+    path: /api/v2/account/tokens/
+    summary: Tokens
+    source: content/accounts/api.py:66
+  - element: content
+    method: DELETE
+    path: /api/v2/account/tokens/{public_id}/
+    summary: Token
+    source: content/accounts/api.py:91
+  - element: content
+    method: GET
+    path: /api/v2/agent-runs/
+    summary: Agent runs
+    source: content/api/views.py:232
+  - element: content
+    method: POST
+    path: /api/v2/agent-runs/
+    summary: Agent runs
+    source: content/api/views.py:232
+  - element: content
+    method: GET
+    path: /api/v2/agent-runs/{public_id}/
+    summary: Agent run
+    source: content/api/views.py:266
+  - element: content
+    method: GET
+    path: /api/v2/agent-runs/{public_id}/stream/
+    summary: 'Server-sent events: each step as it lands, then the final status.'
+    source: content/api/views.py:283
+  - element: content
+    method: POST
+    path: /api/v2/agents/{slug}/runs
+    summary: Agent runs for
+    source: content/api/views.py:246
+  - element: content
+    method: GET
+    path: /api/v2/ai/assistants/
+    summary: List assistants
+    source: content/ai/views.py:332
+  - element: content
+    method: POST
+    path: /api/v2/ai/assistants/
+    summary: Create assistants
+    source: content/ai/views.py:332
+  - element: content
+    method: POST
+    path: /api/v2/ai/assistants/import/
+    summary: Import document
+    source: content/ai/views.py:370
+  - element: content
+    method: GET
+    path: /api/v2/ai/assistants/tools/
+    summary: Tools
+    source: content/ai/views.py:356
+  - element: content
+    method: DELETE
+    path: /api/v2/ai/assistants/{id}/
+    summary: Delete one of assistants
+    source: content/ai/views.py:332
+  - element: content
+    method: GET
+    path: /api/v2/ai/assistants/{id}/
+    summary: Read one of assistants
+    source: content/ai/views.py:332
+  - element: content
+    method: PATCH
+    path: /api/v2/ai/assistants/{id}/
+    summary: Change one of assistants
+    source: content/ai/views.py:332
+  - element: content
+    method: PUT
+    path: /api/v2/ai/assistants/{id}/
+    summary: Replace one of assistants
+    source: content/ai/views.py:332
+  - element: content
+    method: GET
+    path: /api/v2/ai/assistants/{id}/export/
+    summary: Export
+    source: content/ai/views.py:361
+  - element: content
+    method: POST
+    path: /api/v2/ai/assistants/{id}/run/
+    summary: Run
+    source: content/ai/views.py:348
+  - element: content
+    method: GET
+    path: /api/v2/ai/briefs/
+    summary: List briefs
+    source: content/ai/views.py:416
+  - element: content
+    method: POST
+    path: /api/v2/ai/briefs/
+    summary: Create briefs
+    source: content/ai/views.py:416
+  - element: content
+    method: DELETE
+    path: /api/v2/ai/briefs/{id}/
+    summary: Delete one of briefs
+    source: content/ai/views.py:416
+  - element: content
+    method: GET
+    path: /api/v2/ai/briefs/{id}/
+    summary: Read one of briefs
+    source: content/ai/views.py:416
+  - element: content
+    method: PATCH
+    path: /api/v2/ai/briefs/{id}/
+    summary: Change one of briefs
+    source: content/ai/views.py:416
+  - element: content
+    method: PUT
+    path: /api/v2/ai/briefs/{id}/
+    summary: Replace one of briefs
+    source: content/ai/views.py:416
+  - element: content
+    method: POST
+    path: /api/v2/ai/briefs/{id}/apply/
+    summary: Apply
+    source: content/ai/views.py:447
+  - element: content
+    method: POST
+    path: /api/v2/ai/briefs/{id}/generate/
+    summary: Generate
+    source: content/ai/views.py:433
+  - element: content
+    method: GET
+    path: /api/v2/ai/conversations/
+    summary: List conversations
+    source: content/ai/views.py:480
+  - element: content
+    method: POST
+    path: /api/v2/ai/conversations/
+    summary: Create conversations
+    source: content/ai/views.py:480
+  - element: content
+    method: DELETE
+    path: /api/v2/ai/conversations/{id}/
+    summary: Delete one of conversations
+    source: content/ai/views.py:480
+  - element: content
+    method: GET
+    path: /api/v2/ai/conversations/{id}/
+    summary: Read one of conversations
+    source: content/ai/views.py:480
+  - element: content
+    method: PATCH
+    path: /api/v2/ai/conversations/{id}/
+    summary: Change one of conversations
+    source: content/ai/views.py:480
+  - element: content
+    method: PUT
+    path: /api/v2/ai/conversations/{id}/
+    summary: Replace one of conversations
+    source: content/ai/views.py:480
+  - element: content
+    method: GET
+    path: /api/v2/ai/conversations/{id}/messages/
+    summary: Messages
+    source: content/ai/views.py:520
+  - element: content
+    method: POST
+    path: /api/v2/ai/conversations/{id}/messages/
+    summary: Messages
+    source: content/ai/views.py:520
+  - element: content
+    method: POST
+    path: /api/v2/ai/conversations/{id}/run-pipeline/
+    summary: Run pipeline
+    source: content/ai/views.py:560
+  - element: content
+    method: DELETE
+    path: /api/v2/ai/messages/{id}/
+    summary: Delete one of messages
+    source: content/ai/views.py:580
+  - element: content
+    method: GET
+    path: /api/v2/ai/messages/{id}/
+    summary: Read one of messages
+    source: content/ai/views.py:580
+  - element: content
+    method: PATCH
+    path: /api/v2/ai/messages/{id}/
+    summary: Change one of messages
+    source: content/ai/views.py:580
+  - element: content
+    method: POST
+    path: /api/v2/ai/messages/{id}/promote/
+    summary: Promote
+    source: content/ai/views.py:622
+  - element: content
+    method: POST
+    path: /api/v2/ai/messages/{id}/rerun/
+    summary: Rerun
+    source: content/ai/views.py:600
+  - element: content
+    method: GET
+    path: /api/v2/ai/models/
+    summary: List models
+    source: content/ai/views.py:277
+  - element: content
+    method: GET
+    path: /api/v2/ai/models/{id}/
+    summary: Read one of models
+    source: content/ai/views.py:277
+  - element: content
+    method: GET
+    path: /api/v2/ai/output-schemas/
+    summary: List output schemas
+    source: content/ai/views.py:296
+  - element: content
+    method: POST
+    path: /api/v2/ai/output-schemas/
+    summary: Create output schemas
+    source: content/ai/views.py:296
+  - element: content
+    method: POST
+    path: /api/v2/ai/output-schemas/import-bundled/
+    summary: Import bundled
+    source: content/ai/views.py:313
+  - element: content
+    method: DELETE
+    path: /api/v2/ai/output-schemas/{id}/
+    summary: Delete one of output schemas
+    source: content/ai/views.py:296
+  - element: content
+    method: GET
+    path: /api/v2/ai/output-schemas/{id}/
+    summary: Read one of output schemas
+    source: content/ai/views.py:296
+  - element: content
+    method: PATCH
+    path: /api/v2/ai/output-schemas/{id}/
+    summary: Change one of output schemas
+    source: content/ai/views.py:296
+  - element: content
+    method: PUT
+    path: /api/v2/ai/output-schemas/{id}/
+    summary: Replace one of output schemas
+    source: content/ai/views.py:296
+  - element: content
+    method: GET
+    path: /api/v2/ai/output-schemas/{id}/export/
+    summary: Export
+    source: content/ai/views.py:304
+  - element: content
+    method: GET
+    path: /api/v2/ai/pipelines/
+    summary: List pipelines
+    source: content/ai/views.py:377
+  - element: content
+    method: POST
+    path: /api/v2/ai/pipelines/
+    summary: Create pipelines
+    source: content/ai/views.py:377
+  - element: content
+    method: DELETE
+    path: /api/v2/ai/pipelines/{id}/
+    summary: Delete one of pipelines
+    source: content/ai/views.py:377
+  - element: content
+    method: GET
+    path: /api/v2/ai/pipelines/{id}/
+    summary: Read one of pipelines
+    source: content/ai/views.py:377
+  - element: content
+    method: PATCH
+    path: /api/v2/ai/pipelines/{id}/
+    summary: Change one of pipelines
+    source: content/ai/views.py:377
+  - element: content
+    method: PUT
+    path: /api/v2/ai/pipelines/{id}/
+    summary: Replace one of pipelines
+    source: content/ai/views.py:377
+  - element: content
+    method: POST
+    path: /api/v2/ai/pipelines/{id}/run/
+    summary: Run
+    source: content/ai/views.py:393
+  - element: content
+    method: GET
+    path: /api/v2/ai/providers/
+    summary: List providers
+    source: content/ai/views.py:217
+  - element: content
+    method: GET
+    path: /api/v2/ai/providers/{id}/
+    summary: Read one of providers
+    source: content/ai/views.py:217
+  - element: content
+    method: PATCH
+    path: /api/v2/ai/providers/{id}/
+    summary: Change one of providers
+    source: content/ai/views.py:217
+  - element: content
+    method: PUT
+    path: /api/v2/ai/providers/{id}/
+    summary: Replace one of providers
+    source: content/ai/views.py:217
+  - element: content
+    method: POST
+    path: /api/v2/ai/providers/{id}/set-default/
+    summary: Set default
+    source: content/ai/views.py:263
+  - element: content
+    method: POST
+    path: /api/v2/ai/providers/{id}/sync-models/
+    summary: Sync models
+    source: content/ai/views.py:254
+  - element: content
+    method: POST
+    path: /api/v2/ai/providers/{id}/test/
+    summary: Test
+    source: content/ai/views.py:243
+  - element: content
+    method: GET
+    path: /api/v2/aieo/agents/
+    summary: List agents
+    source: content/aieo/views.py:316
+  - element: content
+    method: POST
+    path: /api/v2/aieo/agents/run/
+    summary: Run
+    source: content/aieo/views.py:347
+  - element: content
+    method: GET
+    path: /api/v2/aieo/audits/
+    summary: List audits
+    source: content/aieo/views.py:123
+  - element: content
+    method: POST
+    path: /api/v2/aieo/audits/
+    summary: Create audits
+    source: content/aieo/views.py:148
+  - element: content
+    method: POST
+    path: /api/v2/aieo/audits/batch/
+    summary: Batch
+    source: content/aieo/views.py:163
+  - element: content
+    method: GET
+    path: /api/v2/aieo/audits/summary/
+    summary: Summary
+    source: content/aieo/views.py:187
+  - element: content
+    method: DELETE
+    path: /api/v2/aieo/audits/{id}/
+    summary: Delete one of audits
+    source: content/aieo/views.py:123
+  - element: content
+    method: GET
+    path: /api/v2/aieo/audits/{id}/
+    summary: Read one of audits
+    source: content/aieo/views.py:123
+  - element: content
+    method: PATCH
+    path: /api/v2/aieo/audits/{id}/
+    summary: Change one of audits
+    source: content/aieo/views.py:123
+  - element: content
+    method: GET
+    path: /api/v2/aieo/audits/{id}/report/
+    summary: Report
+    source: content/aieo/views.py:173
+  - element: content
+    method: GET
+    path: /api/v2/aieo/audits/{id}/screenshot/
+    summary: Screenshot
+    source: content/aieo/views.py:213
+  - element: content
+    method: GET
+    path: /api/v2/aieo/citations/checks/
+    summary: List checks
+    source: content/aieo/views.py:402
+  - element: content
+    method: GET
+    path: /api/v2/aieo/citations/checks/{id}/
+    summary: Read one of checks
+    source: content/aieo/views.py:402
+  - element: content
+    method: GET
+    path: /api/v2/aieo/citations/queries/
+    summary: List queries
+    source: content/aieo/views.py:364
+  - element: content
+    method: POST
+    path: /api/v2/aieo/citations/queries/
+    summary: Create queries
+    source: content/aieo/views.py:364
+  - element: content
+    method: DELETE
+    path: /api/v2/aieo/citations/queries/{id}/
+    summary: Delete one of queries
+    source: content/aieo/views.py:364
+  - element: content
+    method: GET
+    path: /api/v2/aieo/citations/queries/{id}/
+    summary: Read one of queries
+    source: content/aieo/views.py:364
+  - element: content
+    method: PATCH
+    path: /api/v2/aieo/citations/queries/{id}/
+    summary: Change one of queries
+    source: content/aieo/views.py:364
+  - element: content
+    method: POST
+    path: /api/v2/aieo/citations/queries/{id}/check/
+    summary: Check
+    source: content/aieo/views.py:386
+  - element: content
+    method: GET
+    path: /api/v2/aieo/citations/share/
+    summary: Share
+    source: content/aieo/views.py:427
+  - element: content
+    method: GET
+    path: /api/v2/aieo/connectors/
+    summary: List connectors
+    source: content/aieo/views.py:451
+  - element: content
+    method: POST
+    path: /api/v2/aieo/connectors/
+    summary: Create connectors
+    source: content/aieo/views.py:451
+  - element: content
+    method: DELETE
+    path: /api/v2/aieo/connectors/{id}/
+    summary: Delete one of connectors
+    source: content/aieo/views.py:451
+  - element: content
+    method: GET
+    path: /api/v2/aieo/connectors/{id}/
+    summary: Read one of connectors
+    source: content/aieo/views.py:451
+  - element: content
+    method: PATCH
+    path: /api/v2/aieo/connectors/{id}/
+    summary: Change one of connectors
+    source: content/aieo/views.py:451
+  - element: content
+    method: GET
+    path: /api/v2/aieo/connectors/{id}/data/
+    summary: Data
+    source: content/aieo/views.py:496
+  - element: content
+    method: POST
+    path: /api/v2/aieo/connectors/{id}/sync/
+    summary: Sync
+    source: content/aieo/views.py:488
+  - element: content
+    method: GET
+    path: /api/v2/aieo/context/{site_id}/
+    summary: Context
+    source: content/aieo/views.py:538
+  - element: content
+    method: PUT
+    path: /api/v2/aieo/context/{site_id}/
+    summary: Context
+    source: content/aieo/views.py:541
+  - element: content
+    method: GET
+    path: /api/v2/aieo/lifecycle/
+    summary: Lifecycle
+    source: content/aieo/views.py:557
+  - element: content
+    method: GET
+    path: /api/v2/aieo/patterns/
+    summary: List patterns
+    source: content/aieo/views.py:239
+  - element: content
+    method: POST
+    path: /api/v2/aieo/patterns/
+    summary: Create patterns
+    source: content/aieo/views.py:239
+  - element: content
+    method: DELETE
+    path: /api/v2/aieo/patterns/{id}/
+    summary: Delete one of patterns
+    source: content/aieo/views.py:239
+  - element: content
+    method: GET
+    path: /api/v2/aieo/patterns/{id}/
+    summary: Read one of patterns
+    source: content/aieo/views.py:239
+  - element: content
+    method: PATCH
+    path: /api/v2/aieo/patterns/{id}/
+    summary: Change one of patterns
+    source: content/aieo/views.py:239
+  - element: content
+    method: POST
+    path: /api/v2/aieo/patterns/{id}/apply/
+    summary: Apply
+    source: content/aieo/views.py:260
+  - element: content
+    method: GET
+    path: /api/v2/aieo/priorities/
+    summary: Priorities
+    source: content/aieo/views.py:514
+  - element: content
+    method: POST
+    path: /api/v2/aieo/rewrites/
+    summary: Rewrite
+    source: content/aieo/views.py:287
+  - element: content
+    method: POST
+    path: /api/v2/aieo/score/
+    summary: Score
+    source: content/aieo/views.py:101
+  - element: content
+    method: GET
+    path: /api/v2/automations/
+    summary: List automations
+    source: content/automations/views.py:67
+  - element: content
+    method: POST
+    path: /api/v2/automations/
+    summary: Create automations
+    source: content/automations/views.py:67
+  - element: content
+    method: POST
+    path: /api/v2/automations/condition/
+    summary: Condition
+    source: content/automations/views.py:155
+  - element: content
+    method: POST
+    path: /api/v2/automations/import/
+    summary: Import document
+    source: content/automations/views.py:136
+  - element: content
+    method: GET
+    path: /api/v2/automations/options/
+    summary: Options
+    source: content/automations/views.py:164
+  - element: content
+    method: GET
+    path: /api/v2/automations/runs/
+    summary: List runs
+    source: content/automations/views.py:219
+  - element: content
+    method: GET
+    path: /api/v2/automations/runs/{id}/
+    summary: Read one of runs
+    source: content/automations/views.py:219
+  - element: content
+    method: DELETE
+    path: /api/v2/automations/{id}/
+    summary: Delete one of automations
+    source: content/automations/views.py:67
+  - element: content
+    method: GET
+    path: /api/v2/automations/{id}/
+    summary: Read one of automations
+    source: content/automations/views.py:67
+  - element: content
+    method: PATCH
+    path: /api/v2/automations/{id}/
+    summary: Change one of automations
+    source: content/automations/views.py:67
+  - element: content
+    method: POST
+    path: /api/v2/automations/{id}/disable/
+    summary: Disable
+    source: content/automations/views.py:95
+  - element: content
+    method: POST
+    path: /api/v2/automations/{id}/dry-run/
+    summary: Dry run
+    source: content/automations/views.py:118
+  - element: content
+    method: POST
+    path: /api/v2/automations/{id}/enable/
+    summary: Enable
+    source: content/automations/views.py:86
+  - element: content
+    method: GET
+    path: /api/v2/automations/{id}/export/
+    summary: Export
+    source: content/automations/views.py:126
+  - element: content
+    method: POST
+    path: /api/v2/automations/{id}/rotate-secret/
+    summary: Rotate secret
+    source: content/automations/views.py:146
+  - element: content
+    method: POST
+    path: /api/v2/automations/{id}/test/
+    summary: Test
+    source: content/automations/views.py:106
+  - element: content
+    method: POST
+    path: /api/v2/automations/{public_id}/webhook/
+    summary: Webhook
+    source: content/automations/views.py:192
+  - element: content
+    method: GET
+    path: /api/v2/books/
+    summary: Shelf
+    source: content/books/views.py:77
+  - element: content
+    method: POST
+    path: /api/v2/books/
+    summary: Shelf
+    source: content/books/views.py:88
+  - element: content
+    method: POST
+    path: /api/v2/books/premise/
+    summary: Premise
+    source: content/books/views.py:132
+  - element: content
+    method: POST
+    path: /api/v2/books/premise/{brief}/create/
+    summary: Create from brief
+    source: content/books/views.py:149
+  - element: content
+    method: GET
+    path: /api/v2/books/tasks/
+    summary: Tasks
+    source: content/books/views.py:107
+  - element: content
+    method: GET
+    path: /api/v2/books/{pk}/
+    summary: Book
+    source: content/books/views.py:165
+  - element: content
+    method: POST
+    path: /api/v2/books/{pk}/assist/
+    summary: Assist
+    source: content/books/views.py:273
+  - element: content
+    method: POST
+    path: /api/v2/books/{pk}/chapters/
+    summary: Add chapter
+    source: content/books/views.py:189
+  - element: content
+    method: GET
+    path: /api/v2/books/{pk}/context/
+    summary: Book context
+    source: content/books/views.py:251
+  - element: content
+    method: GET
+    path: /api/v2/books/{pk}/documents/
+    summary: Documents
+    source: content/books/views.py:205
+  - element: content
+    method: POST
+    path: /api/v2/books/{pk}/documents/
+    summary: Documents
+    source: content/books/views.py:214
+  - element: content
+    method: GET
+    path: /api/v2/books/{pk}/issues/
+    summary: Issues
+    source: content/books/views.py:176
+  - element: content
+    method: GET
+    path: /api/v2/books/{pk}/manuscript/
+    summary: Manuscript
+    source: content/books/views.py:232
+  - element: content
+    method: GET
+    path: /api/v2/content/pages/
+    summary: Page list
+    source: content/api/pages.py:403
+  - element: content
+    method: POST
+    path: /api/v2/content/pages/
+    summary: Page list
+    source: content/api/pages.py:416
+  - element: content
+    method: GET
+    path: /api/v2/content/pages/{pk}/
+    summary: Page detail
+    source: content/api/pages.py:443
+  - element: content
+    method: PATCH
+    path: /api/v2/content/pages/{pk}/
+    summary: Page detail
+    source: content/api/pages.py:443
+  - element: content
+    method: POST
+    path: /api/v2/content/pages/{pk}/publish/
+    summary: Publish
+    source: content/api/pages.py:496
+  - element: content
+    method: GET
+    path: /api/v2/content/pages/{pk}/revisions/
+    summary: Revision list
+    source: content/api/pages.py:554
+  - element: content
+    method: GET
+    path: /api/v2/content/pages/{pk}/revisions/compare/
+    summary: Compare
+    source: content/api/pages.py:594
+  - element: content
+    method: POST
+    path: /api/v2/content/pages/{pk}/revisions/{revision_id}/revert/
+    summary: Revert
+    source: content/api/pages.py:614
+  - element: content
+    method: POST
+    path: /api/v2/content/pages/{pk}/schedule/
+    summary: Schedule
+    source: content/api/pages.py:521
+  - element: content
+    method: GET
+    path: /api/v2/content/pages/{pk}/types/
+    summary: Page types
+    source: content/api/pages.py:477
+  - element: content
+    method: POST
+    path: /api/v2/content/pages/{pk}/unpublish/
+    summary: Unpublish
+    source: content/api/pages.py:507
+  - element: content
+    method: POST
+    path: /api/v2/content/pages/{pk}/unschedule/
+    summary: Unschedule
+    source: content/api/pages.py:538
+  - element: content
+    method: GET
+    path: /api/v2/content/types/
+    summary: All types
+    source: content/api/pages.py:465
+  - element: content
+    method: GET
+    path: /api/v2/distribution/channels/
+    summary: List channels
+    source: content/distribution/views.py:68
+  - element: content
+    method: POST
+    path: /api/v2/distribution/channels/
+    summary: Create channels
+    source: content/distribution/views.py:68
+  - element: content
+    method: DELETE
+    path: /api/v2/distribution/channels/{id}/
+    summary: Delete one of channels
+    source: content/distribution/views.py:68
+  - element: content
+    method: GET
+    path: /api/v2/distribution/channels/{id}/
+    summary: Read one of channels
+    source: content/distribution/views.py:68
+  - element: content
+    method: PATCH
+    path: /api/v2/distribution/channels/{id}/
+    summary: Change one of channels
+    source: content/distribution/views.py:68
+  - element: content
+    method: GET
+    path: /api/v2/distribution/channels/{id}/calendar/
+    summary: Calendar
+    source: content/distribution/views.py:176
+  - element: content
+    method: POST
+    path: /api/v2/distribution/channels/{id}/check/
+    summary: Check
+    source: content/distribution/views.py:130
+  - element: content
+    method: POST
+    path: /api/v2/distribution/channels/{id}/connect/
+    summary: Connect
+    source: content/distribution/views.py:98
+  - element: content
+    method: POST
+    path: /api/v2/distribution/channels/{id}/disconnect/
+    summary: Disconnect
+    source: content/distribution/views.py:119
+  - element: content
+    method: GET
+    path: /api/v2/distribution/channels/{id}/ledger-file/
+    summary: Ledger file
+    source: content/distribution/views.py:158
+  - element: content
+    method: POST
+    path: /api/v2/distribution/channels/{id}/ledger-file/
+    summary: Ledger file
+    source: content/distribution/views.py:158
+  - element: content
+    method: POST
+    path: /api/v2/distribution/channels/{id}/statistics/
+    summary: Statistics
+    source: content/distribution/views.py:141
+  - element: content
+    method: GET
+    path: /api/v2/distribution/ledger/
+    summary: List ledger
+    source: content/distribution/views.py:417
+  - element: content
+    method: GET
+    path: /api/v2/distribution/oauth/linkedin/
+    summary: Linkedin callback
+    source: content/distribution/views.py:188
+  - element: content
+    method: GET
+    path: /api/v2/distribution/oauth/x/
+    summary: X callback
+    source: content/distribution/views.py:199
+  - element: content
+    method: GET
+    path: /api/v2/distribution/posts/
+    summary: List posts
+    source: content/distribution/views.py:263
+  - element: content
+    method: POST
+    path: /api/v2/distribution/posts/
+    summary: Create posts
+    source: content/distribution/views.py:290
+  - element: content
+    method: DELETE
+    path: /api/v2/distribution/posts/{id}/
+    summary: Delete one of posts
+    source: content/distribution/views.py:263
+  - element: content
+    method: GET
+    path: /api/v2/distribution/posts/{id}/
+    summary: Read one of posts
+    source: content/distribution/views.py:263
+  - element: content
+    method: PATCH
+    path: /api/v2/distribution/posts/{id}/
+    summary: Change one of posts
+    source: content/distribution/views.py:312
+  - element: content
+    method: POST
+    path: /api/v2/distribution/posts/{id}/approve/
+    summary: Approve
+    source: content/distribution/views.py:328
+  - element: content
+    method: POST
+    path: /api/v2/distribution/posts/{id}/publish/
+    summary: Publish
+    source: content/distribution/views.py:353
+  - element: content
+    method: POST
+    path: /api/v2/distribution/posts/{id}/record/
+    summary: Record
+    source: content/distribution/views.py:391
+  - element: content
+    method: POST
+    path: /api/v2/distribution/posts/{id}/reject/
+    summary: Reject
+    source: content/distribution/views.py:338
+  - element: content
+    method: POST
+    path: /api/v2/distribution/posts/{id}/schedule/
+    summary: Schedule
+    source: content/distribution/views.py:369
+  - element: content
+    method: POST
+    path: /api/v2/distribution/posts/{id}/unschedule/
+    summary: Unschedule
+    source: content/distribution/views.py:381
+  - element: content
+    method: GET
+    path: /api/v2/graph/neighbors/
+    summary: Graph neighbors
+    source: content/api/views.py:348
+  - element: content
+    method: GET
+    path: /api/v2/graph/path/
+    summary: Graph path
+    source: content/api/views.py:376
+  - element: content
+    method: GET
+    path: /api/v2/graph/related/{page_id}/
+    summary: Graph related
+    source: content/api/views.py:396
+  - element: content
+    method: GET
+    path: /api/v2/graph/search/
+    summary: Graph search
+    source: content/api/views.py:417
+  - element: content
+    method: GET
+    path: /api/v2/ideas/
+    summary: List ideas
+    source: content/ideas/views.py:77
+  - element: content
+    method: POST
+    path: /api/v2/ideas/
+    summary: Create ideas
+    source: content/ideas/views.py:107
+  - element: content
+    method: GET
+    path: /api/v2/ideas/boards/
+    summary: List boards
+    source: content/ideas/views.py:45
+  - element: content
+    method: POST
+    path: /api/v2/ideas/boards/
+    summary: Create boards
+    source: content/ideas/views.py:45
+  - element: content
+    method: DELETE
+    path: /api/v2/ideas/boards/{id}/
+    summary: Delete one of boards
+    source: content/ideas/views.py:45
+  - element: content
+    method: GET
+    path: /api/v2/ideas/boards/{id}/
+    summary: Read one of boards
+    source: content/ideas/views.py:45
+  - element: content
+    method: PATCH
+    path: /api/v2/ideas/boards/{id}/
+    summary: Change one of boards
+    source: content/ideas/views.py:45
+  - element: content
+    method: PUT
+    path: /api/v2/ideas/boards/{id}/
+    summary: Replace one of boards
+    source: content/ideas/views.py:45
+  - element: content
+    method: POST
+    path: /api/v2/ideas/brainstorm/
+    summary: Brainstorm
+    source: content/ideas/views.py:143
+  - element: content
+    method: POST
+    path: /api/v2/ideas/capture/
+    summary: Capture
+    source: content/ideas/views.py:123
+  - element: content
+    method: GET
+    path: /api/v2/ideas/clusters/
+    summary: Clusters
+    source: content/ideas/views.py:189
+  - element: content
+    method: POST
+    path: /api/v2/ideas/keep/
+    summary: Keep
+    source: content/ideas/views.py:172
+  - element: content
+    method: DELETE
+    path: /api/v2/ideas/{id}/
+    summary: Delete one of ideas
+    source: content/ideas/views.py:77
+  - element: content
+    method: GET
+    path: /api/v2/ideas/{id}/
+    summary: Read one of ideas
+    source: content/ideas/views.py:77
+  - element: content
+    method: PATCH
+    path: /api/v2/ideas/{id}/
+    summary: Change one of ideas
+    source: content/ideas/views.py:113
+  - element: content
+    method: POST
+    path: /api/v2/ideas/{id}/merge/
+    summary: Merge
+    source: content/ideas/views.py:223
+  - element: content
+    method: POST
+    path: /api/v2/ideas/{id}/promote/
+    summary: Promote
+    source: content/ideas/views.py:235
+  - element: content
+    method: DELETE
+    path: /api/v2/ideas/{id}/vote/
+    summary: Vote
+    source: content/ideas/views.py:212
+  - element: content
+    method: POST
+    path: /api/v2/ideas/{id}/vote/
+    summary: Vote
+    source: content/ideas/views.py:212
+  - element: content
+    method: GET
+    path: /api/v2/jobs/
+    summary: Job list
+    source: content/jobs/views.py:76
+  - element: content
+    method: GET
+    path: /api/v2/jobs/{public_id}/
+    summary: Job detail
+    source: content/jobs/views.py:83
+  - element: content
+    method: GET
+    path: /api/v2/jobs/{public_id}/artifacts/{name}/
+    summary: Job artifact
+    source: content/jobs/views.py:110
+  - element: content
+    method: POST
+    path: /api/v2/jobs/{public_id}/cancel/
+    summary: Job cancel
+    source: content/jobs/views.py:95
+  - element: content
+    method: GET
+    path: /api/v2/jobs/{public_id}/stream/
+    summary: Job stream
+    source: content/jobs/views.py:132
+  - element: content
+    method: GET
+    path: /api/v2/me
+    summary: Me
+    source: content/api/session.py:38
+  - element: content
+    method: GET
+    path: /api/v2/newsroom/authors/
+    summary: List authors
+    source: content/newsroom/views.py:286
+  - element: content
+    method: POST
+    path: /api/v2/newsroom/authors/
+    summary: Create authors
+    source: content/newsroom/views.py:286
+  - element: content
+    method: DELETE
+    path: /api/v2/newsroom/authors/{id}/
+    summary: Delete one of authors
+    source: content/newsroom/views.py:286
+  - element: content
+    method: GET
+    path: /api/v2/newsroom/authors/{id}/
+    summary: Read one of authors
+    source: content/newsroom/views.py:286
+  - element: content
+    method: PATCH
+    path: /api/v2/newsroom/authors/{id}/
+    summary: Change one of authors
+    source: content/newsroom/views.py:286
+  - element: content
+    method: GET
+    path: /api/v2/newsroom/desks/
+    summary: List desks
+    source: content/newsroom/views.py:98
+  - element: content
+    method: POST
+    path: /api/v2/newsroom/desks/
+    summary: Create desks
+    source: content/newsroom/views.py:98
+  - element: content
+    method: DELETE
+    path: /api/v2/newsroom/desks/{id}/
+    summary: Delete one of desks
+    source: content/newsroom/views.py:98
+  - element: content
+    method: GET
+    path: /api/v2/newsroom/desks/{id}/
+    summary: Read one of desks
+    source: content/newsroom/views.py:98
+  - element: content
+    method: PATCH
+    path: /api/v2/newsroom/desks/{id}/
+    summary: Change one of desks
+    source: content/newsroom/views.py:98
+  - element: content
+    method: GET
+    path: /api/v2/newsroom/desks/{id}/people/
+    summary: People
+    source: content/newsroom/views.py:110
+  - element: content
+    method: GET
+    path: /api/v2/newsroom/fronts/
+    summary: List fronts
+    source: content/newsroom/views.py:321
+  - element: content
+    method: POST
+    path: /api/v2/newsroom/fronts/
+    summary: Create fronts
+    source: content/newsroom/views.py:321
+  - element: content
+    method: DELETE
+    path: /api/v2/newsroom/fronts/{id}/
+    summary: Delete one of fronts
+    source: content/newsroom/views.py:321
+  - element: content
+    method: GET
+    path: /api/v2/newsroom/fronts/{id}/
+    summary: Read one of fronts
+    source: content/newsroom/views.py:321
+  - element: content
+    method: PATCH
+    path: /api/v2/newsroom/fronts/{id}/
+    summary: Change one of fronts
+    source: content/newsroom/views.py:321
+  - element: content
+    method: GET
+    path: /api/v2/newsroom/fronts/{id}/stories/
+    summary: Stories
+    source: content/newsroom/views.py:344
+  - element: content
+    method: GET
+    path: /api/v2/newsroom/issues/
+    summary: List issues
+    source: content/newsroom/views.py:389
+  - element: content
+    method: POST
+    path: /api/v2/newsroom/issues/
+    summary: Create issues
+    source: content/newsroom/views.py:389
+  - element: content
+    method: DELETE
+    path: /api/v2/newsroom/issues/{id}/
+    summary: Delete one of issues
+    source: content/newsroom/views.py:389
+  - element: content
+    method: GET
+    path: /api/v2/newsroom/issues/{id}/
+    summary: Read one of issues
+    source: content/newsroom/views.py:389
+  - element: content
+    method: PATCH
+    path: /api/v2/newsroom/issues/{id}/
+    summary: Change one of issues
+    source: content/newsroom/views.py:389
+  - element: content
+    method: GET
+    path: /api/v2/newsroom/issues/{id}/preview/
+    summary: Preview
+    source: content/newsroom/views.py:416
+  - element: content
+    method: POST
+    path: /api/v2/newsroom/issues/{id}/send/
+    summary: Send
+    source: content/newsroom/views.py:428
+  - element: content
+    method: GET
+    path: /api/v2/newsroom/newsletters/
+    summary: List newsletters
+    source: content/newsroom/views.py:359
+  - element: content
+    method: POST
+    path: /api/v2/newsroom/newsletters/
+    summary: Create newsletters
+    source: content/newsroom/views.py:359
+  - element: content
+    method: DELETE
+    path: /api/v2/newsroom/newsletters/{id}/
+    summary: Delete one of newsletters
+    source: content/newsroom/views.py:359
+  - element: content
+    method: GET
+    path: /api/v2/newsroom/newsletters/{id}/
+    summary: Read one of newsletters
+    source: content/newsroom/views.py:359
+  - element: content
+    method: PATCH
+    path: /api/v2/newsroom/newsletters/{id}/
+    summary: Change one of newsletters
+    source: content/newsroom/views.py:359
+  - element: content
+    method: POST
+    path: /api/v2/newsroom/newsletters/{public_id}/subscribe/
+    summary: Subscribe
+    source: content/newsroom/views.py:447
+  - element: content
+    method: GET
+    path: /api/v2/newsroom/stories/
+    summary: List stories
+    source: content/newsroom/views.py:160
+  - element: content
+    method: POST
+    path: /api/v2/newsroom/stories/
+    summary: Create stories
+    source: content/newsroom/views.py:160
+  - element: content
+    method: DELETE
+    path: /api/v2/newsroom/stories/{id}/
+    summary: Delete one of stories
+    source: content/newsroom/views.py:160
+  - element: content
+    method: GET
+    path: /api/v2/newsroom/stories/{id}/
+    summary: Read one of stories
+    source: content/newsroom/views.py:160
+  - element: content
+    method: PATCH
+    path: /api/v2/newsroom/stories/{id}/
+    summary: Change one of stories
+    source: content/newsroom/views.py:160
+  - element: content
+    method: POST
+    path: /api/v2/newsroom/stories/{id}/ai/
+    summary: Ai
+    source: content/newsroom/views.py:246
+  - element: content
+    method: POST
+    path: /api/v2/newsroom/stories/{id}/apply-draft/
+    summary: Apply draft
+    source: content/newsroom/views.py:260
+  - element: content
+    method: POST
+    path: /api/v2/newsroom/stories/{id}/assign/
+    summary: Assign
+    source: content/newsroom/views.py:227
+  - element: content
+    method: POST
+    path: /api/v2/newsroom/stories/{id}/move/
+    summary: Move
+    source: content/newsroom/views.py:204
+  - element: content
+    method: POST
+    path: /api/v2/newsroom/subscriptions/confirm/
+    summary: Confirm
+    source: content/newsroom/views.py:472
+  - element: content
+    method: POST
+    path: /api/v2/newsroom/subscriptions/unsubscribe/
+    summary: Unsubscribe
+    source: content/newsroom/views.py:484
+  - element: content
+    method: GET
+    path: /api/v2/outbox/belt/
+    summary: Summary
+    source: content/outboxdesk/views.py:68
+  - element: content
+    method: GET
+    path: /api/v2/outbox/belt/dead-letters/
+    summary: Dead letters
+    source: content/outboxdesk/views.py:120
+  - element: content
+    method: POST
+    path: /api/v2/outbox/belt/deliver/
+    summary: Deliver
+    source: content/outboxdesk/views.py:156
+  - element: content
+    method: GET
+    path: /api/v2/outbox/belt/messages/
+    summary: Messages
+    source: content/outboxdesk/views.py:83
+  - element: content
+    method: GET
+    path: /api/v2/outbox/belt/messages/{message_id}/
+    summary: One message
+    source: content/outboxdesk/views.py:102
+  - element: content
+    method: POST
+    path: /api/v2/outbox/belt/send/
+    summary: Send
+    source: content/outboxdesk/views.py:132
+  - element: content
+    method: GET
+    path: /api/v2/outbox/belt/traces/{trace}/
+    summary: Journey
+    source: content/outboxdesk/views.py:111
+  - element: content
+    method: GET
+    path: /api/v2/outbox/claim-checks/
+    summary: List claim checks
+    source: content/outboxdesk/views.py:206
+  - element: content
+    method: POST
+    path: /api/v2/outbox/claim-checks/
+    summary: Create claim checks
+    source: content/outboxdesk/views.py:226
+  - element: content
+    method: GET
+    path: /api/v2/outbox/claim-checks/calibration/
+    summary: Calibration
+    source: content/outboxdesk/views.py:249
+  - element: content
+    method: GET
+    path: /api/v2/outbox/claim-checks/{id}/
+    summary: Read one of claim checks
+    source: content/outboxdesk/views.py:206
+  - element: content
+    method: POST
+    path: /api/v2/outbox/claim-checks/{id}/resolve/
+    summary: Resolve
+    source: content/outboxdesk/views.py:239
+  - element: content
+    method: GET
+    path: /api/v2/outbox/trials/
+    summary: List trials
+    source: content/outboxdesk/views.py:179
+  - element: content
+    method: POST
+    path: /api/v2/outbox/trials/
+    summary: Create trials
+    source: content/outboxdesk/views.py:193
+  - element: content
+    method: GET
+    path: /api/v2/outbox/trials/{id}/
+    summary: Read one of trials
+    source: content/outboxdesk/views.py:179
+  - element: content
+    method: GET
+    path: /api/v2/reputation/edits/
+    summary: List edits
+    source: content/reputation/views.py:382
+  - element: content
+    method: POST
+    path: /api/v2/reputation/edits/
+    summary: Create edits
+    source: content/reputation/views.py:382
+  - element: content
+    method: GET
+    path: /api/v2/reputation/edits/{id}/
+    summary: Read one of edits
+    source: content/reputation/views.py:382
+  - element: content
+    method: POST
+    path: /api/v2/reputation/edits/{id}/apply/
+    summary: Apply
+    source: content/reputation/views.py:429
+  - element: content
+    method: POST
+    path: /api/v2/reputation/edits/{id}/approve/
+    summary: Approve
+    source: content/reputation/views.py:409
+  - element: content
+    method: POST
+    path: /api/v2/reputation/edits/{id}/reject/
+    summary: Reject
+    source: content/reputation/views.py:418
+  - element: content
+    method: GET
+    path: /api/v2/reputation/insights/
+    summary: Insights
+    source: content/reputation/views.py:184
+  - element: content
+    method: GET
+    path: /api/v2/reputation/oauth/google/
+    summary: A state this session started less than ten minutes ago, once; then the code goes to the worker.
+    source: content/reputation/views.py:150
+  - element: content
+    method: GET
+    path: /api/v2/reputation/profiles/
+    summary: List profiles
+    source: content/reputation/views.py:54
+  - element: content
+    method: POST
+    path: /api/v2/reputation/profiles/
+    summary: Create profiles
+    source: content/reputation/views.py:54
+  - element: content
+    method: DELETE
+    path: /api/v2/reputation/profiles/{id}/
+    summary: Delete one of profiles
+    source: content/reputation/views.py:54
+  - element: content
+    method: GET
+    path: /api/v2/reputation/profiles/{id}/
+    summary: Read one of profiles
+    source: content/reputation/views.py:54
+  - element: content
+    method: PATCH
+    path: /api/v2/reputation/profiles/{id}/
+    summary: Change one of profiles
+    source: content/reputation/views.py:54
+  - element: content
+    method: POST
+    path: /api/v2/reputation/profiles/{id}/analyse/
+    summary: Analyse
+    source: content/reputation/views.py:120
+  - element: content
+    method: POST
+    path: /api/v2/reputation/profiles/{id}/connect/
+    summary: Connect
+    source: content/reputation/views.py:84
+  - element: content
+    method: POST
+    path: /api/v2/reputation/profiles/{id}/disconnect/
+    summary: Disconnect
+    source: content/reputation/views.py:99
+  - element: content
+    method: GET
+    path: /api/v2/reputation/profiles/{id}/insights/
+    summary: Insights
+    source: content/reputation/views.py:130
+  - element: content
+    method: GET
+    path: /api/v2/reputation/profiles/{id}/public-file/
+    summary: Public file
+    source: content/reputation/views.py:139
+  - element: content
+    method: POST
+    path: /api/v2/reputation/profiles/{id}/sync/
+    summary: Sync
+    source: content/reputation/views.py:109
+  - element: content
+    method: GET
+    path: /api/v2/reputation/replies/
+    summary: List replies
+    source: content/reputation/views.py:283
+  - element: content
+    method: POST
+    path: /api/v2/reputation/replies/
+    summary: Create replies
+    source: content/reputation/views.py:283
+  - element: content
+    method: DELETE
+    path: /api/v2/reputation/replies/{id}/
+    summary: Delete one of replies
+    source: content/reputation/views.py:283
+  - element: content
+    method: GET
+    path: /api/v2/reputation/replies/{id}/
+    summary: Read one of replies
+    source: content/reputation/views.py:283
+  - element: content
+    method: PATCH
+    path: /api/v2/reputation/replies/{id}/
+    summary: Change one of replies
+    source: content/reputation/views.py:283
+  - element: content
+    method: POST
+    path: /api/v2/reputation/replies/{id}/approve/
+    summary: Approve
+    source: content/reputation/views.py:321
+  - element: content
+    method: POST
+    path: /api/v2/reputation/replies/{id}/post/
+    summary: Post reply
+    source: content/reputation/views.py:358
+  - element: content
+    method: POST
+    path: /api/v2/reputation/replies/{id}/reject/
+    summary: Reject
+    source: content/reputation/views.py:347
+  - element: content
+    method: POST
+    path: /api/v2/reputation/replies/{id}/revise/
+    summary: Revise
+    source: content/reputation/views.py:330
+  - element: content
+    method: GET
+    path: /api/v2/reputation/reviews/
+    summary: List reviews
+    source: content/reputation/views.py:221
+  - element: content
+    method: GET
+    path: /api/v2/reputation/reviews/{id}/
+    summary: Read one of reviews
+    source: content/reputation/views.py:221
+  - element: content
+    method: POST
+    path: /api/v2/reputation/reviews/{id}/ask/
+    summary: Ask
+    source: content/reputation/views.py:251
+  - element: content
+    method: POST
+    path: /api/v2/reputation/reviews/{id}/feature/
+    summary: Feature
+    source: content/reputation/views.py:239
+  - element: content
+    method: GET
+    path: /api/v2/research/citations/
+    summary: List citations
+    source: content/research/views.py:239
+  - element: content
+    method: POST
+    path: /api/v2/research/citations/
+    summary: Create citations
+    source: content/research/views.py:258
+  - element: content
+    method: DELETE
+    path: /api/v2/research/citations/{id}/
+    summary: Delete one of citations
+    source: content/research/views.py:239
+  - element: content
+    method: GET
+    path: /api/v2/research/citations/{id}/
+    summary: Read one of citations
+    source: content/research/views.py:239
+  - element: content
+    method: GET
+    path: /api/v2/research/collections/
+    summary: List collections
+    source: content/research/views.py:75
+  - element: content
+    method: POST
+    path: /api/v2/research/collections/
+    summary: Create collections
+    source: content/research/views.py:75
+  - element: content
+    method: DELETE
+    path: /api/v2/research/collections/{id}/
+    summary: Delete one of collections
+    source: content/research/views.py:75
+  - element: content
+    method: GET
+    path: /api/v2/research/collections/{id}/
+    summary: Read one of collections
+    source: content/research/views.py:75
+  - element: content
+    method: PATCH
+    path: /api/v2/research/collections/{id}/
+    summary: Change one of collections
+    source: content/research/views.py:75
+  - element: content
+    method: PUT
+    path: /api/v2/research/collections/{id}/
+    summary: Replace one of collections
+    source: content/research/views.py:75
+  - element: content
+    method: POST
+    path: /api/v2/research/collections/{id}/research-brief/
+    summary: Research brief
+    source: content/research/views.py:90
+  - element: content
+    method: GET
+    path: /api/v2/research/fact-checks/
+    summary: List fact checks
+    source: content/research/views.py:342
+  - element: content
+    method: POST
+    path: /api/v2/research/fact-checks/
+    summary: Create fact checks
+    source: content/research/views.py:355
+  - element: content
+    method: GET
+    path: /api/v2/research/fact-checks/{id}/
+    summary: Read one of fact checks
+    source: content/research/views.py:342
+  - element: content
+    method: GET
+    path: /api/v2/research/feeds/
+    summary: List feeds
+    source: content/research/views.py:271
+  - element: content
+    method: POST
+    path: /api/v2/research/feeds/
+    summary: Create feeds
+    source: content/research/views.py:282
+  - element: content
+    method: DELETE
+    path: /api/v2/research/feeds/{id}/
+    summary: Delete one of feeds
+    source: content/research/views.py:271
+  - element: content
+    method: GET
+    path: /api/v2/research/feeds/{id}/
+    summary: Read one of feeds
+    source: content/research/views.py:271
+  - element: content
+    method: PATCH
+    path: /api/v2/research/feeds/{id}/
+    summary: Change one of feeds
+    source: content/research/views.py:271
+  - element: content
+    method: PUT
+    path: /api/v2/research/feeds/{id}/
+    summary: Replace one of feeds
+    source: content/research/views.py:271
+  - element: content
+    method: POST
+    path: /api/v2/research/feeds/{id}/refresh/
+    summary: Refresh
+    source: content/research/views.py:295
+  - element: content
+    method: GET
+    path: /api/v2/research/questions/
+    summary: List questions
+    source: content/research/views.py:313
+  - element: content
+    method: POST
+    path: /api/v2/research/questions/
+    summary: Create questions
+    source: content/research/views.py:325
+  - element: content
+    method: DELETE
+    path: /api/v2/research/questions/{id}/
+    summary: Delete one of questions
+    source: content/research/views.py:313
+  - element: content
+    method: GET
+    path: /api/v2/research/questions/{id}/
+    summary: Read one of questions
+    source: content/research/views.py:313
+  - element: content
+    method: GET
+    path: /api/v2/research/quotes/
+    summary: List quotes
+    source: content/research/views.py:212
+  - element: content
+    method: POST
+    path: /api/v2/research/quotes/
+    summary: Create quotes
+    source: content/research/views.py:212
+  - element: content
+    method: DELETE
+    path: /api/v2/research/quotes/{id}/
+    summary: Delete one of quotes
+    source: content/research/views.py:212
+  - element: content
+    method: GET
+    path: /api/v2/research/quotes/{id}/
+    summary: Read one of quotes
+    source: content/research/views.py:212
+  - element: content
+    method: PATCH
+    path: /api/v2/research/quotes/{id}/
+    summary: Change one of quotes
+    source: content/research/views.py:212
+  - element: content
+    method: GET
+    path: /api/v2/research/sources/
+    summary: List sources
+    source: content/research/views.py:114
+  - element: content
+    method: POST
+    path: /api/v2/research/sources/
+    summary: Create sources
+    source: content/research/views.py:138
+  - element: content
+    method: POST
+    path: /api/v2/research/sources/search/
+    summary: Search
+    source: content/research/views.py:168
+  - element: content
+    method: POST
+    path: /api/v2/research/sources/upload/
+    summary: Upload
+    source: content/research/views.py:153
+  - element: content
+    method: DELETE
+    path: /api/v2/research/sources/{id}/
+    summary: Delete one of sources
+    source: content/research/views.py:114
+  - element: content
+    method: GET
+    path: /api/v2/research/sources/{id}/
+    summary: Read one of sources
+    source: content/research/views.py:114
+  - element: content
+    method: PATCH
+    path: /api/v2/research/sources/{id}/
+    summary: Change one of sources
+    source: content/research/views.py:114
+  - element: content
+    method: POST
+    path: /api/v2/research/sources/{id}/refetch/
+    summary: Refetch
+    source: content/research/views.py:183
+  - element: content
+    method: POST
+    path: /api/v2/research/sources/{id}/summarize/
+    summary: Summarize
+    source: content/research/views.py:197
+  - element: content
+    method: POST
+    path: /api/v2/review/runs/{run_id}/accept/
+    summary: Accept all
+    source: content/api/review.py:121
+  - element: content
+    method: GET
+    path: /api/v2/review/suggestions/
+    summary: Inbox
+    source: content/api/review.py:104
+  - element: content
+    method: GET
+    path: /api/v2/sites/
+    summary: Sites
+    source: content/sites/views.py:103
+  - element: content
+    method: POST
+    path: /api/v2/sites/
+    summary: Sites
+    source: content/sites/views.py:115
+  - element: content
+    method: GET
+    path: /api/v2/sites/discover/
+    summary: Discover
+    source: content/sites/views.py:133
+  - element: content
+    method: GET
+    path: /api/v2/sites/{pk}/
+    summary: Site detail
+    source: content/sites/views.py:159
+  - element: content
+    method: PATCH
+    path: /api/v2/sites/{pk}/
+    summary: Site detail
+    source: content/sites/views.py:168
+  - element: content
+    method: POST
+    path: /api/v2/sites/{pk}/doctor/
+    summary: Doctor
+    source: content/sites/views.py:276
+  - element: content
+    method: POST
+    path: /api/v2/sites/{pk}/export/
+    summary: Export
+    source: content/sites/views.py:261
+  - element: content
+    method: GET
+    path: /api/v2/sites/{pk}/findings/
+    summary: Findings
+    source: content/sites/views.py:210
+  - element: content
+    method: GET
+    path: /api/v2/sites/{pk}/settings/
+    summary: Settings
+    source: content/sites/views.py:180
+  - element: content
+    method: PATCH
+    path: /api/v2/sites/{pk}/settings/
+    summary: Settings
+    source: content/sites/views.py:188
+  - element: content
+    method: POST
+    path: /api/v2/sites/{pk}/sync/
+    summary: Sync
+    source: content/sites/views.py:246
+  - element: content
+    method: GET
+    path: /api/v2/sites/{pk}/voice/resolved/
+    summary: Resolved
+    source: content/voice/views.py:89
+  - element: content
+    method: POST
+    path: /api/v2/sites/{pk}/voice/test/
+    summary: Test
+    source: content/voice/views.py:118
+  - element: content
+    method: GET
+    path: /api/v2/suggestions/
+    summary: Suggestions
+    source: content/api/views.py:451
+  - element: content
+    method: POST
+    path: /api/v2/suggestions/{public_id}/{decision}/
+    summary: Suggestion decide
+    source: content/api/views.py:482
+  - element: content
+    method: GET
+    path: /api/v2/switches/
+    summary: Board
+    source: content/switches/views.py:66
+  - element: content
+    method: POST
+    path: /api/v2/switches/apply/
+    summary: Apply
+    source: content/switches/views.py:129
+  - element: content
+    method: GET
+    path: /api/v2/switches/config/
+    summary: Config
+    source: content/switches/views.py:78
+  - element: content
+    method: PATCH
+    path: /api/v2/switches/config/
+    summary: Config
+    source: content/switches/views.py:88
+  - element: content
+    method: POST
+    path: /api/v2/switches/preview/
+    summary: Preview
+    source: content/switches/views.py:110
+  - element: content
+    method: GET
+    path: /api/v2/tools/
+    summary: Tools
+    source: content/api/views.py:509
+  - element: content
+    method: GET
+    path: /django-admin/login/
+    summary: Django admin login
+    source: content/accounts/views.py:36
+  - element: content
+    method: GET
+    path: /healthz
+    summary: 'Liveness: the process answers HTTP. Touches nothing.'
+    source: content/ops/views.py:26
+  - element: content
+    method: GET
+    path: /mcp/
+    summary: Mcp endpoint
+    source: content/mcp_server/views.py:28
+  - element: content
+    method: POST
+    path: /mcp/
+    summary: Mcp endpoint
+    source: content/mcp_server/views.py:28
+  - element: content
+    method: GET
+    path: /newsletters/confirm/
+    summary: The page a newsletter email's link opens (`/newsletters/confirm/`, `/newsletters/unsubscribe/`, 
+      and the
+    source: content/newsroom/views.py:492
+  - element: content
+    method: POST
+    path: /newsletters/confirm/
+    summary: The page a newsletter email's link opens (`/newsletters/confirm/`, `/newsletters/unsubscribe/`, 
+      and the
+    source: content/newsroom/views.py:492
+  - element: content
+    method: GET
+    path: /newsletters/unsubscribe/
+    summary: The page a newsletter email's link opens (`/newsletters/confirm/`, `/newsletters/unsubscribe/`, 
+      and the
+    source: content/newsroom/views.py:492
+  - element: content
+    method: POST
+    path: /newsletters/unsubscribe/
+    summary: The page a newsletter email's link opens (`/newsletters/confirm/`, `/newsletters/unsubscribe/`, 
+      and the
+    source: content/newsroom/views.py:492
+  - element: content
+    method: GET
+    path: /readyz
+    summary: 'Readiness: every dependency answers, else 503 and which one did not.'
+    source: content/ops/views.py:33
+  - element: content
+    method: GET
+    path: /studio(:/{path})
+    summary: Studio
+    source: content/api/studio.py:58
+  - element: content
+    method: GET
+    path: /version
+    summary: Version
+    source: content/ops/views.py:42
+  - element: web-prod
+    method: GET
+    path: /accounts/profile/
+    summary: Template
+    source: apps/parodynews/src/config/urls.py
+  - element: web-prod
+    method: GET
+    path: /api/ai-models/
+    summary: List ai models
+    source: apps/parodynews/src/parodynews/api/views.py:275
+  - element: web-prod
+    method: POST
+    path: /api/ai-models/
+    summary: Create ai models
+    source: apps/parodynews/src/parodynews/api/views.py:275
+  - element: web-prod
+    method: DELETE
+    path: /api/ai-models/{id}/
+    summary: Delete one of ai models
+    source: apps/parodynews/src/parodynews/api/views.py:275
+  - element: web-prod
+    method: GET
+    path: /api/ai-models/{id}/
+    summary: Read one of ai models
+    source: apps/parodynews/src/parodynews/api/views.py:275
+  - element: web-prod
+    method: PATCH
+    path: /api/ai-models/{id}/
+    summary: Change one of ai models
+    source: apps/parodynews/src/parodynews/api/views.py:275
+  - element: web-prod
+    method: PUT
+    path: /api/ai-models/{id}/
+    summary: Replace one of ai models
+    source: apps/parodynews/src/parodynews/api/views.py:275
+  - element: web-prod
+    method: GET
+    path: /api/assistant-groups/
+    summary: List assistant groups
+    source: apps/parodynews/src/parodynews/api/views.py:333
+  - element: web-prod
+    method: POST
+    path: /api/assistant-groups/
+    summary: Create assistant groups
+    source: apps/parodynews/src/parodynews/api/views.py:333
+  - element: web-prod
+    method: DELETE
+    path: /api/assistant-groups/{id}/
+    summary: Delete one of assistant groups
+    source: apps/parodynews/src/parodynews/api/views.py:333
+  - element: web-prod
+    method: GET
+    path: /api/assistant-groups/{id}/
+    summary: Read one of assistant groups
+    source: apps/parodynews/src/parodynews/api/views.py:333
+  - element: web-prod
+    method: PATCH
+    path: /api/assistant-groups/{id}/
+    summary: Change one of assistant groups
+    source: apps/parodynews/src/parodynews/api/views.py:333
+  - element: web-prod
+    method: PUT
+    path: /api/assistant-groups/{id}/
+    summary: Replace one of assistant groups
+    source: apps/parodynews/src/parodynews/api/views.py:333
+  - element: web-prod
+    method: GET
+    path: /api/assistants/
+    summary: List assistants
+    source: apps/parodynews/src/parodynews/api/views.py:320
+  - element: web-prod
+    method: POST
+    path: /api/assistants/
+    summary: Create assistants
+    source: apps/parodynews/src/parodynews/api/views.py:320
+  - element: web-prod
+    method: DELETE
+    path: /api/assistants/{id}/
+    summary: Delete one of assistants
+    source: apps/parodynews/src/parodynews/api/views.py:320
+  - element: web-prod
+    method: GET
+    path: /api/assistants/{id}/
+    summary: Read one of assistants
+    source: apps/parodynews/src/parodynews/api/views.py:320
+  - element: web-prod
+    method: PATCH
+    path: /api/assistants/{id}/
+    summary: Change one of assistants
+    source: apps/parodynews/src/parodynews/api/views.py:320
+  - element: web-prod
+    method: PUT
+    path: /api/assistants/{id}/
+    summary: Replace one of assistants
+    source: apps/parodynews/src/parodynews/api/views.py:320
+  - element: web-prod
+    method: GET
+    path: /api/auth/me/
+    summary: Who am I, plus the CSRF token the SPA must send on unsafe requests.
+    source: apps/parodynews/src/parodynews/api/views.py:118
+  - element: web-prod
+    method: GET
+    path: /api/content-details/
+    summary: List content details
+    source: apps/parodynews/src/parodynews/api/views.py:344
+  - element: web-prod
+    method: POST
+    path: /api/content-details/
+    summary: Create content details
+    source: apps/parodynews/src/parodynews/api/views.py:344
+  - element: web-prod
+    method: DELETE
+    path: /api/content-details/{id}/
+    summary: Delete one of content details
+    source: apps/parodynews/src/parodynews/api/views.py:344
+  - element: web-prod
+    method: GET
+    path: /api/content-details/{id}/
+    summary: Read one of content details
+    source: apps/parodynews/src/parodynews/api/views.py:344
+  - element: web-prod
+    method: PATCH
+    path: /api/content-details/{id}/
+    summary: Change one of content details
+    source: apps/parodynews/src/parodynews/api/views.py:344
+  - element: web-prod
+    method: PUT
+    path: /api/content-details/{id}/
+    summary: Replace one of content details
+    source: apps/parodynews/src/parodynews/api/views.py:344
+  - element: web-prod
+    method: POST
+    path: /api/content-details/{id}/create-thread/
+    summary: Create thread
+    source: apps/parodynews/src/parodynews/api/views.py:380
+  - element: web-prod
+    method: POST
+    path: /api/content-details/{id}/generate/
+    summary: Generate
+    source: apps/parodynews/src/parodynews/api/views.py:360
+  - element: web-prod
+    method: GET
+    path: /api/content-items/
+    summary: List content items
+    source: apps/parodynews/src/parodynews/api/views.py:400
+  - element: web-prod
+    method: POST
+    path: /api/content-items/
+    summary: Create content items
+    source: apps/parodynews/src/parodynews/api/views.py:400
+  - element: web-prod
+    method: DELETE
+    path: /api/content-items/{id}/
+    summary: Delete one of content items
+    source: apps/parodynews/src/parodynews/api/views.py:400
+  - element: web-prod
+    method: GET
+    path: /api/content-items/{id}/
+    summary: Read one of content items
+    source: apps/parodynews/src/parodynews/api/views.py:400
+  - element: web-prod
+    method: PATCH
+    path: /api/content-items/{id}/
+    summary: Change one of content items
+    source: apps/parodynews/src/parodynews/api/views.py:400
+  - element: web-prod
+    method: PUT
+    path: /api/content-items/{id}/
+    summary: Replace one of content items
+    source: apps/parodynews/src/parodynews/api/views.py:400
+  - element: web-prod
+    method: GET
+    path: /api/json-schemas/
+    summary: List json schemas
+    source: apps/parodynews/src/parodynews/api/views.py:292
+  - element: web-prod
+    method: POST
+    path: /api/json-schemas/
+    summary: Create json schemas
+    source: apps/parodynews/src/parodynews/api/views.py:292
+  - element: web-prod
+    method: GET
+    path: /api/json-schemas/bundled/
+    summary: The schemas shipped with the app, for one-click import.
+    source: apps/parodynews/src/parodynews/api/views.py:309
+  - element: web-prod
+    method: DELETE
+    path: /api/json-schemas/{id}/
+    summary: Delete one of json schemas
+    source: apps/parodynews/src/parodynews/api/views.py:292
+  - element: web-prod
+    method: GET
+    path: /api/json-schemas/{id}/
+    summary: Read one of json schemas
+    source: apps/parodynews/src/parodynews/api/views.py:292
+  - element: web-prod
+    method: PATCH
+    path: /api/json-schemas/{id}/
+    summary: Change one of json schemas
+    source: apps/parodynews/src/parodynews/api/views.py:292
+  - element: web-prod
+    method: PUT
+    path: /api/json-schemas/{id}/
+    summary: Replace one of json schemas
+    source: apps/parodynews/src/parodynews/api/views.py:292
+  - element: web-prod
+    method: GET
+    path: /api/json-schemas/{id}/export/
+    summary: Export
+    source: apps/parodynews/src/parodynews/api/views.py:300
+  - element: web-prod
+    method: GET
+    path: /api/messages/
+    summary: List messages
+    source: apps/parodynews/src/parodynews/api/views.py:491
+  - element: web-prod
+    method: POST
+    path: /api/messages/
+    summary: Create messages
+    source: apps/parodynews/src/parodynews/api/views.py:491
+  - element: web-prod
+    method: DELETE
+    path: /api/messages/{id}/
+    summary: Delete one of messages
+    source: apps/parodynews/src/parodynews/api/views.py:491
+  - element: web-prod
+    method: GET
+    path: /api/messages/{id}/
+    summary: Read one of messages
+    source: apps/parodynews/src/parodynews/api/views.py:491
+  - element: web-prod
+    method: PATCH
+    path: /api/messages/{id}/
+    summary: Change one of messages
+    source: apps/parodynews/src/parodynews/api/views.py:491
+  - element: web-prod
+    method: PUT
+    path: /api/messages/{id}/
+    summary: Replace one of messages
+    source: apps/parodynews/src/parodynews/api/views.py:491
+  - element: web-prod
+    method: POST
+    path: /api/messages/{id}/assign/
+    summary: Assign
+    source: apps/parodynews/src/parodynews/api/views.py:505
+  - element: web-prod
+    method: POST
+    path: /api/messages/{id}/create-content/
+    summary: Create content
+    source: apps/parodynews/src/parodynews/api/views.py:538
+  - element: web-prod
+    method: POST
+    path: /api/messages/{id}/create-post/
+    summary: Create post
+    source: apps/parodynews/src/parodynews/api/views.py:556
+  - element: web-prod
+    method: POST
+    path: /api/messages/{id}/run/
+    summary: Run
+    source: apps/parodynews/src/parodynews/api/views.py:516
+  - element: web-prod
+    method: GET
+    path: /api/post-front-matters/
+    summary: List post front matters
+    source: apps/parodynews/src/parodynews/api/views.py:620
+  - element: web-prod
+    method: POST
+    path: /api/post-front-matters/
+    summary: Create post front matters
+    source: apps/parodynews/src/parodynews/api/views.py:620
+  - element: web-prod
+    method: DELETE
+    path: /api/post-front-matters/{id}/
+    summary: Delete one of post front matters
+    source: apps/parodynews/src/parodynews/api/views.py:620
+  - element: web-prod
+    method: GET
+    path: /api/post-front-matters/{id}/
+    summary: Read one of post front matters
+    source: apps/parodynews/src/parodynews/api/views.py:620
+  - element: web-prod
+    method: PATCH
+    path: /api/post-front-matters/{id}/
+    summary: Change one of post front matters
+    source: apps/parodynews/src/parodynews/api/views.py:620
+  - element: web-prod
+    method: PUT
+    path: /api/post-front-matters/{id}/
+    summary: Replace one of post front matters
+    source: apps/parodynews/src/parodynews/api/views.py:620
+  - element: web-prod
+    method: GET
+    path: /api/post-versions/
+    summary: List post versions
+    source: apps/parodynews/src/parodynews/api/views.py:625
+  - element: web-prod
+    method: GET
+    path: /api/post-versions/{id}/
+    summary: Read one of post versions
+    source: apps/parodynews/src/parodynews/api/views.py:625
+  - element: web-prod
+    method: GET
+    path: /api/posts/
+    summary: List posts
+    source: apps/parodynews/src/parodynews/api/views.py:568
+  - element: web-prod
+    method: POST
+    path: /api/posts/
+    summary: Create posts
+    source: apps/parodynews/src/parodynews/api/views.py:568
+  - element: web-prod
+    method: DELETE
+    path: /api/posts/{id}/
+    summary: Delete one of posts
+    source: apps/parodynews/src/parodynews/api/views.py:568
+  - element: web-prod
+    method: GET
+    path: /api/posts/{id}/
+    summary: Read one of posts
+    source: apps/parodynews/src/parodynews/api/views.py:568
+  - element: web-prod
+    method: PATCH
+    path: /api/posts/{id}/
+    summary: Change one of posts
+    source: apps/parodynews/src/parodynews/api/views.py:568
+  - element: web-prod
+    method: PUT
+    path: /api/posts/{id}/
+    summary: Replace one of posts
+    source: apps/parodynews/src/parodynews/api/views.py:568
+  - element: web-prod
+    method: POST
+    path: /api/posts/{id}/publish/
+    summary: Publish
+    source: apps/parodynews/src/parodynews/api/views.py:579
+  - element: web-prod
+    method: GET
+    path: /api/posts/{id}/render/
+    summary: Render
+    source: apps/parodynews/src/parodynews/api/views.py:608
+  - element: web-prod
+    method: GET
+    path: /api/posts/{id}/versions/
+    summary: Versions
+    source: apps/parodynews/src/parodynews/api/views.py:603
+  - element: web-prod
+    method: GET
+    path: /api/powered-by/
+    summary: List powered by
+    source: apps/parodynews/src/parodynews/api/views.py:637
+  - element: web-prod
+    method: GET
+    path: /api/powered-by/{id}/
+    summary: Read one of powered by
+    source: apps/parodynews/src/parodynews/api/views.py:637
+  - element: web-prod
+    method: GET
+    path: /api/providers/
+    summary: List providers
+    source: apps/parodynews/src/parodynews/api/views.py:192
+  - element: web-prod
+    method: GET
+    path: /api/providers/{id}/
+    summary: Read one of providers
+    source: apps/parodynews/src/parodynews/api/views.py:205
+  - element: web-prod
+    method: PATCH
+    path: /api/providers/{id}/config/
+    summary: Config
+    source: apps/parodynews/src/parodynews/api/views.py:240
+  - element: web-prod
+    method: PUT
+    path: /api/providers/{id}/config/
+    summary: Config
+    source: apps/parodynews/src/parodynews/api/views.py:240
+  - element: web-prod
+    method: GET
+    path: /api/providers/{id}/models/
+    summary: Models
+    source: apps/parodynews/src/parodynews/api/views.py:211
+  - element: web-prod
+    method: POST
+    path: /api/providers/{id}/set-default/
+    summary: Set default
+    source: apps/parodynews/src/parodynews/api/views.py:262
+  - element: web-prod
+    method: POST
+    path: /api/providers/{id}/sync/
+    summary: Sync
+    source: apps/parodynews/src/parodynews/api/views.py:222
+  - element: web-prod
+    method: POST
+    path: /api/providers/{id}/test/
+    summary: Test
+    source: apps/parodynews/src/parodynews/api/views.py:230
+  - element: web-prod
+    method: GET
+    path: /api/site/
+    summary: Static-ish data for the navbar and footer.
+    source: apps/parodynews/src/parodynews/api/views.py:137
+  - element: web-prod
+    method: GET
+    path: /api/threads/
+    summary: List threads
+    source: apps/parodynews/src/parodynews/api/views.py:413
+  - element: web-prod
+    method: POST
+    path: /api/threads/
+    summary: Create threads
+    source: apps/parodynews/src/parodynews/api/views.py:413
+  - element: web-prod
+    method: DELETE
+    path: /api/threads/{id}/
+    summary: Delete one of threads
+    source: apps/parodynews/src/parodynews/api/views.py:413
+  - element: web-prod
+    method: GET
+    path: /api/threads/{id}/
+    summary: Read one of threads
+    source: apps/parodynews/src/parodynews/api/views.py:413
+  - element: web-prod
+    method: PATCH
+    path: /api/threads/{id}/
+    summary: Change one of threads
+    source: apps/parodynews/src/parodynews/api/views.py:413
+  - element: web-prod
+    method: PUT
+    path: /api/threads/{id}/
+    summary: Replace one of threads
+    source: apps/parodynews/src/parodynews/api/views.py:413
+  - element: web-prod
+    method: POST
+    path: /api/threads/{id}/add-message/
+    summary: Add message
+    source: apps/parodynews/src/parodynews/api/views.py:437
+  - element: web-prod
+    method: GET
+    path: /api/threads/{id}/messages/
+    summary: Messages
+    source: apps/parodynews/src/parodynews/api/views.py:432
+  - element: web-prod
+    method: POST
+    path: /api/threads/{id}/run-group/
+    summary: Run group
+    source: apps/parodynews/src/parodynews/api/views.py:470
+  - element: web-prod
+    method: POST
+    path: /api/threads/{id}/run/
+    summary: Run
+    source: apps/parodynews/src/parodynews/api/views.py:451
+  - element: web-prod
+    method: GET
+    path: /posts/{post_id}/
+    summary: Spa
+    source: apps/parodynews/src/parodynews/views/spa.py:64
+  - element: web-prod
+    method: GET
+    path: /setup/
+    summary: Display setup wizard or redirect based on state
+    source: apps/parodynews/src/setup/views.py:60
+  - element: web-prod
+    method: GET
+    path: /setup/complete/
+    summary: Show completion message and next steps
+    source: apps/parodynews/src/setup/views.py:246
+  - element: web-prod
+    method: GET
+    path: /setup/create-admin/
+    summary: View for creating admin user through web interface
+    source: apps/parodynews/src/setup/views.py:88
+  - element: web-prod
+    method: POST
+    path: /setup/create-admin/
+    summary: View for creating admin user through web interface
+    source: apps/parodynews/src/setup/views.py:88
+  - element: web-prod
+    method: GET
+    path: /setup/health/
+    summary: Basic health check for setup system
+    source: apps/parodynews/src/setup/views.py:194
+  - element: web-prod
+    method: GET
+    path: /setup/redirect/
+    summary: Redirect to appropriate setup step or admin
+    source: apps/parodynews/src/setup/views.py:223
+  - element: web-prod
+    method: GET
+    path: /setup/status/
+    summary: Return setup status as JSON
+    source: apps/parodynews/src/setup/views.py:172
 views:
   - id: landscape
     name: Landscape
@@ -8269,3 +10686,520 @@ decisions:
       - belt-publisher
       - redis
       - relay
+  - id: target-architecture
+    title: 'Target architecture: a content plane, an experience plane, and clients'
+    status: accepted
+    date: '2026-10-19'
+    context: "The monorepo merge (#29) put ten repositories and three products of this repository's own into one
+      tree, and the review in PLAN §0 found what that left behind: five LLM clients, two ledgers, two content models
+      shadowing the same Markdown files, two MCP surfaces in waiting, the image engine three times, and per-project
+      infrastructure copied from every import. Each product answers \"where does content live, who may change it,
+      and how does an agent act on it\" differently. A common framework has to answer those three questions once."
+    decision: "zer0-CMS becomes one agent-native, headless CMS with two planes and a set of clients:\n- **Content
+      plane**\n- **Experience plane**\n- **Clients**\n- **Frontends**\n- **Shared**\n\nThe rules that follow from
+      it are in `../../AGENTS.md` § The planes and their boundary and § Agent safety rules in code. In one sentence
+      each: an agent lives next to the data it writes; every tool declares its effect and runs as a named agent
+      user; every agent starts at `suggest`; one revision per accepted outcome; cross-plane side effects travel
+      as versioned events through a transactional outbox."
+    consequences: "- The repository gains a fourth runtime (Python/Django) at its centre, which is ops load for
+      a single maintainer (PLAN §7). The root compose file and `bin/zer0` keep it to one command each.\n- The content
+      plane is additive until the first site cuts over (ADR 0002): until then, removing it would leave every other
+      product working.\n- A Rails change never needs Python, an extension change never needs Python, and a content-plane
+      change never downloads VS Code: `content.yml` is path-filtered like every other project workflow."
+    elements:
+      - content
+      - tools
+      - zer0-cms-tools
+      - content-agents
+      - content-api
+      - zer0-cms-core
+    source: docs/adr/0001-target-architecture.md
+  - id: one-home-cutover
+    title: 'One home: zer0-CMS is where the zer0 stack lives, and content goes DB-first site by site'
+    status: accepted
+    date: '2026-10-19'
+    context: 'The monorepo merge (#29, #36) imported ten repositories with their full history, but left each original
+      as the place its releases, Pages sites and `remote_theme` come from. That is two homes for one codebase: a
+      change made here does not reach the original, and a change merged there has to be re-imported. Every original
+      also still costs the fleet hub a submodule, a CI run, a credential and a harness. The owner chose one direction,
+      and answered the content question the plan had held open since M0.'
+    decision: 1. **zer0-CMS is the only place work happens.** Every commit to the zer0 stack lands here. The 
+      originals take no further commits of their own once the cutover reaches them (C1).
+    consequences: "- The ten-repository history becomes readable in one place — once C0 restores it: the import
+      PRs were squash-merged, so until then `main` carries each imported tree as a single commit and the originals
+      (and `refs/pull/29/head`, `refs/pull/36/head`) are the only full record. That is why no original is archived
+      before C0. The fleet hub drops eight submodules (C7).\n- Release tags change shape. Anything that matched
+      `v*` on an original — Dependabot, a changelog link, a pinned `remote_theme@v…` — is served by the mirror's
+      plain tag for the theme; the gem and PyPI versions themselves continue unchanged."
+    elements:
+      - zer0-demo-cookbook
+      - zer0-demo-garden
+      - zer0-pages
+      - zer0-pages-remote
+    source: docs/adr/0002-one-home-cutover.md
+  - id: framework-rebuild
+    title: 'The framework rebuild: one headless CMS, no product brands in the framework, a tree that carries only
+      what runs'
+    status: accepted
+    date: '2026-10-20'
+    context: "A full validation of `main` at `e8a8876e` (every project's `check`, `test`, `build` and `pages` task,
+      the Rails and content-plane stacks booted from the root compose file, the theme's Playwright tier) found the
+      code green and the repository heavy: 204 MB of tracked files, 168 MB of them images, in a 545 MB pack of which
+      82 % is history that no current file references. The imported products also carried their old identities into
+      the framework: a Django app named after a defunct site, personal author defaults baked into theme includes
+      every consumer renders, and seven byte-identical copies of one tool kept only so each import's old CI could
+      call it by a relative path."
+    decision: '- **PLAN-D4 is decided: barodybroject does not survive as a product or a brand.** The app lives on
+      as `apps/parodynews/` — the same Django 5.2 + React code, its project package renamed `config` (the convention
+      `content/` already uses), its brand strings, domains, e-mail addresses, cache prefixes and Azure resource
+      names replaced by `parodynews` or placeholders — until PLAN M20 absorbs its models into the content plane.
+      Its upstream stays recorded as `bamr87/barodybroject` in `workspace.yml` and `docs/MONOREPO.md`, because that
+      is the repository it was imported from.'
+    consequences: "- `apps/parodynews` tests, pre-checks and frontend gates pass unchanged in behaviour (403 tests,
+      31 Vitest tests); the renamed importer in the content plane passes its round-trip test; `bin/zer0 check` passes
+      with one vendored copy.\n- Consumers of the theme that never set `site.author.key` and have no `default` author
+      now get the first entry of their own `_data/authors.yml` instead of a person they never configured."
+    elements:
+      - content
+      - zer0-pages
+      - tools
+      - zer0-cms-tools
+    source: docs/adr/0003-framework-rebuild.md
+  - id: one-platform
+    title: 'One platform: the Django/Wagtail platform absorbs the apps, the Wagtail admin is the CMS, the extension
+      is its client, and the platform is built enterprise-ready'
+    status: accepted
+    date: '2026-10-21'
+    context: "After ADR 0003 the repository still held four runtimes and five user interfaces for one job.\n\nThe
+      Wagtail admin itself was stock: no theme, no dashboard panels, no \"draft with agent\" button, suggestions
+      in a read-only panel with no diff, agent runs in a filterless report and tokens with no UI at all, scheduled
+      publishing never run, sites reachable only at `*.localhost` hostnames compose refused. And none of the fleet's
+      operational rows held: `/healthz` touched the database, there was no readiness or version endpoint, no request
+      id, no JSON logging or redaction, no error envelope, no API throttling, no CORS policy, no OpenAPI document,
+      no `SECURITY.md`."
+    decision: "- **One backend.** `content/` is the platform: the system of record, the agent runtime, every API
+      and every admin screen. Rails is retired function by function — each function moves into a platform app, and
+      the Rails code goes only once the absorbing app's parity gate (below) is green. Jekyll — the theme and the
+      image-generator gem — stays Ruby because Jekyll is Ruby; those are frontends and packages, not a plane. The
+      directory keeps its name; the docs call it the platform."
+    consequences: "- The repository converges on one runtime for everything that is not Jekyll: one auth model,
+      one registry, one audit trail, one deploy artifact, one admin. The price is that the platform now carries
+      every feature's complexity, which is why each absorption is gated on parity tests rather than on a rewrite
+      looking finished.\n- Enterprise rows become the platform's own tests, so a regression is a red build, not
+      a finding in the next fleet audit. The first PR clears `REPO-14`, `REPO-32` and `QA-06` of the hub's conformance
+      report along with the `BE`/`OPS` rows above; `WORK-10` (pinned fleet workflow refs) and the `AGENT` rows are
+      left to their own pull request."
+    elements:
+      - content
+      - content-ops
+    source: docs/adr/0004-one-platform.md
+  - id: theme-goes-home
+    title: 'The theme goes home: `jekyll-theme-zer0` is developed in its own repository, a Rails theme studio lives
+      beside it, and zer0-CMS is the content-management half that consumes it'
+    status: accepted
+    date: '2026-10-21'
+    context: 'ADR 0002 decided that the theme would live here and `bamr87/zer0-mistakes` would become a read-only
+      mirror. That never happened: the mirror workflow was never armed, and the original repository kept moving
+      — at the time of this record it is at v1.31.3 with 777 commits, its own release pipeline to RubyGems, its
+      own Pages deploy of zer0-mistakes.com, propagation to ten consumer sites, and thirty-one workflows, with ten
+      commits since the import that this repository never received.'
+    decision: "- **`bamr87/zer0-mistakes` is the theme's canonical repository.** `packages/zer0-mistakes/` leaves
+      this repository once its theme changes are upstream (the port is a draft pull request there, with each commit's
+      provenance). A theme change is a pull request on the theme's repository, never here."
+    consequences: "- One codebase, one home, in both directions: this repository stops carrying a stale copy of
+      the theme, and the theme's repository stops being a mirror nobody armed. The three theme-behaviour changes
+      made here reach upstream as reviewed commits with their provenance.\n- The Ruby split is now by role, not
+      by accident: Jekyll, the theme and the theme studio are Ruby in the theme repository; the CMS is Python in
+      this one; the Rails fleet CMS here is still being absorbed by the platform (ADR 0004) and donates its patterns
+      — the confined paths, the digest-guarded atomic write, the loopback-or-password guard, the nonce CSP — to
+      the studio by copy."
+    elements:
+      - studio
+    source: docs/adr/0005-theme-goes-home.md
+  - id: one-python-platform
+    title: 'A comprehensive content application: write articles, create content, brainstorm ideas, gather information,
+      operate a news site and write books, on one Python platform with a React frontend, AI…'
+    status: accepted
+    date: '2026-10-21'
+    context: The repository was assembled by importing fifteen repositories with their history (ADR 0002). ADR
+      0004 then chose one backend but kept three exceptions that left two languages on the server side — 
+      Jekyll (and with it the sites' Gemfiles and plugins), the image-generator gem with its byte-identical 
+      Ruby port, and the Ruby `bin/zer0` — plus the Rails fleet CMS until each of its functions is absorbed. 
+      It chose the stock Wagtail admin as the only CMS UI, although two of the absorbed apps (aieo, 
+      parodynews) already had React frontends, and it described the absorptions as ports.
+    decision: '- **No Ruby in this repository.** Every `.rb`, `.rake`, `.ru`, `.erb`, `.gemspec`, `Gemfile`, `Gemfile.lock`,
+      `Rakefile` and `.ruby-version` goes, every Ruby executable (`bin/zer0`, `rails/bin/*`) is replaced by a Python
+      one, and no workflow installs Ruby. Until then the existing Ruby is a **ratchet**: a per-directory ceiling
+      that only goes down, and no new directory may start holding Ruby. Files that merely *model* an outside Jekyll
+      site for a test (a two-line `Gemfile` fixture) are listed as fixtures, not code.'
+    consequences: "- One language per role: Python on the server and in tooling, TypeScript in the browser and the
+      editor. One deploy artifact for the backend, one build for the frontend, one API contract for both clients.\n\
+      - The absorption is long, so it is observable: the ledger is the progress report, the ratchet's ceilings are
+      the Ruby burn-down, the surface columns are the extension/studio parity report, and all three fail CI when
+      they move the wrong way."
+    elements:
+      - content
+      - web
+      - content-ai
+      - zer0-cms-core
+    source: docs/adr/0006-one-python-platform.md
+  - id: outbox-desk
+    title: "The outbox desk: the outbox harness's belt, arena trials and claim desk, run on the platform and operated
+      from the studio"
+    date: '2026-10-27'
+    context: "The outbox harness is a stdlib-only Python library for asynchronous messaging between agents through
+      immutable outbox records: a sender writes a file into its own outbox, and one relay — holding a file lock,
+      minting a gapless sequence — copies it into each recipient's inbox and a ledger, or into the dead letters.\n\
+      \nThe platform already has a transactional outbox of its own (`content/outbox/`: events committed with the
+      change, relayed to Redis Streams, consumed once per consumer), the one way a side effect leaves it. A belt
+      in the platform must sit beside that, not replace or bypass it."
+    decision: "- **The platform depends on the `outbox` package**, installed from git because the repository has
+      no release tags, and pinned to a commit as every dependency here is pinned to a version: `outbox @ git+https://github.com/bamr87/outbox.git@ec82031…`
+      in `content/requirements.txt`, the merge of bamr87/outbox#10, which added the belt to the harness's `main`.
+      It moves to a tag if bamr87/outbox starts tagging. The image installs git for that one step and removes it
+      in the same layer. If the harness cannot load, the platform still starts and the desk answers 503 `outbox.unavailable`."
+    consequences: "- The studio gains an Outbox area: the belt (numbers, messages, journeys, CloudEvents, dead letters,
+      sending, delivering), trials and the claim desk with calibration. The extension has no counterpart yet — a
+      gap the ledger records (`extension: missing`), closed by G10 like every studio workspace.\n- The belt is a
+      directory every role that touches it must share: the web role (reads, sends), the worker (relay, runs) and
+      `belt-publisher`. The relay's lock is an `flock` on that filesystem, so a deployment with workers on several
+      hosts needs a filesystem where `flock` holds, or one relay host."
+    elements:
+      - belt-publisher
+      - content-outbox
+      - content-outboxdesk
+      - ui-outbox
+    source: docs/adr/0007-outbox-desk.md
+  - id: retire-the-rails-cms
+    title: 'Retire the Rails fleet CMS now: merge G4 and G5, delete `rails/`, and keep what it still owes as a spec'
+    status: accepted
+    date: '2026-10-27'
+    context: ADR 0006 absorbs every merged repository with its capabilities intact, and its gate refuses to 
+      let a source directory go while any of its ledger rows is `missing` or `partial`. The plan absorbed the 
+      Rails fleet CMS in three milestones — G4 (sites and jobs), G5 (distribution) and G9 (books) — and 
+      deleted it in G11.
+    decision: "- **G4 and G5 merge first.** Their ports replace the Rails catalog, surgery, writer and doctor (G4)
+      and its LinkedIn queue, channels, lane and statistics (G5); `zer0-doctor.yml` and `zer0-linkedin.yml` already
+      run them in Python, so the repositories that call those workflows (lifehacker.dev, it-journey, zer0-mistakes,
+      bash-365.com, ai-world-view) keep working. The merge's one integration bug — a page-published event's belt
+      handoff written by a consumer without the belt's volume — is fixed beside it."
+    consequences: "- The platform is the only CMS: `docker compose --profile content up -d --wait`, the studio at
+      `/studio/`. A bare `docker compose up` starts nothing; the image generator's panel stays behind `--profile
+      imagegen`.\n- Ruby is left only in `packages/zer0-image-generator/` and `sites/zer0-pages/` (234 files, from
+      342).\n- Until their milestones build them, a person loses what the spec lists: the page list's filter language,
+      duplicating and deleting a page, a rendered preview in source mode, the media library, listing and drawing
+      missing previews, the ABC wizard and its export into drsai, registering every discovered site at once and
+      detaching one, and re-recording the Jekyll parity fixtures."
+    elements:
+      - content-agents
+      - content-distribution
+      - content-sites
+    source: docs/adr/0008-retire-the-rails-cms.md
+  - id: public-ids
+    title: "Public ids: UUIDs on every surface, integer keys internal, Wagtail's and Django's rows excepted"
+    status: accepted
+    date: '2026-10-28'
+    context: "Since G8 the rows that the AI layer and the apps after it added, and that a surface names, have had
+      a UUID `public_id`, serialized as `id`, and the API addressed them by that alone. Two older rows did not:
+      `AgentRun` and `Suggestion`, the two that every app points at, exposed their integer keys through the REST
+      endpoints, GraphQL and MCP from before P4 — and then through the studio, its routes (`/ai/runs/<id>`, `/review?run=<id>`)
+      and every app's run reference."
+    decision: "- **A model the platform adds (from G8 on, in the decision's words) carries a UUID `public_id` from
+      its first migration** — `UUIDField(default=uuid.uuid4, unique=True, editable=False)`; one added to a table
+      with rows is three migrations, nullable, filled, unique (agents 0002–0004) — and that is the only id a surface
+      gives or takes: a serializer's `id`, a path's lookup, a tool's argument or answer, an event's field. The integer
+      key stays internal: foreign keys, a worker's task argument, the stored keys no surface reads."
+    consequences: "- A client that stored a run's or a suggestion's integer id holds an id that no longer resolves;
+      none in this repository did (the extension persists no id, and the studio holds ids only in its routes).\n\
+      - A replayed answer, a step's result, a fact-check's findings and an automation's outcomes read after the
+      migration carry public ids; an id whose row was gone became null.\n- A long UUID is shown short; a person
+      who copies the short form has a label, not an address."
+    elements:
+      - content-agents
+      - content-ai
+      - content-api
+      - content-suggestions
+    source: docs/adr/0009-public-ids.md
+  - id: voice
+    title: 'Voice: one scoped, versioned voice per site, resolved for every piece and pushed to every writer and
+      every gate'
+    date: '2026-10-30'
+    context: "Five stores in the platform and a sixth in the extension, none of them scoped below a site, none composed
+      with the others:\n- `suggestions/guard.py` `BANNED_PATTERNS` (13 errors) and `FILLER` (9 warnings)\n- `cms.BrandRules`
+      snippets (`style_guide`, `banned_patterns`)\n- `sites.SiteSettings.brand_voice`, `banned_patterns`, `chapter_builtin_bans`\n\
+      - `aieo.BrandContext.brand_voice`, `style_guide`, `writing_examples`\n- `cms.BookPage.style_guide`, `builtin_bans`;
+      `ChapterPage.tone`, `style`\n- `src/core/governance/guard.ts`"
+    decision: '- **One model, `voice.VoiceProfile`**, with a UUID `public_id`, a row per scope: `platform` (at most
+      one, shipped empty), `site`, `section` (a site and a category, or a site and a page subtree — VD3), `type`
+      (a site and a page type or collection), `book` (a `BookPage`) and `channel` (a distribution `Channel`, or
+      a channel kind on a site).'
+    consequences: "- Every page-bound run's prompt grows by its resolved voice. The resolver reports its size; the
+      studio warns above a threshold, and the run's cost already shows it.\n- The guard's behaviour is data, not
+      code, so a broken profile must never brick it: a malformed ban is skipped, as a malformed `banned_patterns`
+      entry is today, and the markup check stays in code.\n- AIEO keeps `BrandContext` for what is AIEO's (keywords,
+      competitors, the internal-links map, SEO and CRO notes); only its voice fields move.\n- The extension's file
+      mode reads the exported bans, so its guard and the platform's say the same thing from the same file, not from
+      two copies of one list."
+    elements:
+      - content-agents
+      - content-ai
+      - content-aieo
+      - content-books
+      - content-distribution
+      - content-suggestions
+      - content-voice
+      - zer0-cms-core
+    source: docs/adr/0010-voice.md
+  - id: content-lives-in-lifehacker
+    title: 'Content lives in lifehacker.dev: five content sites leave this repository for its agencies, and zer0-CMS
+      is the platform that manages them'
+    status: accepted
+    date: '2026-11-24'
+    context: ADR 0002 made this repository the only home of everything merged into it, and ADR 0006 absorbs 
+      every merged repository with its content and capabilities, holds content in the database and generates 
+      each site's files. The nine sites under `sites/` were treated alike, and they are two different things. 
+      Four are the zer0 stack's own demonstration sites — zer0-pages, zer0-pages-remote and the two installer 
+      demos — which exist to exercise the platform and the Jekyll-theme option.
+    decision: "- **lifehacker.dev is the content source; zer0-CMS is the platform.** A content site's file tree
+      lives in `bamr87/lifehacker.dev`, each a self-contained tree under `agencies/`, registered in that repository's
+      `_data/agencies.yml`. zer0-CMS imports, round-trips, renders and manages those trees as external sites, reached
+      through `SITES_DIR` like any other site repository, and no longer holds them in its monorepo."
+    consequences: "What it costs, plainly:\n\n- **This repository's CI no longer builds those five sites.** Gone
+      with them: their builds through the Jekyll-theme option; the comparison of each build with its recording (`sites.yml`
+      for 2005, `irony-works.yml`, `pages.yml` for drsai and wargames); drsai's story-engine lint and tests on three
+      Pythons and its ABC drift check. None of that runs anywhere until lifehacker.dev, or the platform over an
+      external checkout, runs it.\n- **`/drsai/` and `/wargames/` leave this repository's Pages plan.** No public
+      URL changes, because the deploy never ran."
+    source: docs/adr/0012-content-lives-in-lifehacker.md
+  - id: content-switches
+    title: "Content switches: the platform holds a credential that writes the outlets' Actions variables, and records
+      every flip as an event"
+    date: '2026-11-25'
+    context: "The outlets — bash-365.com, lifehacker.dev and it-journey — publish content through GitHub Actions
+      loops, each gated by a repository variable. Until now they were flipped with `gh variable set` or the extension's
+      Fleet console, both with a person's own GitHub session, and recorded by hand in the hub. The studio has no
+      GitHub session of a person: the platform only reaches GitHub with credentials it holds (a distribution channel's
+      token, kept per channel). A switch is not a channel's: it belongs to an outlet repository, which no platform
+      model names."
+    decision: 1. **One credential for the switches, held by the platform.** `switches.SwitchConfig` keeps it, 
+      encrypted with the AI layer's keys (`ai/crypto.py`, rotated with them), write-only over the API (only 
+      `has_credential` comes back), never logged and scrubbed out of every error. A person who manages sites 
+      (`sites.manage_site`) sets it in the studio; it is a fine-grained token whose repository permission 
+      "Variables" is read and write, on the outlets. The platform never creates one, and never reads one from 
+      the environment.
+    consequences: "- The platform can change how the fleet's content loops run. That is the point, and the reason
+      the credential is narrow (Variables only, on the outlets), the permission is `sites.manage_site`, and every
+      flip is confirmed, reasoned and recorded. Revoking the token in GitHub, or removing it in the studio, takes
+      the ability away at once.\n- A flip and the hub's record can disagree until someone records it; the studio
+      says so on every such row (\"drift: record it in the hub map\").\n- `content.switches.flipped` has no consumer
+      yet; it is the platform's record. A consumer that records the flip in the hub (a pull request to `_data/fleet.yml`)
+      would be a later decision."
+    elements:
+      - content-switches
+      - zer0-cms-core
+      - ui-sites
+    source: docs/adr/0013-content-switches.md
+  - id: reputation
+    title: "Reputation: a site's Google Business Profile, its reviews, and replies a person approves"
+    date: '2026-11-26'
+    context: "A business's Google reviews are public writing about it that the business answers in public. The platform
+      already governs one kind of public write — distribution's posts — with a person's approval of the exact text,
+      a per-target switch a person arms, a per-kind switch the deployment arms, and gates asked twice. A review
+      reply is the same kind of act with two differences: it answers a named customer, so a careless or prompt-injected
+      reply does more harm than a dull post; and Google's write is idempotent (a reply replaces the business's reply),
+      so the \"may have published\" state distribution keeps is not needed."
+    decision: "- **Its own app, not a distribution channel kind.** A profile is read (reviews, the public profile)
+      as much as it is written to, and a reply has a review, not a page; a `Channel` kind would carry neither. It
+      reuses distribution's OAuth helpers (state, PKCE, `Token`) and its response type, the AI layer's credential
+      encryption and rotation, and the brand guard."
+    consequences: "- A deployment reaches a real profile only after its owner creates a Google Cloud project, enables
+      the three Business Profile APIs, requests and receives Google's approval (quota is zero until then), and sets
+      the OAuth client; until then everything runs against recordings. While the consent screen is in \"Testing\"\
+      , Google's refresh tokens last seven days."
+    elements:
+      - content-agents
+      - content-config
+      - content-reputation
+      - zer0-cms-core
+      - ui-reputation
+    source: docs/adr/0014-reputation.md
+  - id: content-pipelines
+    title: "Content pipelines: every site's generate, review and lineage lanes are declared in its `zer0.json` and
+      run by zer0-CMS's reusable workflows"
+    date: '2026-12-18'
+    context: Each content repository grew its own lanes. On 2026-12-17 five repositories ran four content 
+      systems on two Claude harnesses (claude-code-action with the hub's `claude-auth`, and the hub's 
+      `claude-run`), with three switch conventions (arming variables, off switches, an in-tree kill switch). 
+      The pull-request content reviewer — `ai-content-review.yml`, `scripts/content-review.rb`, 
+      `.claude/agents/content-reviewer.md` and `.github/config/content_review.yml` — existed three times, 
+      already drifted; the lineage engine (orchestrate, grow, plant) existed twice, with about 446 differing 
+      lines between the two org hubs. Most generation lanes had not run in the two weeks before.
+    decision: "1. **The site declares, zer0-CMS runs.** A site's content lanes are a `pipelines` block in its `zer0.json`:
+      `generate` (lanes that write and open one pull request), `review` (the pull-request content review) and `lineage`
+      (an org hub's growth engine). The lane logic lives in zer0-CMS as reusable workflows; the site keeps one thin
+      caller per lane, about fifteen lines, and its own voice (`.claude/agents`, skills, brand data)."
+    consequences: "- A lane's logic changes in one place and reaches every site on its next run (the callers float
+      on `@main`, as the doctor's do). An upstream bug reaches every site at once too; the review workflow's deterministic
+      tier and each site's own build gate are the net.\n- Merge authority stays where it is: lifehacker.dev's `auto-merge`
+      and `auto-fix` are not content lanes and are not moved.\n- The `pipelines` block is advisory until the callers
+      exist: the doctor reports a block that breaks the schema as a `zer0-json-schema` warning, not an error. Step
+      6 makes a caller that disagrees with its block an error."
+    elements:
+      - content-sites
+    source: docs/adr/0015-content-pipelines.md
+flows:
+  - id: improve-a-page
+    name: An assistant improves a page
+    description: 'A person asks an AI assistant to change a page. The answer becomes suggestions, and only a person
+      accepts them. Files: content/ai/services.py, content/ai/handlers.py, content/agents/runner.py, content/agents/tasks.py,
+      content/api/views.py, content/suggestions/services.py.'
+    steps:
+      - from: editor
+        to: studio
+        message: picks an assistant and says what to change
+      - from: studio
+        to: content
+        message: runs the assistant on this page
+      - from: content
+        to: db
+        message: saves the run as queued
+      - from: content
+        to: redis
+        message: queues the job once the request is saved
+        kind: async
+      - from: worker
+        to: redis
+        message: takes the job
+        kind: async
+      - from: worker
+        to: anthropic-api
+        message: asks the model
+      - from: worker
+        to: db
+        message: saves each step and the suggestions
+      - from: content
+        to: studio
+        message: streams the steps and the result
+        kind: return
+      - from: studio
+        to: content
+        message: the person accepts, and one new revision is made
+  - id: publish-to-channels
+    name: A published page reaches its channels
+    description: 'Publishing saves an event with the page. The event leads to a draft post for each channel that
+      drafts automatically. A person approves the post before it leaves. Files: content/cms/signals.py, content/outbox/README.md,
+      content/distribution/consumers.py, content/distribution/README.md, content/distribution/tasks.py.'
+    steps:
+      - from: studio
+        to: content
+        message: publishes the page
+      - from: content
+        to: db
+        message: saves the page and its event in one transaction
+      - from: relay
+        to: db
+        message: reads the events that were not sent yet
+      - from: relay
+        to: redis
+        message: adds them to zer0:content, oldest first
+        kind: async
+      - from: events
+        to: redis
+        message: reads the event as group platform
+        kind: async
+      - from: events
+        to: redis
+        message: queues a run of the distribution agent
+        kind: async
+      - from: worker
+        to: db
+        message: writes a draft post for each channel
+      - from: studio
+        to: content
+        message: a person approves the post and publishes it
+      - from: worker
+        to: linkedin
+        message: checks every gate again and sends the post
+  - id: read-the-feeds
+    name: New sources arrive from feeds
+    description: 'The platform reads the feeds that people subscribed to. Slow sites have a queue and a worker of
+      their own. Files: content/config/settings/base.py (CELERY_BEAT_SCHEDULE, CELERY_TASK_ROUTES), content/research/tasks.py,
+      content/research/fetch.py.'
+    steps:
+      - from: beat
+        to: redis
+        message: queues the check of the feeds every five minutes
+        kind: async
+      - from: worker
+        to: redis
+        message: takes the check
+        kind: async
+      - from: worker
+        to: db
+        message: claims each feed that is due
+      - from: worker
+        to: redis
+        message: queues one read per feed on the research queue
+        kind: async
+      - from: research-worker
+        to: redis
+        message: takes a read
+        kind: async
+      - from: research-worker
+        to: web-pages
+        message: fetches the feed from a public address
+      - from: research-worker
+        to: db
+        message: saves the new sources
+qualities:
+  - id: agent-runs-end
+    attribute: reliability
+    scenario: A model does not answer, or a worker stops during an agent run.
+    measure: The run stops after 900 s. A lost run is marked as failed after 3600 s 
+      (content/config/settings/base.py:504-505).
+    elements:
+      - worker
+      - beat
+  - id: bounded-fetch
+    attribute: performance
+    scenario: Somebody adds a source from a slow site or a very large page.
+    measure: At most 20 s and 5 MB for one request, and 120 s for the task 
+      (content/config/settings/base.py:613-618).
+    elements:
+      - research-worker
+  - id: fair-use
+    attribute: reliability
+    scenario: One client sends many requests to the API.
+    measure: 120 requests a minute for an anonymous address, 600 for a person or an agent token 
+      (content/config/settings/base.py:326-327).
+    elements:
+      - content
+  - id: no-shipped-packages
+    attribute: maintainability
+    scenario: A library is added to the VS Code extension.
+    measure: 0 runtime dependencies in package.json. A library is bundled only when esbuild.js names it 
+      (AGENTS.md:152).
+    elements:
+      - zer0-cms
+constraints:
+  - id: editor-free-parts
+    description: The core, the MCP server and the file-mode webviews of the extension never import VS Code. So
+      they use no module that does (docs/constitution.md section 2).
+    source:
+      tag: editor-free
+    target:
+      tag: vscode-host
+  - id: headless-clients
+    description: Sites and clients use APIs, exported files and stored outputs. They never use a database 
+      (docs/constitution.md section 2).
+    source:
+      tag: headless
+    target:
+      type: database
+  - id: slow-sites-wait-elsewhere
+    description: Only the research worker fetches web pages that people name. A slow site never holds the 
+      worker that runs agents and publishes pages (content/config/settings/base.py:490-493).
+    source:
+      id: worker
+    target:
+      id: web-pages

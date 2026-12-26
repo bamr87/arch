@@ -438,48 +438,56 @@ elements:
     name: GitHub Pages
     description: Serves the theme's site and builds the sites that name the theme as remote theme.
     external: true
+    zone: public
   - id: rubygems
     kind: system
     type: system
     name: RubyGems
     description: Where the theme gem is published.
     external: true
+    zone: public
   - id: github
     kind: system
     type: system
     name: GitHub API
     description: Issues and pull requests that a reader's chat can open.
     external: true
+    zone: public
   - id: anthropic-api
     kind: system
     type: system
     name: Anthropic API
     description: Claude models behind the chat.
     external: true
+    zone: public
   - id: xai-api
     kind: system
     type: system
     name: xAI API
     description: Grok models, the other choice behind the chat.
     external: true
+    zone: public
   - id: posthog
     kind: system
     type: system
     name: PostHog Cloud
     description: Usage analytics for the site.
     external: true
+    zone: public
   - id: google-analytics
     kind: system
     type: system
     name: Google Analytics
     description: Page statistics for the site.
     external: true
+    zone: public
   - id: giscus
     kind: system
     type: system
     name: giscus
     description: Comments under a page, kept as GitHub Discussions.
     external: true
+    zone: public
   - id: theme
     kind: container
     type: library
@@ -593,17 +601,26 @@ relations:
     label: publishes the gem
     technology: HTTPS
     encrypted: true
+    authenticated: true
   - from: ci
     to: github-pages
     kind: calls
     label: deploys the site
     technology: HTTPS
     encrypted: true
+    authenticated: true
   - from: ci
     to: chat-proxy
     kind: calls
     label: deploys it once Cloudflare secrets exist
     technology: Wrangler
+  - from: ci
+    to: github
+    kind: calls
+    label: tells each consumer site about a new version
+    technology: REST, repository dispatch
+    encrypted: true
+    authenticated: true
 views:
   - id: landscape
     name: Landscape
@@ -649,3 +666,83 @@ decisions:
       - chat-proxy
       - site
       - ci
+  - id: record-architecture-decisions
+    title: Record architecture decisions
+    status: accepted
+    date: '2026-11-14'
+    context: Decisions that are hard to reverse (stack, data model, security model, public interfaces) get 
+      made in issues, PR threads and chat, and the reasoning is lost. New contributors, human or agent, then 
+      re-open settled questions or undo them by accident.
+    options:
+      - '**A single `DECISIONS.md` log** — harder to link, review and supersede one decision at a time.'
+      - '**Decisions in issues only** — not versioned with the code, and lost when the tracker changes.'
+    decision: Record every such decision as an Architecture Decision Record in `docs/adr/NNNN-slug.md`, in the
+      fleet format (decision D2 of the bamr87 SDLC harmonization), indexed in `docs/adr/README.md`, and merged
+      in or before the PR that implements it. `AGENTS.md § Conventions` points here.
+    consequences: "- The reason behind each lasting choice is one link away.\n- Agents can check a proposed change
+      against accepted ADRs before making it.\n\n- A small writing cost on the PRs that need an ADR."
+    source: docs/adr/0001-record-architecture-decisions.md
+flows:
+  - id: release-the-theme
+    name: A new version reaches the sites
+    description: 'A merge to main updates the release pull request. When that one is merged, the gem is published
+      and each consumer site is told. Files: .github/workflows/release.yml, .github/workflows/pages.yml, .github/workflows/propagate-theme.yml,
+      scripts/propagate.rb.'
+    steps:
+      - from: ci
+        to: github-pages
+        message: builds the site and deploys it on each push to main
+      - from: wf-release
+        to: bamr87-github
+        message: keeps the release pull request up to date, and tags it once merged
+      - from: ci
+        to: rubygems
+        message: publishes the gem of the new version
+      - from: ci
+        to: github
+        message: starts the update in each site of _data/consumers.yml
+        kind: async
+  - id: change-a-token
+    name: Change a design token in the studio
+    description: 'The files are the truth. The studio saves only when nobody changed them meanwhile. Files: studio/AGENTS.md:9-13,
+      studio/README.md:28, studio/app/services/token_editor.rb, studio/app/services/atomic_write.rb.'
+    steps:
+      - from: site-owner
+        to: studio
+        message: opens a token and types a new value
+      - from: studio
+        to: theme
+        message: reads the SCSS file and its CSS mirror
+      - from: studio
+        to: site-owner
+        message: shows the difference
+        kind: return
+      - from: site-owner
+        to: studio
+        message: saves
+      - from: studio
+        to: theme
+        message: writes both files, if they are still as they were read
+      - from: studio
+        to: theme
+        message: runs scripts/design-system-check.rb
+      - from: studio
+        to: site-owner
+        message: shows the result of the check
+        kind: return
+qualities:
+  - id: bounded-ai-runs
+    attribute: cost
+    scenario: A workflow gives a task to an AI agent.
+    measure: At most 10 USD for one run, and 3 attempts to repair a failed check 
+      (.github/workflows/ci-self-repair.yml:61 and :176).
+    elements:
+      - ci
+constraints:
+  - id: studio-stays-outside
+    description: The studio is never part of the theme. The gem, the site and the theme image leave it out 
+      (studio/AGENTS.md:17).
+    source:
+      id: theme
+    target:
+      id: studio

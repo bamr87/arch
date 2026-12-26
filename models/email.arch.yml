@@ -53,6 +53,7 @@ elements:
     source: docker-compose.inbound.yml
     runs_on:
       - host
+    zone: dmz
   - id: email-app
     kind: component
     type: module
@@ -77,6 +78,8 @@ elements:
     technology: Python
     parent: email
     source: src/fleetmail/mcp_server.py
+    tags:
+      - door
   - id: email-message
     kind: component
     type: module
@@ -101,6 +104,8 @@ elements:
     technology: Python
     parent: email
     source: src/fleetmail/smtp.py
+    tags:
+      - door
   - id: email-store
     kind: component
     type: module
@@ -114,24 +119,28 @@ elements:
     type: user
     name: Operator
     description: Reads mail in the web inbox and runs the hosted server.
+    zone: private
   - id: agent
     kind: system
     type: system
     name: AI agents
     description: Claude Code and other MCP clients that send, wait for and read test mail.
     external: true
+    zone: private
   - id: apps
     kind: system
     type: system
     name: Local apps
     description: Programs that send mail over SMTP while they are developed or tested.
     external: true
+    zone: private
   - id: mail-servers
     kind: system
     type: system
     name: Other mail servers
     description: Servers on the internet, such as Gmail, that deliver mail for the domains the server accepts.
     external: true
+    zone: public
   - id: mail-store
     kind: container
     type: database
@@ -141,6 +150,7 @@ elements:
     technology: SQLite
     parent: email-system
     data: confidential
+    zone: private
   - id: host
     kind: node
     type: host
@@ -148,6 +158,7 @@ elements:
     description: The hosted server for bamr87.com. It opens port 25 to the internet and port 22 to the 
       operator's address. infra/ describes it.
     technology: Azure virtual machine
+    zone: dmz
 relations:
   - from: email-app
     to: email-config
@@ -246,6 +257,25 @@ relations:
     technology: SSH
     encrypted: true
     authenticated: true
+  - from: apps
+    to: email-smtp
+    kind: calls
+    label: local mail
+    technology: SMTP
+  - from: mail-servers
+    to: email-smtp
+    kind: calls
+    label: mail for the own domains
+    technology: SMTP, STARTTLS offered
+  - from: agent
+    to: email-mcp_server
+    kind: calls
+    label: MCP tools
+    technology: HTTP
+  - from: email-store
+    to: mail-store
+    label: one row per copy
+    technology: SQLite
 operations:
   - element: email
     method: GET
@@ -351,3 +381,146 @@ decisions:
       - host
       - agent
       - mail-store
+flows:
+  - id: wait-for-a-mail
+    name: An agent waits for a mail
+    description: An app sends mail while it is tested, and an agent reads it as soon as it is stored. See 
+      src/fleetmail/smtp.py, service.py and mcp_server.py.
+    steps:
+      - from: agent
+        to: email-mcp_server
+        message: wait_for_message, for one mailbox
+      - from: email-mcp_server
+        to: email-service
+        message: block until a match exists
+      - from: apps
+        to: email-smtp
+        message: sends a mail to any address
+      - from: email-smtp
+        to: email-service
+        message: deliver one copy to each recipient
+      - from: email-service
+        to: email-store
+        message: store the copies and drop the oldest beyond the limit
+      - from: email-store
+        to: mail-store
+        message: one row per copy
+      - from: email-service
+        to: email-mcp_server
+        message: wakes the waiter with the message
+        kind: return
+      - from: email-mcp_server
+        to: agent
+        message: the message, labelled as untrusted
+        kind: return
+  - id: mail-from-the-internet
+    name: A mail arrives from the internet
+    description: The internet door is off by default. It takes mail for its own domains and refuses every 
+      other recipient. See src/fleetmail/smtp.py, docker-compose.inbound.yml and docs/ARCHITECTURE.md.
+    steps:
+      - from: mail-servers
+        to: email-smtp
+        message: connects on port 25 and can switch to TLS
+      - from: email-smtp
+        to: mail-servers
+        message: refuses a recipient outside the own domains
+        kind: return
+      - from: email-smtp
+        to: email-service
+        message: deliver, with a line that says who connected
+      - from: email-service
+        to: email-store
+        message: store it
+      - from: email-smtp
+        to: mail-servers
+        message: stored
+        kind: return
+      - from: operator
+        to: host
+        message: opens a tunnel to the inbox
+      - from: operator
+        to: email
+        message: reads the mail in the web inbox
+qualities:
+  - id: message-limit
+    attribute: reliability
+    scenario: A sender offers a very large mail or a very long list of recipients.
+    measure: At most 10 MB and 100 recipients (src/fleetmail/config.py:48-49).
+    elements:
+      - email-smtp
+      - email-service
+  - id: bounded-store
+    attribute: reliability
+    scenario: Mail keeps arriving for months.
+    measure: The newest 5000 messages stay (src/fleetmail/config.py:51), and 1000 on the hosted server 
+      (infra/server.env:11).
+    elements:
+      - mail-store
+  - id: bounded-wait
+    attribute: performance
+    scenario: An agent waits for a mail that never comes.
+    measure: The call ends after at most 300 s (src/fleetmail/config.py:53).
+    elements:
+      - email-mcp_server
+      - email-service
+  - id: hosting-cost
+    attribute: cost
+    scenario: The hosted server runs for a month.
+    measure: Azure warns the owner at 80 % of a budget of 25 USD (infra/README.md, 
+      infra/azure/parameters.json:9).
+    elements:
+      - host
+constraints:
+  - id: no-relay
+    description: The server never sends mail to another server. Delivery is local and final.
+    source:
+      under: email-system
+    target:
+      id: mail-servers
+  - id: doors-use-the-service
+    description: SMTP and MCP reach the store only through the mail service.
+    source:
+      tag: door
+    target:
+      id: email-store
+entities:
+  - id: messages
+    name: messages
+    fields:
+      - name: id
+        type: integer
+        pk: true
+      - name: mailbox
+        type: text
+      - name: mail_from
+        type: text
+      - name: from_header
+        type: text
+      - name: to_header
+        type: text
+      - name: cc_header
+        type: text
+      - name: subject
+        type: text
+      - name: date_header
+        type: text
+      - name: rfc_message_id
+        type: text
+      - name: in_reply_to
+        type: text
+      - name: text
+        type: text
+      - name: has_html
+        type: integer
+      - name: attachments
+        type: integer
+      - name: size
+        type: integer
+      - name: received_at
+        type: text
+      - name: read
+        type: integer
+      - name: raw
+        type: bytes
+    source: src/fleetmail/store.py:18
+    store: mail-store

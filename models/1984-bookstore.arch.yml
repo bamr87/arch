@@ -326,6 +326,7 @@ elements:
     source: compose.prod.yml
     description: Holds the task queue, the cache and the rate limit counters. It is kept on disk.
     zone: private
+    data: internal
   - id: worker
     kind: container
     type: worker
@@ -359,6 +360,7 @@ elements:
     technology: SQLite
     parent: 1984-bookstore
     data: public
+    zone: private
   - id: bookstore-mcp
     kind: container
     name: MCP server
@@ -367,6 +369,7 @@ elements:
     technology: Python, MCP over stdio
     parent: 1984-bookstore
     type: cli
+    zone: private
   - id: backup
     kind: container
     type: job
@@ -382,6 +385,7 @@ elements:
     type: user
     name: Customer
     description: Browses, buys, asks about books and keeps a list of wanted books.
+    zone: public
   - id: shop-staff
     kind: person
     type: user
@@ -401,30 +405,35 @@ elements:
     name: Stripe
     description: Takes card payments on its own page and calculates tax. Card data never reaches the shop.
     external: true
+    zone: public
   - id: shopify
     kind: system
     type: system
     name: Shopify
     description: 'A sales channel: listings go out, orders come back.'
     external: true
+    zone: public
   - id: ebay
     kind: system
     type: system
     name: eBay
     description: A sales channel, and a source of market prices.
     external: true
+    zone: public
   - id: abebooks
     kind: system
     type: system
     name: AbeBooks
     description: 'A sales channel: inventory goes out, orders come back.'
     external: true
+    zone: public
   - id: biblio
     kind: system
     type: system
     name: Biblio
     description: A sales channel fed by file uploads.
     external: true
+    zone: public
   - id: open-library
     kind: system
     type: system
@@ -432,6 +441,7 @@ elements:
     description: Book data, covers and links to price offers. No key needed.
     external: true
     data: public
+    zone: public
   - id: google-books
     kind: system
     type: system
@@ -439,12 +449,14 @@ elements:
     description: Second source of book data, used when Open Library has nothing and a key is set.
     external: true
     data: public
+    zone: public
   - id: claude-api
     kind: system
     type: system
     name: Claude API
     description: Answers customers' questions about books when it is chosen as the chat provider.
     external: true
+    zone: public
   - id: ollama
     kind: system
     type: model
@@ -457,6 +469,7 @@ elements:
     name: Neo4j
     description: The book graph, loaded from the mirror and the shop's catalog. Optional.
     external: true
+    zone: private
   - id: mail-server
     kind: system
     type: system
@@ -2086,6 +2099,140 @@ entities:
       - name: error
         type: text
     source: src/bookstore/channels/models.py:70
+  - id: authors
+    name: authors
+    fields:
+      - name: id
+        type: integer
+        pk: true
+      - name: name
+        type: text
+      - name: birth_date
+        type: text
+        nullable: true
+      - name: death_date
+        type: text
+        nullable: true
+      - name: alternate_names
+        type: text
+        nullable: true
+    source: src/bookstore/enrich/mirror.py:41
+    store: openlibrary-mirror
+  - id: editions
+    name: editions
+    fields:
+      - name: id
+        type: integer
+        pk: true
+      - name: work_id
+        type: integer
+        nullable: true
+      - name: title
+        type: text
+        nullable: true
+      - name: subtitle
+        type: text
+        nullable: true
+      - name: publishers
+        type: text
+        nullable: true
+      - name: publish_date
+        type: text
+        nullable: true
+      - name: publish_year
+        type: integer
+        nullable: true
+      - name: physical_format
+        type: text
+        nullable: true
+      - name: pages
+        type: integer
+        nullable: true
+      - name: isbn13
+        type: text
+        nullable: true
+      - name: isbn10
+        type: text
+        nullable: true
+      - name: cover_id
+        type: integer
+        nullable: true
+      - name: language
+        type: text
+        nullable: true
+      - name: series
+        type: text
+        nullable: true
+      - name: lc_class
+        type: text
+        nullable: true
+      - name: dewey
+        type: text
+        nullable: true
+      - name: oclc
+        type: text
+        nullable: true
+      - name: lccn
+        type: text
+        nullable: true
+      - name: by_statement
+        type: text
+        nullable: true
+    source: src/bookstore/enrich/mirror.py:41
+    store: openlibrary-mirror
+  - id: isbns
+    name: isbns
+    fields:
+      - name: isbn13
+        type: text
+      - name: edition_id
+        type: integer
+    source: src/bookstore/enrich/mirror.py:41
+    store: openlibrary-mirror
+  - id: meta
+    name: meta
+    fields:
+      - name: key
+        type: text
+        pk: true
+      - name: value
+        type: text
+        nullable: true
+    source: src/bookstore/enrich/mirror.py:41
+    store: openlibrary-mirror
+  - id: works
+    name: works
+    fields:
+      - name: id
+        type: integer
+        pk: true
+      - name: title
+        type: text
+      - name: subtitle
+        type: text
+        nullable: true
+      - name: author_ids
+        type: text
+        nullable: true
+      - name: authors
+        type: text
+        nullable: true
+      - name: first_publish_year
+        type: integer
+        nullable: true
+      - name: subjects
+        type: text
+        nullable: true
+      - name: description
+        type: text
+        nullable: true
+      - name: cover_id
+        type: integer
+        nullable: true
+      - name: edition_count
+        type: integer
+    source: src/bookstore/enrich/mirror.py:41
+    store: openlibrary-mirror
 operations:
   - element: app
     method: GET
@@ -2487,6 +2634,226 @@ operations:
     path: /api/v1/till/lookup
     summary: till_lookup_get
     source: docs/reference/openapi-v1.json
+  - element: app
+    method: GET
+    path: /
+    summary: Home
+    source: src/bookstore/storefront/views.py:94
+  - element: app
+    method: GET
+    path: /account/
+    summary: Account
+    source: src/bookstore/storefront/views.py:415
+  - element: app
+    method: POST
+    path: /account/wants/{want_id}/remove/
+    summary: Account want remove
+    source: src/bookstore/storefront/views.py:429
+  - element: app
+    method: GET
+    path: /api/v1/docs
+    summary: Spectacular swagger
+    source: src/bookstore/api/urls.py
+  - element: app
+    method: GET
+    path: /api/v1/openapi.json
+    summary: Spectacular
+    source: src/bookstore/api/urls.py
+  - element: app
+    method: GET
+    path: /ask/
+    summary: Ask
+    source: src/bookstore/storefront/views.py:217
+  - element: app
+    method: POST
+    path: /ask/
+    summary: Ask
+    source: src/bookstore/storefront/views.py:217
+  - element: app
+    method: GET
+    path: /authors/{author_id}/
+    summary: Author
+    source: src/bookstore/storefront/views.py:179
+  - element: app
+    method: GET
+    path: /authors/{author_id}/{slug}/
+    summary: Author
+    source: src/bookstore/storefront/views.py:179
+  - element: app
+    method: GET
+    path: /books/
+    summary: Books
+    source: src/bookstore/storefront/views.py:103
+  - element: app
+    method: GET
+    path: /books/{book_id}/
+    summary: Book
+    source: src/bookstore/storefront/views.py:138
+  - element: app
+    method: GET
+    path: /books/{book_id}/card/{scan_id}/
+    summary: Card image
+    source: src/bookstore/storefront/views.py:156
+  - element: app
+    method: POST
+    path: /books/{book_id}/notify/
+    summary: Notify
+    source: src/bookstore/storefront/views.py:247
+  - element: app
+    method: GET
+    path: /books/{book_id}/{slug}/
+    summary: Book
+    source: src/bookstore/storefront/views.py:138
+  - element: app
+    method: GET
+    path: /cart/
+    summary: Cart
+    source: src/bookstore/storefront/views.py:309
+  - element: app
+    method: POST
+    path: /cart/add/
+    summary: Cart add
+    source: src/bookstore/storefront/views.py:320
+  - element: app
+    method: POST
+    path: /cart/remove/
+    summary: Cart remove
+    source: src/bookstore/storefront/views.py:329
+  - element: app
+    method: POST
+    path: /cart/ship-to/
+    summary: Cart country
+    source: src/bookstore/storefront/views.py:335
+  - element: app
+    method: POST
+    path: /checkout/
+    summary: Begin checkout
+    source: src/bookstore/storefront/views.py:343
+  - element: app
+    method: GET
+    path: /checkout/success/
+    summary: Checkout success
+    source: src/bookstore/storefront/views.py:356
+  - element: app
+    method: GET
+    path: /collections/{collection_id}/
+    summary: Collection
+    source: src/bookstore/storefront/views.py:189
+  - element: app
+    method: GET
+    path: /collections/{collection_id}/{slug}/
+    summary: Collection
+    source: src/bookstore/storefront/views.py:189
+  - element: app
+    method: GET
+    path: /covers/{name}
+    summary: Cover
+    source: src/bookstore/enrich/views.py:19
+  - element: app
+    method: GET
+    path: /healthz
+    summary: Healthz
+    source: src/bookstore/core/views.py:19
+  - element: app
+    method: GET
+    path: /library/inside/
+    summary: Inside
+    source: src/bookstore/storefront/views.py:194
+  - element: app
+    method: GET
+    path: /orders/{token}/
+    summary: Order status
+    source: src/bookstore/storefront/views.py:387
+  - element: app
+    method: GET
+    path: /readyz
+    summary: Readyz
+    source: src/bookstore/core/views.py:25
+  - element: app
+    method: GET
+    path: /robots.txt
+    summary: Robots
+    source: src/bookstore/storefront/views.py:462
+  - element: app
+    method: GET
+    path: /search/
+    summary: Books
+    source: src/bookstore/storefront/views.py:103
+  - element: app
+    method: GET
+    path: /sitemap.xml
+    summary: 'The workbench, for staff only: anyone else signed in is refused (403).'
+    source: src/bookstore/staff/views.py:21
+  - element: app
+    method: GET
+    path: /staff/
+    summary: 'The workbench, for staff only: anyone else signed in is refused (403).'
+    source: src/bookstore/staff/views.py:21
+  - element: app
+    method: GET
+    path: /staff/till/
+    summary: Till
+    source: src/bookstore/sales/views.py:24
+  - element: app
+    method: GET
+    path: /staff/till/receipt/{order_id}/
+    summary: Receipt
+    source: src/bookstore/sales/views.py:34
+  - element: app
+    method: GET
+    path: /subjects/{subject_id}/
+    summary: Subject
+    source: src/bookstore/storefront/views.py:184
+  - element: app
+    method: GET
+    path: /subjects/{subject_id}/{slug}/
+    summary: Subject
+    source: src/bookstore/storefront/views.py:184
+  - element: app
+    method: GET
+    path: /version
+    summary: Version
+    source: src/bookstore/core/views.py:48
+  - element: app
+    method: GET
+    path: /wants/confirm/{token}/
+    summary: 'GET asks, POST confirms: a mail scanner that follows links must not sign anyone up.'
+    source: src/bookstore/storefront/views.py:275
+  - element: app
+    method: POST
+    path: /wants/confirm/{token}/
+    summary: 'GET asks, POST confirms: a mail scanner that follows links must not sign anyone up.'
+    source: src/bookstore/storefront/views.py:275
+  - element: app
+    method: GET
+    path: /wants/stop/{token}/
+    summary: Want stop
+    source: src/bookstore/storefront/views.py:288
+  - element: app
+    method: POST
+    path: /wants/stop/{token}/
+    summary: Want stop
+    source: src/bookstore/storefront/views.py:288
+  - element: app
+    method: GET
+    path: /webhooks/ebay/account-deletion
+    summary: Ebay account deletion
+    source: src/bookstore/channels/webhooks.py:81
+  - element: app
+    method: POST
+    path: /webhooks/ebay/account-deletion
+    summary: Ebay account deletion
+    source: src/bookstore/channels/webhooks.py:81
+  - element: app
+    method: POST
+    path: /webhooks/shopify
+    summary: Shopify webhook
+    source: src/bookstore/channels/webhooks.py:41
+  - element: app
+    method: POST
+    path: /webhooks/stripe
+    summary: Stripe's events, verified by their signature over the raw body, each applied once.
+    source: src/bookstore/storefront/views.py:441
 views:
   - id: landscape
     name: Landscape
@@ -2529,3 +2896,127 @@ decisions:
       - app-core
       - app-catalog
       - app-inventory
+  - id: django-postgres-and-commerce
+    title: Django and Postgres under the shop, and one order model for every channel
+    date: '2026-12-15'
+    context: "1984 Bookstore was a single-shop tool: one Python package on FastAPI, a plain-DOM web app, and SQLite
+      with hand-written migrations, run on a machine in the shop. It declared deviations from the fleet's database
+      standard on the grounds that there was one writer and no server to run, and said to revisit them \"if multi-store
+      or concurrent-writer use arrives\"."
+    options:
+      - '**Keep FastAPI and move to SQLAlchemy and Alembic on Postgres.** Less churn in the API layer, but accounts,
+        sessions, CSRF, an admin, server-rendered pages and email would all be bespoke code to write and secure.
+        Rejected by the maintainer in favour of Django.'
+      - "**Build the shop inside the fleet's Django ERP (djangoerp).** Its inventory, sales and double-entry books
+        are close to what a shop needs, but a used-book shop's unit is a unique copy with a provenance, not a quantity
+        of a product, and coupling the two would tie both to each other's release cycle."
+      - "**Shopify as the whole store, this repo as a sync tool.** Fewer parts, but the marketplaces, the till,
+        the cards' history and the library would still need this system of record, and Shopify would own the customer
+        relationship. Shopify stays one channel among several."
+    decision: "1. **Django 6.1 on Postgres 18.** The package becomes a Django project (`src/bookstore`, apps `core
+      accounts catalog inventory sales intake enrich market library analytics staff`, later `storefront channels`).
+      Postgres replaces SQLite with generated migrations (UPS-OPS-30/31); `pgvector` holds embeddings, `pg_trgm`
+      serves typo-tolerant search, and full-text search uses weighted `tsvector`s (books, kept by `catalog.services.reindex`;
+      book pages, a generated column). Redis is the cache, the rate-limit store and Celery's broker. The read-only
+      Open Library mirror stays a SQLite file: it is a 29 GB lookup table built from dumps, not the shop's data."
+    consequences: "- The database refuses a double sale, whichever channels race for a copy.\n- The fleet's database
+      deviations (UPS-OPS-30/31) are retired; the remaining ones (the search cursor, CSV exports, the mono font
+      stack) are unchanged.\n- Accounts, sessions, CSRF, an admin back office, sitemaps and email come from Django
+      rather than bespoke code.\n- Search improves: weighted ranking, stemming, accent-insensitivity and trigram
+      typo matching in the database.\n\n- The shop needs a Postgres and a Redis to run, where one file used to do.
+      On a laptop, `docker compose up` starts both. The tests need a Postgres too, which `tools/test.sh` starts
+      in Docker."
+    source: docs/adr/0001-django-postgres-and-commerce.md
+flows:
+  - id: buy-a-book
+    name: Buy a book in the online store
+    description: Every copy exists once, so it is held while the buyer pays. Card data goes to Stripe and 
+      never to the shop. Shown by src/bookstore/storefront/checkout.py, storefront/views.py, 
+      storefront/tasks.py, channels/hooks.py and channels/tasks.py.
+    steps:
+      - from: customer
+        to: reverse-proxy
+        message: checks out the cart
+      - from: reverse-proxy
+        to: app
+        message: passes the request on
+      - from: app
+        to: db
+        message: opens an order and holds its copies
+      - from: app
+        to: stripe
+        message: creates a checkout for the order
+      - from: stripe
+        to: app
+        message: reports the payment, signed
+        kind: async
+      - from: app
+        to: db
+        message: records the payment and places the order
+      - from: app
+        to: redis
+        message: queues the email and the changes to the listings
+        kind: async
+      - from: worker
+        to: mail-server
+        message: sends the confirmation
+      - from: worker
+        to: shopify
+        message: updates the listing of the sold copy
+  - id: sell-on-a-marketplace
+    name: Take an order from a marketplace
+    description: eBay and AbeBooks are asked for new orders. A sale there takes the copy out of the shop and 
+      off the other channels. Shown by src/bookstore/settings.py, channels/tasks.py, channels/services.py and 
+      channels/hooks.py.
+    steps:
+      - from: beat
+        to: redis
+        message: queues the poll for orders
+        kind: async
+      - from: worker
+        to: redis
+        message: takes the poll
+      - from: worker
+        to: ebay
+        message: asks for new orders
+      - from: worker
+        to: db
+        message: saves the order, once per channel and number, and marks its copies as sold
+      - from: worker
+        to: redis
+        message: queues a change for each copy
+        kind: async
+      - from: worker
+        to: abebooks
+        message: ends the listing of the sold copy
+qualities:
+  - id: copies-come-back
+    attribute: reliability
+    scenario: A buyer leaves the checkout without paying.
+    measure: The copies are held for 30 minutes by default (src/bookstore/conf.py:211)
+    elements:
+      - app
+      - db
+      - beat
+  - id: marketplace-orders-arrive
+    attribute: performance
+    scenario: A book is sold on eBay or AbeBooks.
+    measure: New orders are asked for every 5 minutes (src/bookstore/settings.py:123)
+    elements:
+      - beat
+      - worker
+  - id: bad-release-goes-back
+    attribute: reliability
+    scenario: A new version is deployed and does not become ready.
+    measure: The previous version is started again after at most 3 minutes (docs/operations.md:38)
+    elements:
+      - wf-deploy
+      - app
+constraints:
+  - id: people-come-through-the-proxy
+    description: In production the app listens on the node's loopback. People reach it through the reverse 
+      proxy, which ends TLS (compose.prod.yml:2).
+    source:
+      kind: person
+    target:
+      id: app

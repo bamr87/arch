@@ -25,6 +25,7 @@ elements:
     description: 'GitHub Actions: tests, and the deploy of the web trainer to Azure and GitHub Pages.'
     technology: GitHub Actions
     parent: bashcrawl
+    zone: private
   - id: wf-azure-swa
     kind: component
     type: pipeline
@@ -106,6 +107,7 @@ elements:
     source: src/playtest
     tags:
       - dev
+    zone: private
   - id: playtest-agent
     kind: component
     type: module
@@ -234,6 +236,7 @@ elements:
     type: user
     name: Learner
     description: Learns shell commands, in a terminal or in the browser.
+    zone: public
   - id: ai-player
     kind: person
     type: user
@@ -415,12 +418,22 @@ relations:
     label: deploys
     technology: HTTPS
     encrypted: true
+    authenticated: true
   - from: ci
     to: github-pages
     kind: calls
     label: deploys
     technology: HTTPS
     encrypted: true
+  - from: ci
+    to: web
+    label: builds and tests the trainer
+    technology: make web-test
+  - from: wf-release
+    to: wf-azure-swa
+    kind: publishes
+    label: starts it for the new version
+    technology: workflow_dispatch
 views:
   - id: landscape
     name: Landscape
@@ -435,3 +448,155 @@ views:
     name: playtest components
     kind: component
     scope: playtest
+decisions:
+  - id: record-architecture-decisions
+    title: Record architecture decisions
+    status: accepted
+    context: Decisions that are hard to reverse (stack, data model, security model, public interfaces) get 
+      made in issues, PR threads and chat, and the reasoning is lost. New contributors, human or agent, then 
+      re-open settled questions or undo them by accident.
+    options:
+      - '**A single `DECISIONS.md` log** — harder to link, review and supersede one decision at a time.'
+      - '**Decisions in issues only** — not versioned with the code, and lost when the tracker changes.'
+    decision: Record every such decision as an Architecture Decision Record in `docs/adr/NNNN-slug.md`, in the
+      fleet format (decision D2 of the bamr87 SDLC harmonization), indexed in `docs/adr/README.md`, and merged
+      in or before the PR that implements it. `AGENTS.md § Conventions` points here.
+    consequences: "- The reason behind each lasting choice is one link away.\n- Agents can check a proposed change
+      against accepted ADRs before making it.\n\n- A small writing cost on the PRs that need an ADR."
+    source: docs/adr/0001-record-architecture-decisions.md
+  - id: host-production-on-azure-static-web-apps
+    title: Host production on Azure Static Web Apps
+    status: accepted
+    date: '2026-11-19'
+    context: "The web trainer is a static Vite build, deployed until now only to GitHub Pages at a project path
+      (`bamr87.github.io/bashcrawl`) by `.github/workflows/pages.yml`. Three things about Pages stand in the way
+      of running it as a production site on its own domain:\n\n- **No response headers.** Pages cannot send a `Content-Security-Policy`,
+      `Permissions-Policy` or cache rules. The fleet standard asks for security headers on every HTML response (UPS-OPS-23)
+      and offers `<meta>` tags as the most a Pages site can do, which covers neither `frame-ancestors` nor caching.
+      The site is about to load a third-party analytics library, which is exactly when a real policy matters."
+    options:
+      - '**Stay on GitHub Pages** — free and already working, but it cannot send headers, has no previews or staging,
+        and has a soft bandwidth limit with nothing beyond it. Kept as the fallback, not as production.'
+      - '**Cloudflare Pages** — it does offer custom headers (a `_headers` file), a preview per branch and generous
+        bandwidth, so it meets the same needs.'
+      - "**Azure Static Web Apps' own GitHub integration** (a linked repository, the generated workflow, the Oryx
+        build and a stored `AZURE_STATIC_WEB_APPS_API_TOKEN`) — rejected for a long-lived secret in GitHub and a
+        build that Azure, not `make web-test`, would run."
+    decision: "Production is hosted on **Azure Static Web Apps** behind a custom domain. GitHub Pages stays exactly
+      as it is, as the fallback, until the domain has been cut over and proven.\n\n- `infra/azure/main.bicep` and
+      `parameters.prod.json` define one Static Web App, on the Free plan to begin with; the plan is a parameter
+      (`sku`), and docs/deploy.md says when to move to Standard."
+    consequences: "- Real response headers: a hash-based Content-Security-Policy, HSTS, `nosniff`, a referrer policy
+      and a permissions policy, plus cache rules that tell hashed files from the engine scripts that keep their
+      names.\n- Every pull request that changes the site gets a URL to try it at, and `main` has a staging copy,
+      before anything reaches production.\n- Production ships from a release tag, behind a reviewer, and rollback
+      is deploying the previous tag with the same workflow.\n- The deploy checks the live build, so \"green\" means
+      the site answers and is the commit that was built."
+    elements:
+      - playtest-web
+      - wf-azure-swa
+      - wf-pages
+    source: docs/adr/0002-host-production-on-azure-static-web-apps.md
+  - id: measure-usage-with-posthog-behind-consent
+    title: Measure usage with PostHog, behind explicit consent
+    date: '2026-11-19'
+    context: "The web trainer is gaining traffic and the PRD's success metrics (course completion, return rate)
+      had no data source: nothing was measured at all. Deciding what to improve needs to know where learners stop,
+      which commands fail and what breaks. At the same time the project's first mission is transparency for learners,
+      educators and the public, many visitors are students, and the site has never asked for an account or set a
+      cookie. Whatever is added must not change that."
+    options:
+      - '**PostHog cookieless mode without a banner** — measures everyone, but sends events before any choice is
+        made, which UPS-FE-24 forbids and the mission argues against.'
+      - '**A cookieless aggregate counter (Plausible, GoatCounter)** — simpler and banner-free, but has no funnels,
+        replay, surveys, flags or error tracking, and is not the fleet standard.'
+      - '**Server logs only** — the site is static; logs show requests, not what happens inside the emulator.'
+      - "**No analytics** — keeps the status quo and leaves the PRD's metrics unmeasurable."
+    decision: "Product analytics is PostHog, as the fleet standard names (UPS-OPS-14), with these constraints built
+      into the code under `web/src/analytics/`:\n\n- **Opt-in only.** Nothing is sent, and `posthog-js` is not downloaded,
+      until the visitor allows analytics. The library is a dynamically imported chunk that `client.ts` loads on
+      consent. A refusal sends nothing: PostHog's cookieless \"on reject\" counting is deliberately not used."
+    consequences: "- The PRD's metrics become measurable, with a funnel from the home page to a completed quest
+      or lesson.\n- Visitors can read exactly what is collected, in the app and in the repository, and the build
+      cannot send an undeclared event.\n- A visitor who does not consent costs nothing: no request, no extra JavaScript.\n\
+      \n- Opt-in consent means the data is a sample of consenting visitors, skewed away from privacy-conscious users
+      and anyone with GPC enabled. Totals undercount; rates and funnels are still useful."
+    elements:
+      - playtest-web
+    source: docs/adr/0003-measure-usage-with-posthog-behind-consent.md
+flows:
+  - id: release-the-trainer
+    name: A release reaches production
+    description: 'A pull request gets a preview and main goes to staging in the same way. Only a named version goes
+      to production. Files: .github/workflows/release.yml, .github/workflows/azure-swa.yml, scripts/verify_deploy.py.'
+    steps:
+      - from: wf-release
+        to: wf-azure-swa
+        message: deploy the tag that was just made
+        kind: async
+      - from: wf-azure-swa
+        to: web
+        message: exports the game's data, builds and tests
+      - from: web
+        to: game
+        message: takes rooms and lessons from the dungeon
+      - from: wf-azure-swa
+        to: azure-swa
+        message: signs in, then uploads the static files
+      - from: wf-azure-swa
+        to: azure-swa
+        message: asks the live site for its version and health
+      - from: learner
+        to: web
+        message: plays in the browser
+  - id: agent-playtest
+    name: An agent plays the game and is scored
+    description: 'The game runs in a copy that is thrown away. Files: src/playtest/mcp_server.py, harness.py, sandbox.py,
+      bash_session.py and scorer.py.'
+    steps:
+      - from: ai-player
+        to: playtest
+        message: bashcrawl_start
+      - from: playtest-harness
+        to: playtest-sandbox
+        message: copies the game to a folder of its own
+      - from: playtest
+        to: game
+        message: starts the game in a terminal
+      - from: ai-player
+        to: playtest
+        message: bashcrawl_command with one shell command
+      - from: playtest
+        to: game
+        message: types it and waits for the prompt
+      - from: playtest
+        to: ai-player
+        message: what the terminal shows
+        kind: return
+      - from: playtest-harness
+        to: playtest-recorder
+        message: records the turn, for the score at the end
+qualities:
+  - id: playable-from-scratch
+    attribute: interaction
+    scenario: An agent that knows nothing about the game plays it.
+    measure: The median player reaches at least 3 rooms (src/playtest/scorer.py:127).
+    elements:
+      - game
+      - playtest
+  - id: command-answers
+    attribute: reliability
+    scenario: A command in the sandbox does not end.
+    measure: The harness stops waiting after 12 seconds (src/playtest/bash_session.py:63).
+    elements:
+      - playtest
+constraints:
+  - id: terminal-framework-alone
+    description: TermForge has no dependencies, so it does not know the game or the site (AGENTS.md, What this
+      repo is).
+    source:
+      id: termforge
+  - id: game-is-plain-shell
+    description: The dungeon is pure shell without dependencies (AGENTS.md, What this repo is).
+    source:
+      id: game

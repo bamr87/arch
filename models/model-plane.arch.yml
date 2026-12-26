@@ -36,6 +36,7 @@ elements:
     technology: Python
     parent: model-plane
     source: src/model_plane
+    zone: private
   - id: model_plane-account
     kind: component
     type: module
@@ -86,6 +87,7 @@ elements:
     technology: Hugging Face cache layout
     parent: model-plane
     zone: private
+    data: public
   - id: llama-server
     kind: container
     type: model
@@ -95,6 +97,8 @@ elements:
     technology: Local LLM
     parent: model-plane
     zone: private
+    tags:
+      - runtime
   - id: speaches
     kind: container
     type: model
@@ -103,6 +107,8 @@ elements:
     technology: speaches
     parent: model-plane
     zone: private
+    tags:
+      - runtime
   - id: hf-lab
     kind: container
     type: job
@@ -113,6 +119,8 @@ elements:
     parent: model-plane
     status: planned
     zone: private
+    tags:
+      - runtime
   - id: bamr87-bamr87
     kind: system
     type: system
@@ -181,6 +189,7 @@ relations:
     label: downloads pinned files, writes collections
     technology: HTTPS
     authenticated: true
+    encrypted: true
   - from: model_plane
     to: model-store
     kind: writes
@@ -254,3 +263,53 @@ decisions:
 accepted:
   dependency-cycle:model_plane-catalog+model_plane-profiles: 'The code says so on purpose: "the demand side reads
     this module; imported here, not at the top" (src/model_plane/catalog.py:395).'
+flows:
+  - id: put-a-model-to-use
+    name: Put a model to use
+    description: The maintainer sees a plan first and approves each step that changes the node. Shown by 
+      src/model_plane/catalog.py (plan, pull) and src/model_plane/profiles.py (load_plan, load_apply).
+    steps:
+      - from: maintainer
+        to: model_plane
+        message: reads the plan and approves the pull
+      - from: model_plane
+        to: huggingface
+        message: downloads the files at the pinned commit
+      - from: model_plane
+        to: model-store
+        message: checks the digest of every file and records it
+      - from: maintainer
+        to: model_plane
+        message: loads the models of one repository
+      - from: model_plane
+        to: ollama
+        message: imports a model it lacks and warms it
+      - from: model_plane
+        to: llama-server
+        message: asks it to load the others
+      - from: llama-server
+        to: model-store
+        message: reads the weights
+qualities:
+  - id: disk-stays-free
+    attribute: reliability
+    scenario: A pull would fill the disk.
+    measure: It is refused when less than 200 GB would stay free (catalog/models.yml:35)
+    elements:
+      - model_plane
+      - model-store
+  - id: models-fit-the-card
+    attribute: performance
+    scenario: A model is listed as one that fits the graphics card.
+    measure: The check fails when it needs more than 16 GB less 1.5 GB of headroom (catalog/models.yml:40)
+    elements:
+      - model_plane
+      - llama-server
+constraints:
+  - id: runtimes-stay-offline
+    description: Only the pull command downloads. A runtime mounts the store read-only and never asks Hugging 
+      Face (AGENTS.md:21).
+    source:
+      tag: runtime
+    target:
+      id: huggingface

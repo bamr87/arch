@@ -40,6 +40,7 @@ elements:
       their switch is on.'
     technology: GitHub Actions
     parent: it-journey
+    zone: private
   - id: wf-agent-audit
     kind: component
     type: pipeline
@@ -489,6 +490,7 @@ elements:
     type: user
     name: Learner
     description: Follows quests and reads articles on the site.
+    zone: public
   - id: contributor
     kind: person
     type: user
@@ -544,6 +546,7 @@ elements:
     parent: it-journey
     tags:
       - dev
+    data: public
 relations:
   - from: it-journey-astro-spike-content-config
     to: it-journey-astro-spike-lib
@@ -674,12 +677,22 @@ relations:
     label: drafts and reviews quests, when switched on
     technology: HTTPS
     encrypted: true
+    authenticated: true
   - from: ci
     to: youtube
     kind: calls
     label: uploads walkthroughs
     technology: HTTPS
     encrypted: true
+  - from: contributor
+    to: ci
+    label: labels issues and merges pull requests
+    technology: GitHub
+  - from: ci
+    to: jekyll
+    kind: writes
+    label: opens pull requests with quests, moves main to gh-pages
+    technology: Git
 views:
   - id: landscape
     name: Landscape
@@ -715,3 +728,122 @@ views:
       - quest-mcp
       - ci
       - model-apis
+decisions:
+  - id: record-architecture-decisions
+    title: Record architecture decisions
+    status: accepted
+    context: Decisions that are hard to reverse (stack, data model, security model, public interfaces) get 
+      made in issues, PR threads and chat, and the reasoning is lost. New contributors, human or agent, then 
+      re-open settled questions or undo them by accident.
+    options:
+      - '**A single `DECISIONS.md` log** — harder to link, review and supersede one decision at a time.'
+      - '**Decisions in issues only** — not versioned with the code, and lost when the tracker changes.'
+    decision: Record every such decision as an Architecture Decision Record in `docs/adr/NNNN-slug.md`, in the
+      fleet format (decision D2 of the bamr87 SDLC harmonization), indexed in `docs/adr/README.md`, and merged
+      in or before the PR that implements it. `AGENTS.md § Conventions` points here.
+    consequences: "- The reason behind each lasting choice is one link away.\n- Agents can check a proposed change
+      against accepted ADRs before making it.\n\n- A small writing cost on the PRs that need an ADR."
+    source: docs/adr/0001-record-architecture-decisions.md
+  - id: quest-overhaul-skeleton-figures-and-verification
+    title: 'Quest overhaul: one skeleton, frontmatter as the source, figures and verification'
+    status: accepted
+    date: '2026-12-18'
+    context: A review of the quest system on 2026-12-18 measured 231 playable quests in 95 different section 
+      layouts, with 238 distinct section headings. The tier-1 validator passed all of them at 94.8% while the 
+      execute-mode walkthroughs found no slice perfect. Five quests contained an image. The quest 
+      instructions, the template and the generator disagreed with the registry and the validator. The plan 
+      that came out of the review listed eight decisions that had to be made before quest content could 
+      change. This ADR records them.
+    options:
+      - "**Keep the instructions' vocabulary (\"Resource Codex\", \"Next Adventures\") as canonical** — it is used
+        by about 50 quests against about 85 for the template's vocabulary, so it would move more files."
+      - '**Leave the skeleton in prose** — that is how the template, the instructions and the validator came to
+        describe three different quests.'
+      - '**Make the new checks blocking at once** — 126 quests lack a required section today, so every unrelated
+        quest pull request would fail.'
+      - '**Host images outside the repository** — GitHub Pages does not serve Git LFS, and a second repository adds
+        a deploy step for an estimated 24 to 40 MB.'
+      - '**Screenshot terminal sessions** — images of text cannot be copied, searched or read aloud, and nothing
+        flags them when the output changes.'
+    decision: 1. **Editorial charter (D1).** This ADR does not ratify the charter; that takes its own 
+      amendment. The overhaul follows the charter's quality standards and change tiers as working rules until 
+      the amendment is decided.
+    consequences: "- The validator, the heading normalizer, the template, the scaffolder and the instructions read
+      one definition, so they cannot drift apart again.\n- Harmonizing headings becomes a scripted change that can
+      be reviewed by its diff statistics.\n- Every quest directory is scored. No quest can be empty and pass because
+      of where it sits.\n- A reader can tell when a quest was last run and on what.\n\n- Renaming a heading changes
+      its anchor. Links to `#old-heading` inside or outside the site stop landing on the section.\n- Quests in the
+      Self-Operating Website and Twin Rigs series were written to the other heading vocabulary and change the most."
+    elements:
+      - jekyll-quests
+    source: docs/adr/0003-quest-overhaul-skeleton-figures-and-verification.md
+flows:
+  - id: idea-to-quest
+    name: An idea becomes a quest
+    description: 'Every lane has its own switch. Files: .github/workflows/quest-forge.yml, scripts/quest/forge_issue.py,
+      .github/workflows/quest-validation.yml, .github/workflows/content-auto-merge.yml.'
+    steps:
+      - from: contributor
+        to: wf-quest-forge
+        message: gives an issue the label epic-quest
+        kind: async
+      - from: wf-quest-forge
+        to: model-apis
+        message: asks for a quest that follows the quest rules
+      - from: wf-quest-forge
+        to: jekyll
+        message: rebuilds the quest data and opens one pull request
+      - from: wf-quest-validation
+        to: jekyll
+        message: scores the quest and checks the links between quests
+      - from: wf-content-review
+        to: model-apis
+        message: asks for a review of the text
+      - from: contributor
+        to: ci
+        message: merges, or lets the merge lane do it when only content changed
+  - id: publish-the-site
+    name: Main goes to the live site
+    description: 'GitHub Pages serves the branch gh-pages, a copy of main that only moves when main is green. File:
+      .github/workflows/sync-gh-pages.yml.'
+    steps:
+      - from: wf-sync-gh-pages
+        to: jekyll
+        message: 'every day: is main ahead, and are all its checks green?'
+        kind: async
+      - from: wf-sync-gh-pages
+        to: jekyll
+        message: opens a pull request from main to gh-pages and merges it
+      - from: jekyll
+        to: github-pages
+        message: is built and served from gh-pages
+      - from: learner
+        to: jekyll
+        message: follows a quest
+qualities:
+  - id: quest-score
+    attribute: reliability
+    scenario: A pull request adds or changes a quest.
+    measure: The quest scores at least 70%, or the check fails (.github/workflows/quest-validation.yml:148).
+    elements:
+      - wf-quest-validation
+      - jekyll-quests
+  - id: accessible
+    attribute: interaction
+    scenario: A learner uses the site with a screen reader or a keyboard.
+    measure: WCAG 2.1 AA, with a Lighthouse score of at least 90 (PRD.md:145).
+    elements:
+      - jekyll
+  - id: fast-pages
+    attribute: performance
+    scenario: A learner opens a page.
+    measure: It reacts in under 3 seconds (PRD.md:146, Time to Interactive).
+    elements:
+      - jekyll
+  - id: review-pace
+    attribute: interaction
+    scenario: The lane that repairs quests waits for a reviewer.
+    measure: It opens no more while 6 of its pull requests are open (.quests/budget.yml:38).
+    elements:
+      - wf-quest-fix-loop
+      - contributor

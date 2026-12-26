@@ -83,6 +83,7 @@ elements:
     technology: TypeScript, VS Code extension
     parent: vs-sonic-pi-system
     source: package.json
+    zone: private
   - id: vs-sonic-pi-commands
     kind: component
     type: module
@@ -150,6 +151,7 @@ elements:
     name: Sonic Pi
     description: The music program on the same computer. It runs the code and plays the sound.
     external: true
+    zone: private
 relations:
   - from: vs-sonic-pi-commands
     to: vs-sonic-pi-connection
@@ -265,3 +267,93 @@ views:
     name: vs-sonic-pi components
     kind: component
     scope: vs-sonic-pi
+decisions:
+  - id: record-architecture-decisions
+    title: Record architecture decisions
+    status: accepted
+    context: Decisions that are hard to reverse (stack, data model, security model, public interfaces) get 
+      made in issues, PR threads and chat, and the reasoning is lost. New contributors, human or agent, then 
+      re-open settled questions or undo them by accident.
+    options:
+      - '**A single `DECISIONS.md` log** — harder to link, review and supersede one decision at a time.'
+      - '**Decisions in issues only** — not versioned with the code, and lost when the tracker changes.'
+    decision: Record every such decision as an Architecture Decision Record in `docs/adr/NNNN-slug.md`, in the
+      fleet format (decision D2 of the bamr87 SDLC harmonization), indexed in `docs/adr/README.md`, and merged
+      in or before the PR that implements it. `AGENTS.md § Conventions` points here.
+    consequences: "- The reason behind each lasting choice is one link away.\n- Agents can check a proposed change
+      against accepted ADRs before making it.\n\n- A small writing cost on the PRs that need an ADR."
+    source: docs/adr/0001-record-architecture-decisions.md
+flows:
+  - id: connect
+    name: The extension connects to Sonic Pi
+    description: 'Files: src/connection/ConnectionManager.ts, PortDiscovery.ts, DaemonSpawner.ts, Heartbeat.ts beside
+      it.'
+    steps:
+      - from: musician
+        to: vs-sonic-pi
+        message: opens a file or asks to connect
+      - from: vs-sonic-pi-commands
+        to: vs-sonic-pi-connection
+        message: connect
+      - from: vs-sonic-pi-connection
+        to: sonic-pi
+        message: starts it, when no ports of a running one are saved
+      - from: vs-sonic-pi-connection
+        to: sonic-pi
+        message: /ping
+      - from: sonic-pi
+        to: vs-sonic-pi-connection
+        message: /ack
+        kind: return
+      - from: vs-sonic-pi-connection
+        to: sonic-pi
+        message: 'every 2 seconds: keep running'
+        kind: async
+  - id: run-a-piece
+    name: A musician runs a piece
+    description: 'The file keeps one buffer, so a new run replaces the old one. Files: src/commands/run.ts, src/commands/RunRegistry.ts,
+      src/log/LogManager.ts, src/language/DiagnosticsProvider.ts.'
+    steps:
+      - from: musician
+        to: vs-sonic-pi
+        message: runs the open file
+      - from: vs-sonic-pi-commands
+        to: vs-sonic-pi-connection
+        message: the code, with the id of the file's buffer
+      - from: vs-sonic-pi-connection
+        to: sonic-pi
+        message: /save-and-run-buffer
+      - from: sonic-pi
+        to: vs-sonic-pi
+        message: what plays, or /error with a line
+        kind: return
+      - from: vs-sonic-pi-language
+        to: vs-sonic-pi-commands
+        message: which file and line does this error belong to?
+      - from: vs-sonic-pi
+        to: musician
+        message: marks the line
+        kind: return
+qualities:
+  - id: starts-in-time
+    attribute: reliability
+    scenario: The extension starts Sonic Pi and it does not answer.
+    measure: It gives up after 30 seconds and says so (src/connection/DaemonSpawner.ts:220).
+    elements:
+      - vs-sonic-pi-connection
+  - id: kept-alive
+    attribute: reliability
+    scenario: Sonic Pi stops itself when nobody has called for 3 seconds.
+    measure: The extension calls every 2 seconds (src/connection/Heartbeat.ts:6).
+    elements:
+      - vs-sonic-pi-connection
+      - sonic-pi
+constraints:
+  - id: talks-to-sonic-pi-only
+    description: The extension talks to Sonic Pi and to nothing else on the network (AGENTS.md, Conventions; 
+      SECURITY.md).
+    source:
+      id: vs-sonic-pi
+    target:
+      id: sonic-pi
+    allow: true

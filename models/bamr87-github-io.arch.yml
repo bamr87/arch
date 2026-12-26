@@ -32,6 +32,7 @@ elements:
     description: "GitHub Actions: checks on links, content and the pull requests. The deploy is GitHub Pages' own."
     technology: GitHub Actions
     parent: bamr87-github-io
+    zone: private
   - id: wf-ci
     kind: component
     type: pipeline
@@ -196,6 +197,7 @@ elements:
     type: user
     name: Visitor
     description: Looks at the profile, the résumé and the projects.
+    zone: public
   - id: github-pages
     kind: system
     type: system
@@ -207,6 +209,12 @@ elements:
     type: system
     name: Google Analytics
     description: Page statistics for the site.
+    external: true
+  - id: github
+    kind: system
+    type: system
+    name: GitHub API
+    description: Lists the repositories and their features.
     external: true
 relations:
   - from: site
@@ -254,6 +262,18 @@ relations:
     label: sends page views from the browser
     technology: HTTPS
     encrypted: true
+  - from: ci
+    to: github
+    kind: reads
+    label: reads the repositories and their features
+    technology: HTTPS
+    encrypted: true
+    authenticated: true
+  - from: ci
+    to: site
+    kind: writes
+    label: commits the pages it generated
+    technology: Git
 views:
   - id: landscape
     name: Landscape
@@ -268,3 +288,45 @@ views:
     name: Amr Abdel-Motaleb components
     kind: component
     scope: site
+decisions:
+  - id: record-architecture-decisions
+    title: Record architecture decisions
+    status: accepted
+    context: Decisions that are hard to reverse (stack, data model, security model, public interfaces) get 
+      made in issues, PR threads and chat, and the reasoning is lost. New contributors, human or agent, then 
+      re-open settled questions or undo them by accident.
+    options:
+      - '**A single `DECISIONS.md` log** — harder to link, review and supersede one decision at a time.'
+      - '**Decisions in issues only** — not versioned with the code, and lost when the tracker changes.'
+    decision: Record every such decision as an Architecture Decision Record in `docs/adr/NNNN-slug.md`, in the
+      fleet format (decision D2 of the bamr87 SDLC harmonization), indexed in `docs/adr/README.md`, and merged
+      in or before the PR that implements it. `AGENTS.md § Conventions` points here.
+    consequences: "- The reason behind each lasting choice is one link away.\n- Agents can check a proposed change
+      against accepted ADRs before making it.\n\n- A small writing cost on the PRs that need an ADR."
+    source: docs/adr/0001-record-architecture-decisions.md
+flows:
+  - id: refresh-the-portfolio
+    name: The portfolio is refreshed and published
+    description: 'GitHub Pages builds every push to main with its own pipeline. No workflow deploys. Files: .github/workflows/generate-features-index.yml,
+      scripts/generate_features_index.py, scripts/generate_portfolio.py.'
+    steps:
+      - from: wf-generate-features-index
+        to: github
+        message: 'every day: which repositories are there, and what can they do?'
+        kind: async
+      - from: github
+        to: wf-generate-features-index
+        message: the repositories and their feature files
+        kind: return
+      - from: wf-generate-features-index
+        to: site
+        message: writes the two index pages and commits them to main, when they changed
+      - from: site
+        to: bamr87-zer0-mistakes
+        message: takes the theme at build time
+      - from: site
+        to: github-pages
+        message: is built and served from main
+      - from: visitor
+        to: site
+        message: looks at the projects

@@ -97,6 +97,7 @@ elements:
     parent: cv-pro
     source: cv/package.json
     type: job
+    data: public
   - id: spark-template
     kind: container
     type: webapp
@@ -105,6 +106,7 @@ elements:
     technology: TypeScript, React
     parent: cv-pro
     source: app/package.json
+    data: confidential
   - id: spark-template-app
     kind: component
     type: module
@@ -188,17 +190,19 @@ elements:
     type: user
     name: Reader
     description: Reads or downloads the published CV.
+    zone: public
   - id: firebase
     kind: system
     type: system
     name: Firebase
     description: Sign-in, and storage of each user's AI provider and API key. Optional.
     external: true
+    data: confidential
   - id: ai-provider
     kind: system
     type: system
     name: AI provider
-    description: xAI or OpenAI, with the user's own key. Turns pasted CV text into fields. Optional.
+    description: xAI, OpenAI or Affinda, with the user's own key. Turns pasted CV text into fields. Optional.
     external: true
 relations:
   - from: spark-template-app
@@ -322,6 +326,10 @@ relations:
     kind: writes
     label: publishes the result
     technology: GitHub Pages
+  - from: cv-author
+    to: wf-cv-publish
+    label: merges a change to the CV data, which starts it
+    technology: GitHub
 views:
   - id: landscape
     name: Landscape
@@ -336,3 +344,88 @@ views:
     name: spark-template components
     kind: component
     scope: spark-template
+decisions:
+  - id: record-architecture-decisions
+    title: Record architecture decisions
+    status: accepted
+    context: Decisions that are hard to reverse (stack, data model, security model, public interfaces) get 
+      made in issues, PR threads and chat, and the reasoning is lost. New contributors, human or agent, then 
+      re-open settled questions or undo them by accident.
+    options:
+      - '**A single `DECISIONS.md` log** — harder to link, review and supersede one decision at a time.'
+      - '**Decisions in issues only** — not versioned with the code, and lost when the tracker changes.'
+    decision: Record every such decision as an Architecture Decision Record in `docs/adr/NNNN-slug.md`, in the
+      fleet format (decision D2 of the bamr87 SDLC harmonization), indexed in `docs/adr/README.md`, and merged
+      in or before the PR that implements it. `AGENTS.md § Conventions` points here.
+    consequences: "- The reason behind each lasting choice is one link away.\n- Agents can check a proposed change
+      against accepted ADRs before making it.\n\n- A small writing cost on the PRs that need an ADR."
+    source: docs/adr/0001-record-architecture-decisions.md
+flows:
+  - id: publish-the-cv
+    name: A change to the CV data is published
+    description: 'Files: cv/data/cv.json, .github/workflows/cv-publish.yml, cv/builder/.'
+    steps:
+      - from: cv-author
+        to: cv
+        message: edits cv.json, builds and tests
+      - from: cv-author
+        to: wf-cv-publish
+        message: merges the change to main
+        kind: async
+      - from: wf-cv-publish
+        to: cv
+        message: checks the data against its schema
+      - from: wf-cv-publish
+        to: cv
+        message: builds the PDF, HTML, Markdown and text
+      - from: wf-cv-publish
+        to: cv-site
+        message: deploys the bundle to GitHub Pages
+      - from: cv-reader
+        to: cv-site
+        message: reads it or downloads a file
+  - id: parse-a-cv
+    name: The app turns an old CV into fields
+    description: "The browser talks to the provider directly, with the user's own key. Files: app/src/components/cv/AIParser.tsx,
+      app/src/lib/aiClient.ts, app/src/lib/cv-json.ts."
+    steps:
+      - from: cv-author
+        to: spark-template
+        message: signs in and picks a text or PDF file
+      - from: spark-template
+        to: firebase
+        message: reads the user's provider and key
+      - from: spark-template
+        to: ai-provider
+        message: sends the text of the CV
+      - from: ai-provider
+        to: spark-template
+        message: the fields as JSON
+        kind: return
+      - from: spark-template-components
+        to: spark-template-lib
+        message: checks the answer against the CV schema
+      - from: spark-template
+        to: cv-author
+        message: the filled form, or a message that says what failed
+        kind: return
+      - from: spark-template
+        to: cv
+        message: exports cv.json in the shared format
+qualities:
+  - id: one-contract
+    attribute: compatibility
+    scenario: The format of the CV data changes in one half of the repository.
+    measure: The app's copy of the schema is identical to the source, byte for byte, or CI fails (AGENTS.md, 
+      Stack & commands).
+    elements:
+      - cv
+      - spark-template
+      - wf-ci
+  - id: parse-accuracy
+    attribute: reliability
+    scenario: Somebody pastes the text of a CV.
+    measure: At least 90% of the content ends up in the right field (app/PRD.md:52).
+    elements:
+      - spark-template
+      - ai-provider

@@ -288,6 +288,8 @@ elements:
     technology: JavaScript
     parent: githubai-relay
     source: app/relay/src/github.js
+    tags:
+      - io
   - id: githubai-relay-http
     kind: component
     type: module
@@ -295,6 +297,8 @@ elements:
     technology: JavaScript
     parent: githubai-relay
     source: app/relay/src/http.js
+    tags:
+      - io
   - id: githubai-relay-index
     kind: component
     type: module
@@ -330,6 +334,8 @@ elements:
     technology: JavaScript
     parent: githubai-relay
     source: app/relay/src/store.js
+    tags:
+      - io
   - id: githubai-relay-webhook
     kind: component
     type: module
@@ -357,16 +363,17 @@ elements:
       ai-engine.
     tags:
       - dev
-  - id: relay-db
+  - id: githubai-database
     kind: container
     type: database
     name: relay database
     description: 'What the relay keeps: installations, their repositories, cached policy, and 30 days of activity
-      and delivery ids.'
+      and delivery ids. A nightly job deletes what is older.'
     technology: Cloudflare D1
     parent: githubai
     zone: private
     data: internal
+    source: app/relay/wrangler.toml
   - id: maintainer
     kind: person
     type: user
@@ -391,6 +398,7 @@ elements:
     description: Does the work inside a workflow run, through `anthropics/claude-code-action`, with the 
       repository owner's OAuth token.
     external: true
+    zone: public
   - id: ai-seed-agents
     kind: component
     type: module
@@ -453,14 +461,6 @@ elements:
       AI_ENGINE_URL: http://ai-engine:5000
     source: ai-seed/docker/docker-compose.yml
     description: The web interface of the ai-seed demo again, as its second compose file starts it.
-  - id: githubai-database
-    kind: container
-    type: database
-    name: Relay database
-    description: Activity and delivery ids of the relay. A nightly job deletes what is older than 30 days.
-    technology: Cloudflare D1
-    parent: githubai
-    source: app/relay/wrangler.toml
 relations:
   - from: ai-engine
     to: cache
@@ -592,6 +592,7 @@ relations:
     label: sends signed events
     technology: Webhook
     authenticated: true
+    encrypted: true
   - from: githubai-relay
     to: github
     kind: calls
@@ -600,9 +601,9 @@ relations:
     encrypted: true
     authenticated: true
   - from: githubai-relay
-    to: relay-db
-    label: keeps installations and activity
+    to: githubai-database
     technology: SQL
+    label: keeps installations and activity
   - from: github
     to: ci
     kind: calls
@@ -612,6 +613,8 @@ relations:
     kind: calls
     label: asks for triage, code and reviews
     technology: GitHub Action
+    encrypted: true
+    authenticated: true
   - from: ai-engine
     to: docker-database
     technology: SQL
@@ -640,11 +643,6 @@ relations:
     to: docker-api
     kind: calls
     source: ai-seed/docker/docker-compose.yml
-  - from: githubai-relay
-    to: githubai-database
-    technology: Cloudflare D1
-    encrypted: true
-    source: app/relay/wrangler.toml
   - from: monitor
     to: docker-api
     kind: calls
@@ -653,10 +651,17 @@ relations:
     to: docker-frontend
     kind: calls
     source: ai-seed/docker/docker-compose.yml
+  - from: ci
+    to: github
+    kind: calls
+    label: opens pull requests, writes labels and reviews
+    technology: GitHub CLI
+    encrypted: true
+    authenticated: true
 entities:
   - id: activity
     name: activity
-    store: relay-db
+    store: githubai-database
     fields:
       - name: id
         type: integer
@@ -716,7 +721,7 @@ entities:
     source: ai-seed/src/data/init.sql
   - id: deliveries
     name: deliveries
-    store: relay-db
+    store: githubai-database
     fields:
       - name: delivery_id
         type: text
@@ -755,7 +760,7 @@ entities:
     source: ai-seed/src/data/init.sql
   - id: installation_repos
     name: installation_repos
-    store: relay-db
+    store: githubai-database
     fields:
       - name: installation_id
         type: integer
@@ -768,7 +773,7 @@ entities:
     source: app/relay/schema.sql
   - id: installations
     name: installations
-    store: relay-db
+    store: githubai-database
     fields:
       - name: id
         type: integer
@@ -850,7 +855,7 @@ entities:
     source: ai-seed/src/data/init.sql
   - id: policy_cache
     name: policy_cache
-    store: relay-db
+    store: githubai-database
     fields:
       - name: installation_id
         type: integer
@@ -866,7 +871,7 @@ entities:
     source: app/relay/schema.sql
   - id: rate_limits
     name: rate_limits
-    store: relay-db
+    store: githubai-database
     fields:
       - name: installation_id
         type: integer
@@ -982,3 +987,245 @@ views:
     name: githubai-relay components
     kind: component
     scope: githubai-relay
+decisions:
+  - id: record-architecture-decisions
+    title: Record architecture decisions
+    status: accepted
+    date: '2026-10-24'
+    context: Decisions that are hard to reverse (stack, data model, security model, public interfaces) get 
+      made in issues, PR threads and chat, and the reasoning is lost. New contributors, human or agent, then 
+      re-open settled questions or undo them by accident.
+    options:
+      - '**A single `DECISIONS.md` log** — harder to link, review and supersede one decision at a time.'
+      - '**Decisions in issues only** — not versioned with the code, and lost when the tracker changes.'
+    decision: Record every such decision as an Architecture Decision Record in `docs/adr/NNNN-slug.md`, in the
+      fleet format (decision D2 of the bamr87 SDLC harmonization), indexed in `docs/adr/README.md`, and merged
+      in or before the PR that implements it. `AGENTS.md § Conventions` points here.
+    consequences: "- The reason behind each lasting choice is one link away.\n- Agents can check a proposed change
+      against accepted ADRs before making it.\n\n- A small writing cost on the PRs that need an ADR."
+    source: docs/adr/0001-record-architecture-decisions.md
+  - id: relay-routing-parity
+    title: Routing parity between Actions mode and app mode
+    status: accepted
+    date: '2026-08-19'
+    context: 'In Actions mode each reusable workflow skips work through its own `if:` conditions: issues labelled
+      `claude:skip`, draft PRs, PRs from forks, and bot-authored issues. App mode reaches the same workflows through
+      `repository_dispatch`, and a dispatched run has no issue or PR in `github.event`, so those conditions are
+      structurally unable to fire. Left alone, app mode would be quietly more permissive than Actions mode, which
+      is a silent privilege escalation for app-mode tenants.'
+    options:
+      - '**Leave the gates to the workflows alone** — a dispatched run cannot see the issue or PR, so the gates
+        would never fire and app mode would be laxer than Actions mode.'
+    decision: "The relay re-implements exactly those gates in `app/relay/src/routing.js` before it dispatches anything:
+      the `claude:skip` opt-out, the bot-author exclusion (with `dependabot[bot]` and `renovate[bot]` as the trusted
+      auto-merge authors), and the fork and draft rules. `routing.js` is pure functions with no I/O, so the routing
+      contract is unit-testable on its own. A gate added to a workflow's `if:` is added to `routing.js` in the same
+      change. Both suites assert the parity: `app/relay/test/routing.test.js` behaviourally, and `tests/test_app.py::test_relay_routing_mirrors_actions_mode_gating`
+      structurally."
+    consequences: "- Installing the app does not widen what Claude may act on: app mode gates exactly like Actions
+      mode.\n- The routing contract is tested without a Cloudflare account or a live GitHub.\n\n- Each gate lives
+      in two places, a workflow `if:` and `routing.js`, and the pair must change together.\n- The Python test only
+      checks that each gate is named in `routing.js`; the Node tests are what prove the logic matches."
+    elements:
+      - githubai-relay-routing
+    source: docs/adr/0002-relay-routing-parity.md
+  - id: subtractive-org-policy
+    title: Org policy is subtractive and keeps the last document that parsed
+    status: accepted
+    date: '2026-08-19'
+    context: "The hosted relay routes webhooks for many organizations, and each needs a way to restrict where Claude
+      runs: turn the whole org off, limit routing to an include or exclude list of repositories, or switch off an
+      automation area. That policy is applied at the routing layer, before any repository's own workflows run. It
+      must not become a second place that can turn automation on, and a broken policy file must not change what
+      is enforced."
+    options:
+      - '**Store org configuration in the relay** — customers would have settings they cannot see and revert in
+        git, and "config over code" would stop holding across the tenant boundary.'
+      - '**Fail open on a broken policy file** — a typo would become a silent policy bypass.'
+      - '**Fail closed on a broken policy file** — a typo would become an org-wide outage.'
+    decision: 1. **Policy lives in the customer's repository.** The relay reads `.github/githubai-org.yml` 
+      from the organization's own `.github` repository and only caches it (300 seconds, 60 after an error). It
+      uses the same schema as a repository's `githubai.yml`, so no customer has settings they cannot see and 
+      revert in git.
+    consequences: "- A repository's effective behaviour is still exactly what `load_config.py --print` shows; org
+      policy only decides whether the event arrives.\n- A typo in the policy file neither silently unlocks a restriction
+      nor takes the whole org offline.\n\n- An organization cannot use policy to turn a lane on across its repositories;
+      each repository opts in through its own config.\n- A policy that has never parsed has no last good version,
+      so an unreadable file on the first fetch means no restrictions."
+    elements:
+      - githubai-relay-policy
+    source: docs/adr/0003-subtractive-org-policy.md
+  - id: zero-dependency-relay
+    title: A zero-dependency relay with its own YAML subset parser
+    status: accepted
+    date: '2026-08-19'
+    context: 'The relay in `app/relay/` is the one real program in GitHubAI: a router, not a runtime, and the one
+      component no repository dogfoods, so it is tested behaviourally against the same modules the Worker imports.
+      Org policy has to be YAML, because it is the same `githubai.yml` schema repositories already use and a second
+      format would break "config over code". Parsing YAML in the Worker would normally mean a library.'
+    options:
+      - "**A YAML library in the Worker** — it would end the relay's zero-dependency rule that this ADR records."
+      - '**A policy format other than YAML** — forcing operators to learn a second format would violate "config
+        over code".'
+      - '**Best-effort parsing of unsupported constructs** — a policy document that parses to the wrong thing is
+        worse than one that fails loudly.'
+    decision: "The relay has no `dependencies` or `devDependencies` in `app/relay/package.json`, no build step,
+      and `npm test` runs `node --test`; the Worker runs `src/` as written. Org policy is therefore parsed by `src/yaml.js`,
+      a deliberately small YAML subset: block and flow mappings and sequences, quoted and plain scalars, block scalars,
+      comments, and a single leading `---`. It throws `YamlError` on anything it cannot represent faithfully (anchors,
+      aliases, merge keys, explicit tags, multi-document streams and tab indentation), and it follows PyYAML's YAML
+      1.1 booleans so a file means the same thing in the relay and in `actions/load-config`."
+    consequences: "- The Worker ships exactly the code in `src/`, and its tests run on plain Node 20+ against the
+      same modules, with nothing to install and no Cloudflare account.\n- A construct the parser cannot represent
+      faithfully fails loudly instead of being misread, and the agreement test keeps the supported subset in step
+      with what `actions/load-config` reads.\n\n- The parser is code this repository owns and must keep in step
+      with PyYAML.\n- A policy file that uses an unsupported construct is rejected rather than read, so under ADR
+      0003 the last good policy keeps applying until the file is fixed."
+    elements:
+      - githubai-relay-yaml
+    source: docs/adr/0004-zero-dependency-relay.md
+  - id: layered-config-merge
+    title: 'Layered config: base, then profile, then repository'
+    status: accepted
+    date: '2026-07-22'
+    context: GitHubAI serves different kinds of repository from one set of reusable workflows. Behaviour has 
+      to differ per repository without forking workflows ("config over code"), prompts have to stay generic 
+      while the standards they apply are repository-specific, and someone has to be able to answer "why did 
+      Claude do that".
+    options:
+      - '**Per-repository differences in copied or forked workflows** — rejected by "config over code": logic lives
+        in this repository and consumers upgrade by ref bump. No other alternative was recorded when the merge shipped.'
+    decision: "`actions/load-config/load_config.py` resolves the effective configuration from three layers, later
+      layers winning:\n\n1. `profiles/_base.yml`: the framework defaults and the label taxonomy.\n2. `profiles/<repo.type>.yml`:
+      the standards for that kind of repository.\n3. The repository's own `.github/githubai.yml`: optional per-repository
+      overrides."
+    consequences: "- Per-repository behaviour lives in profiles and `githubai.yml`, not in forked workflows, and
+      upgrades by a ref bump.\n- \"Why did Claude do that\" is debuggable: `load_config.py --print` shows the exact
+      block Claude received.\n\n- Lists replace rather than concatenate, so a repository that overrides `auto_merge.allowed_paths`
+      must restate the whole list.\n- The config schema keys are public API: renaming one is a breaking change."
+    source: docs/adr/0005-layered-config-merge.md
+  - id: agent-identity-app
+    title: 'The agent identity App: one GitHub identity the maintainer owns, for everything the agents write'
+    date: '2026-11-22'
+    context: "A lane writes to GitHub with one of three credentials today: the job's `GITHUB_TOKEN`, the shared
+      Claude GitHub App's token that `claude-code-action` obtains through its OIDC exchange, or, in the fleet's
+      hub, the maintainer's own personal token. Each fails the person who must review the agent's work:\n\n- **A
+      personal token makes the maintainer the author.** GitHub never asks an author to review their own pull request
+      and never lets them approve it, so a required approval can never be given, and a merge \"by the maintainer\"\
+      \ may have been the agent. In the hub's audit, 77 of 173 automated PR comments carried the maintainer's login
+      (bamr87/bamr87#565)."
+    options:
+      - "**Extend the relay App.** It is public and multi-tenant, and its trust promise is that its token only fires
+        `repository_dispatch` (app/README.md). An identity's private key belongs to one maintainer, not to a shared
+        service."
+      - "**Keep the shared Claude App.** It is unreachable from sessions, identical in every repository on GitHub,
+        and not the maintainer's to scope or revoke."
+      - '**A machine user with a personal token.** It works everywhere with one secret, but brings back a long-lived
+        credential, a password and 2FA to keep, and a seat in organizations.'
+      - '**`GITHUB_TOKEN` only.** Its pull requests start no CI, and it cannot act outside a workflow run.'
+    decision: "1. **The App.** GitHubAI ships an optional second GitHub App, the agent identity App (`app/identity/`).
+      Each maintainer registers and owns their own: it is private, has no webhook and subscribes to no events. Its
+      permissions are contents, pull requests and issues write, workflows write, actions and checks read, and metadata.
+      `app/identity/register.py` registers it in one step through GitHub's manifest flow on `127.0.0.1`. It keeps
+      the private key at mode 0600 and discards the client and webhook secrets.\n2. **The lanes.** Every `claude*.yml`
+      lane declares two optional secrets, `AGENT_APP_CLIENT_ID` and `AGENT_APP_PRIVATE_KEY`. When both exist:"
+    consequences: "- **The person can review and approve.** The agent's pull requests are authored by a bot, so
+      `CODEOWNERS` requests the maintainer's review, their approval is real, and a ruleset can require it. GitHub
+      never lets an App approve a pull request it authored.\n- **Attribution is exact.** Commits carry the bot's
+      noreply address, and `is:pr author:app/<slug>` lists everything the agent opened.\n- **CI runs** on pull requests
+      the agent opens, unlike with `GITHUB_TOKEN`.\n- **One identity on every surface:** Actions, the relay's dispatched
+      runs, web and terminal sessions.\n- **No long-lived credential, no runtime.** Tokens are minted inside the
+      maintainer's own runs and expire in an hour."
+    source: docs/adr/0006-agent-identity-app.md
+flows:
+  - id: issue-to-pull-request
+    name: A label turns an issue into a pull request
+    description: 'A maintainer allows the work with one label. Claude writes the change in a workflow run, and a
+      second run reviews it. Files: template/workflows/claude-implement.yml, .github/workflows/claude-implement.yml,
+      .github/workflows/claude-review.yml.'
+    steps:
+      - from: maintainer
+        to: github
+        message: adds the label claude:implement to an issue
+      - from: github
+        to: ci
+        message: starts the implement workflow
+        kind: async
+      - from: ci
+        to: claude
+        message: asks for the change, with the number of the issue
+      - from: ci
+        to: github
+        message: opens a pull request
+      - from: github
+        to: ci
+        message: starts the review workflow
+        kind: async
+      - from: ci
+        to: claude
+        message: asks for a review of the change
+      - from: ci
+        to: github
+        message: posts the review
+      - from: maintainer
+        to: github
+        message: merges the pull request
+  - id: event-through-the-relay
+    name: An event passes the relay
+    description: 'With the GitHub App, one relay serves many repositories. It writes one activity row for each event,
+      also when it starts nothing. Files: app/relay/src/webhook.js, app/relay/src/routing.js, app/relay/src/policy.js,
+      template/workflows/claude-dispatch.yml.'
+    steps:
+      - from: github
+        to: githubai-relay
+        message: sends a signed event
+        kind: async
+      - from: githubai-relay
+        to: githubai-database
+        message: claims the delivery id, so an event counts once
+      - from: githubai-relay
+        to: github
+        message: reads the policy of the organisation, when its copy is old
+      - from: githubai-relay
+        to: githubai-database
+        message: checks the limit for this minute
+      - from: githubai-relay
+        to: github
+        message: starts the matching workflow in the repository
+      - from: githubai-relay
+        to: githubai-database
+        message: writes one activity row with the reason
+      - from: github
+        to: ci
+        message: runs the workflow
+        kind: async
+qualities:
+  - id: rate-limit
+    attribute: reliability
+    scenario: One installation sends many events in a short time.
+    measure: At most 60 workflow starts a minute for each installation. More are refused with 429 
+      (app/relay/wrangler.toml, RATE_LIMIT_PER_MINUTE).
+    elements:
+      - githubai-relay
+  - id: short-memory
+    attribute: security
+    scenario: Somebody asks what the relay still knows about a repository.
+    measure: Activity rows and delivery ids are deleted after 30 days (app/DATA-HANDLING.md:23-24).
+    elements:
+      - githubai-relay
+      - githubai-database
+  - id: runs-end
+    attribute: cost
+    scenario: A Claude run does not finish by itself.
+    measure: The implement workflow stops after 90 minutes, the review workflow after 30 
+      (.github/workflows/claude-implement.yml:68, claude-review.yml:74).
+    elements:
+      - ci
+constraints:
+  - id: routing-has-no-io
+    description: The routing of the relay is made of pure functions without input or output, so it can be 
+      tested alone (docs/adr, Routing parity between Actions mode and app mode).
+    source:
+      id: githubai-relay-routing
+    target:
+      tag: io

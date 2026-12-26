@@ -192,6 +192,7 @@ elements:
     port: 8080
     source: docker-compose.yml
     description: Serves the built user interface with nginx and passes API calls on to web.
+    zone: dmz
   - id: redis
     kind: container
     type: cache
@@ -289,6 +290,7 @@ elements:
     technology: GitHub release
     parent: fredgar-ai
     data: public
+    zone: public
   - id: site
     kind: container
     type: webapp
@@ -304,6 +306,7 @@ elements:
     type: user
     name: Reader
     description: Looks up companies, filings and economic series. Needs no account.
+    zone: public
   - id: operator
     kind: person
     type: user
@@ -317,6 +320,7 @@ elements:
       their request rate.
     external: true
     data: public
+    zone: public
   - id: fred
     kind: system
     type: system
@@ -324,12 +328,14 @@ elements:
     description: Economic data series of the Federal Reserve Bank of St. Louis.
     external: true
     data: public
+    zone: public
   - id: claude-api
     kind: system
     type: system
     name: Claude API
     description: Writes the optional analysis of a company's leadership from its filings.
     external: true
+    zone: public
   - id: company-websites
     kind: system
     type: system
@@ -337,6 +343,52 @@ elements:
     description: Public pages the enrichment commands read for facts about a company.
     external: true
     data: public
+    zone: public
+  - id: web-api
+    kind: component
+    type: module
+    name: api
+    technology: Python
+    parent: web
+    source: src/api
+  - id: web-config
+    kind: component
+    type: module
+    name: config
+    technology: Python
+    parent: web
+    source: src/config
+  - id: web-enrichment
+    kind: component
+    type: module
+    name: enrichment
+    description: 'Claim-based enrichment framework: providers propose, resolution disposes.'
+    technology: Python
+    parent: web
+    source: src/enrichment
+  - id: web-public_data
+    kind: component
+    type: module
+    name: public_data
+    description: Public macro/industry data providers (FRED, etc.).
+    technology: Python
+    parent: web
+    source: src/public_data
+  - id: web-sec_edgar
+    kind: component
+    type: module
+    name: sec_edgar
+    description: 'SEC EDGAR integration: HTTP client, parsers, and ingestion services.'
+    technology: Python
+    parent: web
+    source: src/sec_edgar
+  - id: web-warehouse
+    kind: component
+    type: module
+    name: warehouse
+    technology: Python
+    parent: web
+    source: src/warehouse
 relations:
   - from: frontend
     to: web
@@ -517,6 +569,8 @@ relations:
     kind: calls
     label: loads economic series (commands)
     technology: HTTPS, API key
+    encrypted: true
+    authenticated: true
   - from: web
     to: company-websites
     kind: calls
@@ -527,6 +581,83 @@ relations:
     kind: writes
     label: stores and reads filing documents
     technology: Files or S3
+  - from: wf-refresh-data
+    to: dataset
+    kind: reads
+    label: downloads the last warehouse
+    technology: GitHub API
+    encrypted: true
+  - from: wf-refresh-data
+    to: wf-pages
+    kind: calls
+    label: starts the publish
+    technology: GitHub Actions
+  - from: wf-pages
+    to: sec-edgar
+    kind: calls
+    label: syncs live when no dataset exists yet
+    technology: HTTPS
+    encrypted: true
+  - from: web-api
+    to: web-enrichment
+    kind: depends
+    source: src/api/v1/views.py
+  - from: web-api
+    to: web-public_data
+    kind: depends
+    source: src/api/serializers.py
+  - from: web-api
+    to: web-sec_edgar
+    kind: depends
+    source: src/api/v1/views.py
+  - from: web-api
+    to: web-warehouse
+    kind: depends
+    source: src/api/filters.py
+  - from: web-config
+    to: web-api
+    kind: depends
+    source: src/config/urls.py
+  - from: web-enrichment
+    to: web-public_data
+    kind: depends
+    source: src/enrichment/providers/fred.py
+  - from: web-enrichment
+    to: web-sec_edgar
+    kind: depends
+    source: src/enrichment/management/commands/build_enrichment_reference.py
+  - from: web-enrichment
+    to: web-warehouse
+    kind: depends
+    source: src/enrichment/adapters/csvlist.py
+  - from: web-public_data
+    to: web-config
+    kind: depends
+    source: src/public_data/management/commands/load_series_bundle.py
+  - from: web-public_data
+    to: web-warehouse
+    kind: depends
+    source: src/public_data/services/vintages.py
+  - from: web-sec_edgar
+    to: web-config
+    kind: depends
+    source: src/sec_edgar/management/commands/bulk_load_edgar_companies.py
+  - from: web-sec_edgar
+    to: web-warehouse
+    kind: depends
+    source: src/sec_edgar/management/commands/bulk_load_edgar_companies.py
+  - from: web-warehouse
+    to: web-config
+    kind: depends
+    source: src/warehouse/management/commands/load_crm_companies_json.py
+  - from: web-warehouse
+    to: web-public_data
+    kind: depends
+    source: src/warehouse/services/macro_overlay.py
+  - from: web-warehouse
+    to: web-sec_edgar
+    kind: depends
+    source: src/warehouse/management/commands/analyze_leadership.py
 entities:
   - id: company
     name: Company
@@ -1357,3 +1488,858 @@ decisions:
       - edgar_pipeline
       - dataset
       - sec-edgar
+  - id: record-architecture-decisions
+    title: Record architecture decisions
+    status: accepted
+    context: Decisions that are hard to reverse (stack, data model, security model, public interfaces) get 
+      made in issues, PR threads and chat, and the reasoning is lost. New contributors, human or agent, then 
+      re-open settled questions or undo them by accident.
+    options:
+      - '**A single `DECISIONS.md` log** — harder to link, review and supersede one decision at a time.'
+      - '**Decisions in issues only** — not versioned with the code, and lost when the tracker changes.'
+    decision: Record every such decision as an Architecture Decision Record in `docs/adr/NNNN-slug.md`, in the
+      fleet format (decision D2 of the bamr87 SDLC harmonization), indexed in `docs/adr/README.md`, and merged
+      in or before the PR that implements it. `AGENTS.md § Conventions` points here.
+    consequences: "- The reason behind each lasting choice is one link away.\n- Agents can check a proposed change
+      against accepted ADRs before making it.\n\n- A small writing cost on the PRs that need an ADR."
+    source: docs/adr/0001-record-architecture-decisions.md
+  - id: absorb-edgar-pipeline
+    title: Absorb bamr87/edgar-pipeline as the edgar-pipeline/ subproject
+    status: accepted
+    date: '2026-12-03'
+    context: "bamr87/edgar-pipeline was created on 2026-10-28 as the fleet's upstream EDGAR data source for fredgar-ai
+      (financial facts) and bamr87/law-ai (filing text): a modern data stack in miniature, with Dagster orchestration,
+      dbt models on DuckDB and MLflow experiments. In five weeks it shipped one module, its SEC fair-access settings
+      (`config.py`, 19 tests), and the fleet's governance kit. Its own ingest, Dagster, dbt, MLflow and export features
+      (EDGP-002 to EDGP-006) were all still planned, with 13 open issues and 2 open pull requests."
+    options:
+      - "**Copy the files without history.** Loses `git log` and `git blame` for the pipeline, and departs from
+        the hub's recipe for every earlier consolidation."
+      - '**Fold `edgar_pipeline` into `src/` as a Django app now.** That would force the design question (reuse
+        `sec_edgar` and the warehouse models, or keep DuckDB marts) before the build-or-adopt ADR answers it. It
+        can still be done later from the subdirectory.'
+      - '**Keep the separate repository and treat fredgar-ai as a consumer.** That is the status quo: two homes
+        for one concern.'
+      - '**Keep the imported constitution, amendments and agent guide under `edgar-pipeline/`.** Two constitutions
+        in one repository would each claim precedence over changes to it.'
+    decision: "1. **Import with history.** edgar-pipeline's `main` at `123956f` was rewritten with `git filter-repo
+      --to-subdirectory-filter edgar-pipeline` and merged here with `--allow-unrelated-histories`, so `git log`
+      and `git blame` work under `edgar-pipeline/`. Bare issue references in its commit messages were rewritten
+      to `bamr87/edgar-pipeline#N`, so they still point at the original repository and its `Closes #N` lines cannot
+      close this repository's issues. It had no tags or releases. **The pull request that carries the import is
+      merged with a merge commit, never a squash**: a squash keeps the tree and drops the history from `main`."
+    consequences: "- One repository, one CI and one backlog for EDGAR data. The pipeline sits next to the client,
+      cache and warehouse it overlaps, so the open build-or-reuse question (bamr87/edgar-pipeline#18) is answered
+      in one place.\n- `git log` and `git blame` keep the pipeline's history at its new path, and the original repository
+      stays readable once archived.\n\n- Two SEC User-Agent settings now live in one repository. The Django app
+      reads `USER_AGENT_EMAIL` (overridable per request with the `X-Sec-User-Agent-Email` header), and the pipeline
+      reads `EDGAR_USER_AGENT`. They should become one when the pipeline makes its first SEC request (EDGP-002),
+      together with the decision on reusing `sec_edgar`'s client."
+    elements:
+      - edgar_pipeline
+      - ci
+    source: docs/adr/0002-absorb-edgar-pipeline.md
+operations:
+  - element: web
+    method: GET
+    path: /api/companies/
+    summary: List companies
+    source: src/api/v1/views.py:242
+  - element: web
+    method: POST
+    path: /api/companies/
+    summary: Create companies
+    source: src/api/v1/views.py:242
+  - element: web
+    method: POST
+    path: /api/companies/bulk-from-edgar-tickers/
+    summary: Insert missing ``Company`` rows from SEC company_tickers.json (bulk, no per-CIK API).
+    source: src/api/v1/views.py:344
+  - element: web
+    method: GET
+    path: /api/companies/compare/
+    summary: Compare a concept across a cohort grouped by industry/region/size.
+    source: src/api/v1/views.py:614
+  - element: web
+    method: GET
+    path: /api/companies/edgar-search/
+    summary: Search listed issuers (DB-backed ``ListedIssuer``; optional ``force_refresh`` refetches SEC 
+      file).
+    source: src/api/v1/views.py:251
+  - element: web
+    method: POST
+    path: /api/companies/from-edgar/
+    summary: Create or return a warehouse Company from EDGAR directory (DB first, then SEC).
+    source: src/api/v1/views.py:299
+  - element: web
+    method: GET
+    path: /api/companies/leadership-compare/
+    summary: Compare leadership footprint + stakeholder orientation across companies (by CIK).
+    source: src/api/v1/views.py:674
+  - element: web
+    method: DELETE
+    path: /api/companies/{id}/
+    summary: Delete one of companies
+    source: src/api/v1/views.py:242
+  - element: web
+    method: GET
+    path: /api/companies/{id}/
+    summary: Read one of companies
+    source: src/api/v1/views.py:242
+  - element: web
+    method: PATCH
+    path: /api/companies/{id}/
+    summary: Change one of companies
+    source: src/api/v1/views.py:242
+  - element: web
+    method: PUT
+    path: /api/companies/{id}/
+    summary: Replace one of companies
+    source: src/api/v1/views.py:242
+  - element: web
+    method: GET
+    path: /api/companies/{id}/analytics/latest-by-concepts/
+    summary: Latest fact per requested concept (`concepts` is comma-separated).
+    source: src/api/v1/views.py:453
+  - element: web
+    method: GET
+    path: /api/companies/{id}/analytics/timeseries/
+    summary: Time series for one concept, or a priority chain of concepts across XBRL tag changes.
+    source: src/api/v1/views.py:468
+  - element: web
+    method: POST
+    path: /api/companies/{id}/analyze-leadership/
+    summary: Run the optional LLM narrative analysis of leadership (admin only).
+    source: src/api/v1/views.py:717
+  - element: web
+    method: POST
+    path: /api/companies/{id}/compute-metrics/
+    summary: Compute/refresh DerivedMetric rows from this company's Facts (admin only).
+    source: src/api/v1/views.py:597
+  - element: web
+    method: GET
+    path: /api/companies/{id}/edgar-sync-status/
+    summary: Last EDGAR sync timestamps for this company, with the latest error snippet.
+    source: src/api/v1/views.py:439
+  - element: web
+    method: GET
+    path: /api/companies/{id}/leadership-analysis/
+    summary: Most recent stored LLM leadership analysis for this company (if any).
+    source: src/api/v1/views.py:732
+  - element: web
+    method: GET
+    path: /api/companies/{id}/leadership/
+    summary: Officers/directors extracted from this company's SEC ownership filings.
+    source: src/api/v1/views.py:639
+  - element: web
+    method: GET
+    path: /api/companies/{id}/macro-overlay/
+    summary: A company metric or XBRL fact aligned with a stored FRED series per fiscal period, with Pearson 
+      r.
+    source: src/api/v1/views.py:498
+  - element: web
+    method: GET
+    path: /api/companies/{id}/profile/
+    summary: 'Consolidated Company-360 view: identity, financials, filings, documents, CRM.'
+    source: src/api/v1/views.py:606
+  - element: web
+    method: GET
+    path: /api/companies/{id}/stakeholder-assessment/
+    summary: Transparent people-vs-profits orientation index (heuristic; see caveats).
+    source: src/api/v1/views.py:666
+  - element: web
+    method: GET
+    path: /api/companies/{id}/statements/
+    summary: Curated financial-statement view (balance/income/cash-flow) from Facts.
+    source: src/api/v1/views.py:566
+  - element: web
+    method: POST
+    path: /api/companies/{id}/suggest-schema/
+    summary: Return static CRM-style field hints until filing-driven schema inference exists.
+    source: src/api/v1/views.py:369
+  - element: web
+    method: POST
+    path: /api/companies/{id}/sync-facts/
+    summary: Sync this company's SEC companyfacts into `Fact` rows.
+    source: src/api/v1/views.py:423
+  - element: web
+    method: POST
+    path: /api/companies/{id}/sync-submissions/
+    summary: Sync this company's filing index from SEC submissions into `Filing` rows.
+    source: src/api/v1/views.py:402
+  - element: web
+    method: GET
+    path: /api/company-metadata/
+    summary: List company metadata
+    source: src/api/v1/views.py:780
+  - element: web
+    method: GET
+    path: /api/company-metadata/facets/
+    summary: Aggregate counts for SIC, state, industry, and coverage stats.
+    source: src/api/v1/views.py:851
+  - element: web
+    method: GET
+    path: /api/company-metadata/{id}/
+    summary: Read one of company metadata
+    source: src/api/v1/views.py:780
+  - element: web
+    method: GET
+    path: /api/derived-metrics/
+    summary: List derived metrics
+    source: src/api/v1/views.py:1141
+  - element: web
+    method: GET
+    path: /api/derived-metrics/{id}/
+    summary: Read one of derived metrics
+    source: src/api/v1/views.py:1141
+  - element: web
+    method: GET
+    path: /api/docs/
+    summary: Spectacular swagger
+    source: src/api/v1/urls.py
+  - element: web
+    method: GET
+    path: /api/enrichment-datasets/
+    summary: List enrichment datasets
+    source: src/api/v1/views.py:1344
+  - element: web
+    method: GET
+    path: /api/enrichment-datasets/{id}/
+    summary: Read one of enrichment datasets
+    source: src/api/v1/views.py:1344
+  - element: web
+    method: GET
+    path: /api/enrichment-datasets/{id}/report/
+    summary: Coverage, validation tiers and per-provider outcomes for this dataset.
+    source: src/api/v1/views.py:1357
+  - element: web
+    method: GET
+    path: /api/enrichment-records/
+    summary: List enrichment records
+    source: src/api/v1/views.py:1362
+  - element: web
+    method: GET
+    path: /api/enrichment-records/contested/
+    summary: 'The review queue: records where comparable sources disagreed closely.'
+    source: src/api/v1/views.py:1401
+  - element: web
+    method: GET
+    path: /api/enrichment-records/{id}/
+    summary: Read one of enrichment records
+    source: src/api/v1/views.py:1362
+  - element: web
+    method: GET
+    path: /api/enrichment-records/{id}/evidence/
+    summary: Every claim for this record, with its provider, confidence and source.
+    source: src/api/v1/views.py:1380
+  - element: web
+    method: GET
+    path: /api/facts/
+    summary: List facts
+    source: src/api/v1/views.py:1083
+  - element: web
+    method: GET
+    path: /api/facts/facets/
+    summary: 'Per-company fact aggregates: taxonomies, top concepts and years (`company` required).'
+    source: src/api/v1/views.py:1107
+  - element: web
+    method: GET
+    path: /api/facts/{id}/
+    summary: Read one of facts
+    source: src/api/v1/views.py:1083
+  - element: web
+    method: GET
+    path: /api/filings/
+    summary: List filings
+    source: src/api/v1/views.py:906
+  - element: web
+    method: POST
+    path: /api/filings/ingest-htm/
+    summary: Parse one HTM filing URL into ``Filing`` / related rows (same service as ``ingest_htm`` command).
+    source: src/api/v1/views.py:934
+  - element: web
+    method: POST
+    path: /api/filings/ingest-submission/
+    summary: Ingest a full SEC submission (.txt) into Filing + FilingDocument rows.
+    source: src/api/v1/views.py:965
+  - element: web
+    method: GET
+    path: /api/filings/search/
+    summary: Full-text search across ingested FilingDocument text, optionally narrowed by
+    source: src/api/v1/views.py:1000
+  - element: web
+    method: GET
+    path: /api/filings/{id}/
+    summary: Read one of filings
+    source: src/api/v1/views.py:906
+  - element: web
+    method: GET
+    path: /api/health/
+    summary: Liveness probe (``/healthz``, alias ``/api/v1/health/``); touches no dependency.
+    source: src/api/v1/views.py:102
+  - element: web
+    method: GET
+    path: /api/health/ready/
+    summary: 'Readiness probe (``/readyz``, alias ``/api/v1/health/ready/``): database, cache and Celery broker.'
+    source: src/api/v1/views.py:163
+  - element: web
+    method: GET
+    path: /api/peer-groups/
+    summary: List peer groups
+    source: src/api/v1/views.py:1149
+  - element: web
+    method: POST
+    path: /api/peer-groups/
+    summary: Create peer groups
+    source: src/api/v1/views.py:1149
+  - element: web
+    method: DELETE
+    path: /api/peer-groups/{id}/
+    summary: Delete one of peer groups
+    source: src/api/v1/views.py:1149
+  - element: web
+    method: GET
+    path: /api/peer-groups/{id}/
+    summary: Read one of peer groups
+    source: src/api/v1/views.py:1149
+  - element: web
+    method: PATCH
+    path: /api/peer-groups/{id}/
+    summary: Change one of peer groups
+    source: src/api/v1/views.py:1149
+  - element: web
+    method: PUT
+    path: /api/peer-groups/{id}/
+    summary: Replace one of peer groups
+    source: src/api/v1/views.py:1149
+  - element: web
+    method: GET
+    path: /api/peer-groups/{id}/analytics/peer-fact-compare/
+    summary: Latest fact for ``concept`` across members of this peer group.
+    source: src/api/v1/views.py:1157
+  - element: web
+    method: GET
+    path: /api/public-observations/
+    summary: List public observations
+    source: src/api/v1/views.py:1222
+  - element: web
+    method: GET
+    path: /api/public-observations/{id}/
+    summary: Read one of public observations
+    source: src/api/v1/views.py:1208
+  - element: web
+    method: GET
+    path: /api/public-series/
+    summary: List public series
+    source: src/api/v1/views.py:1200
+  - element: web
+    method: GET
+    path: /api/public-series/{id}/
+    summary: Read one of public series
+    source: src/api/v1/views.py:1200
+  - element: web
+    method: GET
+    path: /api/reference/sic-codes/
+    summary: SEC SIC master list (from ``data/reference/sic_codes.json``) for lookup and autocomplete.
+    source: src/api/v1/views.py:229
+  - element: web
+    method: GET
+    path: /api/schema/
+    summary: Spectacular
+    source: src/api/v1/urls.py
+  - element: web
+    method: GET
+    path: /api/sections/
+    summary: List sections
+    source: src/api/v1/views.py:1067
+  - element: web
+    method: GET
+    path: /api/sections/{id}/
+    summary: Read one of sections
+    source: src/api/v1/views.py:1067
+  - element: web
+    method: GET
+    path: /api/series-bundles/
+    summary: List series bundles
+    source: src/api/v1/views.py:1261
+  - element: web
+    method: GET
+    path: /api/series-bundles/{id}/
+    summary: Read one of series bundles
+    source: src/api/v1/views.py:1261
+  - element: web
+    method: GET
+    path: /api/series-bundles/{id}/observations/
+    summary: Recent observations + series metadata for every series in this bundle.
+    source: src/api/v1/views.py:1269
+  - element: web
+    method: GET
+    path: /api/tables/
+    summary: List tables
+    source: src/api/v1/views.py:1075
+  - element: web
+    method: GET
+    path: /api/tables/{id}/
+    summary: Read one of tables
+    source: src/api/v1/views.py:1075
+  - element: web
+    method: GET
+    path: /api/tasks/{task_id}/
+    summary: Celery task state for an async job dispatched by a sync action.
+    source: src/api/v1/views.py:207
+  - element: web
+    method: GET
+    path: /api/v1/companies/
+    summary: List companies
+    source: src/api/v1/views.py:242
+  - element: web
+    method: POST
+    path: /api/v1/companies/
+    summary: Create companies
+    source: src/api/v1/views.py:242
+  - element: web
+    method: POST
+    path: /api/v1/companies/bulk-from-edgar-tickers/
+    summary: Insert missing ``Company`` rows from SEC company_tickers.json (bulk, no per-CIK API).
+    source: src/api/v1/views.py:344
+  - element: web
+    method: GET
+    path: /api/v1/companies/compare/
+    summary: Compare a concept across a cohort grouped by industry/region/size.
+    source: src/api/v1/views.py:614
+  - element: web
+    method: GET
+    path: /api/v1/companies/edgar-search/
+    summary: Search listed issuers (DB-backed ``ListedIssuer``; optional ``force_refresh`` refetches SEC 
+      file).
+    source: src/api/v1/views.py:251
+  - element: web
+    method: POST
+    path: /api/v1/companies/from-edgar/
+    summary: Create or return a warehouse Company from EDGAR directory (DB first, then SEC).
+    source: src/api/v1/views.py:299
+  - element: web
+    method: GET
+    path: /api/v1/companies/leadership-compare/
+    summary: Compare leadership footprint + stakeholder orientation across companies (by CIK).
+    source: src/api/v1/views.py:674
+  - element: web
+    method: DELETE
+    path: /api/v1/companies/{id}/
+    summary: Delete one of companies
+    source: src/api/v1/views.py:242
+  - element: web
+    method: GET
+    path: /api/v1/companies/{id}/
+    summary: Read one of companies
+    source: src/api/v1/views.py:242
+  - element: web
+    method: PATCH
+    path: /api/v1/companies/{id}/
+    summary: Change one of companies
+    source: src/api/v1/views.py:242
+  - element: web
+    method: PUT
+    path: /api/v1/companies/{id}/
+    summary: Replace one of companies
+    source: src/api/v1/views.py:242
+  - element: web
+    method: GET
+    path: /api/v1/companies/{id}/analytics/latest-by-concepts/
+    summary: Latest fact per requested concept (`concepts` is comma-separated).
+    source: src/api/v1/views.py:453
+  - element: web
+    method: GET
+    path: /api/v1/companies/{id}/analytics/timeseries/
+    summary: Time series for one concept, or a priority chain of concepts across XBRL tag changes.
+    source: src/api/v1/views.py:468
+  - element: web
+    method: POST
+    path: /api/v1/companies/{id}/analyze-leadership/
+    summary: Run the optional LLM narrative analysis of leadership (admin only).
+    source: src/api/v1/views.py:717
+  - element: web
+    method: POST
+    path: /api/v1/companies/{id}/compute-metrics/
+    summary: Compute/refresh DerivedMetric rows from this company's Facts (admin only).
+    source: src/api/v1/views.py:597
+  - element: web
+    method: GET
+    path: /api/v1/companies/{id}/edgar-sync-status/
+    summary: Last EDGAR sync timestamps for this company, with the latest error snippet.
+    source: src/api/v1/views.py:439
+  - element: web
+    method: GET
+    path: /api/v1/companies/{id}/leadership-analysis/
+    summary: Most recent stored LLM leadership analysis for this company (if any).
+    source: src/api/v1/views.py:732
+  - element: web
+    method: GET
+    path: /api/v1/companies/{id}/leadership/
+    summary: Officers/directors extracted from this company's SEC ownership filings.
+    source: src/api/v1/views.py:639
+  - element: web
+    method: GET
+    path: /api/v1/companies/{id}/macro-overlay/
+    summary: A company metric or XBRL fact aligned with a stored FRED series per fiscal period, with Pearson 
+      r.
+    source: src/api/v1/views.py:498
+  - element: web
+    method: GET
+    path: /api/v1/companies/{id}/profile/
+    summary: 'Consolidated Company-360 view: identity, financials, filings, documents, CRM.'
+    source: src/api/v1/views.py:606
+  - element: web
+    method: GET
+    path: /api/v1/companies/{id}/stakeholder-assessment/
+    summary: Transparent people-vs-profits orientation index (heuristic; see caveats).
+    source: src/api/v1/views.py:666
+  - element: web
+    method: GET
+    path: /api/v1/companies/{id}/statements/
+    summary: Curated financial-statement view (balance/income/cash-flow) from Facts.
+    source: src/api/v1/views.py:566
+  - element: web
+    method: POST
+    path: /api/v1/companies/{id}/suggest-schema/
+    summary: Return static CRM-style field hints until filing-driven schema inference exists.
+    source: src/api/v1/views.py:369
+  - element: web
+    method: POST
+    path: /api/v1/companies/{id}/sync-facts/
+    summary: Sync this company's SEC companyfacts into `Fact` rows.
+    source: src/api/v1/views.py:423
+  - element: web
+    method: POST
+    path: /api/v1/companies/{id}/sync-submissions/
+    summary: Sync this company's filing index from SEC submissions into `Filing` rows.
+    source: src/api/v1/views.py:402
+  - element: web
+    method: GET
+    path: /api/v1/company-metadata/
+    summary: List company metadata
+    source: src/api/v1/views.py:780
+  - element: web
+    method: GET
+    path: /api/v1/company-metadata/facets/
+    summary: Aggregate counts for SIC, state, industry, and coverage stats.
+    source: src/api/v1/views.py:851
+  - element: web
+    method: GET
+    path: /api/v1/company-metadata/{id}/
+    summary: Read one of company metadata
+    source: src/api/v1/views.py:780
+  - element: web
+    method: GET
+    path: /api/v1/derived-metrics/
+    summary: List derived metrics
+    source: src/api/v1/views.py:1141
+  - element: web
+    method: GET
+    path: /api/v1/derived-metrics/{id}/
+    summary: Read one of derived metrics
+    source: src/api/v1/views.py:1141
+  - element: web
+    method: GET
+    path: /api/v1/docs/
+    summary: Spectacular swagger
+    source: src/api/v1/urls.py
+  - element: web
+    method: GET
+    path: /api/v1/enrichment-datasets/
+    summary: List enrichment datasets
+    source: src/api/v1/views.py:1344
+  - element: web
+    method: GET
+    path: /api/v1/enrichment-datasets/{id}/
+    summary: Read one of enrichment datasets
+    source: src/api/v1/views.py:1344
+  - element: web
+    method: GET
+    path: /api/v1/enrichment-datasets/{id}/report/
+    summary: Coverage, validation tiers and per-provider outcomes for this dataset.
+    source: src/api/v1/views.py:1357
+  - element: web
+    method: GET
+    path: /api/v1/enrichment-records/
+    summary: List enrichment records
+    source: src/api/v1/views.py:1362
+  - element: web
+    method: GET
+    path: /api/v1/enrichment-records/contested/
+    summary: 'The review queue: records where comparable sources disagreed closely.'
+    source: src/api/v1/views.py:1401
+  - element: web
+    method: GET
+    path: /api/v1/enrichment-records/{id}/
+    summary: Read one of enrichment records
+    source: src/api/v1/views.py:1362
+  - element: web
+    method: GET
+    path: /api/v1/enrichment-records/{id}/evidence/
+    summary: Every claim for this record, with its provider, confidence and source.
+    source: src/api/v1/views.py:1380
+  - element: web
+    method: GET
+    path: /api/v1/facts/
+    summary: List facts
+    source: src/api/v1/views.py:1083
+  - element: web
+    method: GET
+    path: /api/v1/facts/facets/
+    summary: 'Per-company fact aggregates: taxonomies, top concepts and years (`company` required).'
+    source: src/api/v1/views.py:1107
+  - element: web
+    method: GET
+    path: /api/v1/facts/{id}/
+    summary: Read one of facts
+    source: src/api/v1/views.py:1083
+  - element: web
+    method: GET
+    path: /api/v1/filings/
+    summary: List filings
+    source: src/api/v1/views.py:906
+  - element: web
+    method: POST
+    path: /api/v1/filings/ingest-htm/
+    summary: Parse one HTM filing URL into ``Filing`` / related rows (same service as ``ingest_htm`` command).
+    source: src/api/v1/views.py:934
+  - element: web
+    method: POST
+    path: /api/v1/filings/ingest-submission/
+    summary: Ingest a full SEC submission (.txt) into Filing + FilingDocument rows.
+    source: src/api/v1/views.py:965
+  - element: web
+    method: GET
+    path: /api/v1/filings/search/
+    summary: Full-text search across ingested FilingDocument text, optionally narrowed by
+    source: src/api/v1/views.py:1000
+  - element: web
+    method: GET
+    path: /api/v1/filings/{id}/
+    summary: Read one of filings
+    source: src/api/v1/views.py:906
+  - element: web
+    method: GET
+    path: /api/v1/health/
+    summary: Liveness probe (``/healthz``, alias ``/api/v1/health/``); touches no dependency.
+    source: src/api/v1/views.py:102
+  - element: web
+    method: GET
+    path: /api/v1/health/ready/
+    summary: 'Readiness probe (``/readyz``, alias ``/api/v1/health/ready/``): database, cache and Celery broker.'
+    source: src/api/v1/views.py:163
+  - element: web
+    method: GET
+    path: /api/v1/peer-groups/
+    summary: List peer groups
+    source: src/api/v1/views.py:1149
+  - element: web
+    method: POST
+    path: /api/v1/peer-groups/
+    summary: Create peer groups
+    source: src/api/v1/views.py:1149
+  - element: web
+    method: DELETE
+    path: /api/v1/peer-groups/{id}/
+    summary: Delete one of peer groups
+    source: src/api/v1/views.py:1149
+  - element: web
+    method: GET
+    path: /api/v1/peer-groups/{id}/
+    summary: Read one of peer groups
+    source: src/api/v1/views.py:1149
+  - element: web
+    method: PATCH
+    path: /api/v1/peer-groups/{id}/
+    summary: Change one of peer groups
+    source: src/api/v1/views.py:1149
+  - element: web
+    method: PUT
+    path: /api/v1/peer-groups/{id}/
+    summary: Replace one of peer groups
+    source: src/api/v1/views.py:1149
+  - element: web
+    method: GET
+    path: /api/v1/peer-groups/{id}/analytics/peer-fact-compare/
+    summary: Latest fact for ``concept`` across members of this peer group.
+    source: src/api/v1/views.py:1157
+  - element: web
+    method: GET
+    path: /api/v1/public-observations/
+    summary: List public observations
+    source: src/api/v1/views.py:1222
+  - element: web
+    method: GET
+    path: /api/v1/public-observations/{id}/
+    summary: Read one of public observations
+    source: src/api/v1/views.py:1208
+  - element: web
+    method: GET
+    path: /api/v1/public-series/
+    summary: List public series
+    source: src/api/v1/views.py:1200
+  - element: web
+    method: GET
+    path: /api/v1/public-series/{id}/
+    summary: Read one of public series
+    source: src/api/v1/views.py:1200
+  - element: web
+    method: GET
+    path: /api/v1/reference/sic-codes/
+    summary: SEC SIC master list (from ``data/reference/sic_codes.json``) for lookup and autocomplete.
+    source: src/api/v1/views.py:229
+  - element: web
+    method: GET
+    path: /api/v1/schema/
+    summary: Spectacular
+    source: src/api/v1/urls.py
+  - element: web
+    method: GET
+    path: /api/v1/sections/
+    summary: List sections
+    source: src/api/v1/views.py:1067
+  - element: web
+    method: GET
+    path: /api/v1/sections/{id}/
+    summary: Read one of sections
+    source: src/api/v1/views.py:1067
+  - element: web
+    method: GET
+    path: /api/v1/series-bundles/
+    summary: List series bundles
+    source: src/api/v1/views.py:1261
+  - element: web
+    method: GET
+    path: /api/v1/series-bundles/{id}/
+    summary: Read one of series bundles
+    source: src/api/v1/views.py:1261
+  - element: web
+    method: GET
+    path: /api/v1/series-bundles/{id}/observations/
+    summary: Recent observations + series metadata for every series in this bundle.
+    source: src/api/v1/views.py:1269
+  - element: web
+    method: GET
+    path: /api/v1/tables/
+    summary: List tables
+    source: src/api/v1/views.py:1075
+  - element: web
+    method: GET
+    path: /api/v1/tables/{id}/
+    summary: Read one of tables
+    source: src/api/v1/views.py:1075
+  - element: web
+    method: GET
+    path: /api/v1/tasks/{task_id}/
+    summary: Celery task state for an async job dispatched by a sync action.
+    source: src/api/v1/views.py:207
+  - element: web
+    method: GET
+    path: /healthz
+    summary: Liveness probe (``/healthz``, alias ``/api/v1/health/``); touches no dependency.
+    source: src/api/v1/views.py:102
+  - element: web
+    method: GET
+    path: /readyz
+    summary: 'Readiness probe (``/readyz``, alias ``/api/v1/health/ready/``): database, cache and Celery broker.'
+    source: src/api/v1/views.py:163
+  - element: web
+    method: GET
+    path: /version
+    summary: 'Build identity (``/version``): name, release version, commit and build time.'
+    source: src/api/v1/views.py:186
+flows:
+  - id: publish-every-week
+    name: Refresh the data and publish the site
+    description: Every Monday the warehouse is refreshed and the public pages are rendered from it. The pages 
+      need no server. Shown by .github/workflows/refresh-data.yml, .github/workflows/pages.yml and 
+      docs/static-site.md.
+    steps:
+      - from: wf-refresh-data
+        to: dataset
+        message: downloads the last warehouse
+      - from: wf-refresh-data
+        to: sec-edgar
+        message: fetches new filings and facts
+      - from: wf-refresh-data
+        to: fred
+        message: fetches new values of the economic series, when a key is set
+      - from: wf-refresh-data
+        to: dataset
+        message: replaces the warehouse with the refreshed one
+      - from: wf-refresh-data
+        to: wf-pages
+        message: starts the publish
+      - from: wf-pages
+        to: dataset
+        message: downloads the warehouse
+      - from: wf-pages
+        to: site
+        message: renders the pages offline and publishes them
+      - from: reader
+        to: site
+        message: reads a company's page
+  - id: sync-a-company
+    name: Sync a company in the background
+    description: A staff member asks for the filings or facts of one company and does not wait for the SEC. 
+      Shown by src/api/v1/views.py, src/warehouse/tasks.py and src/sec_edgar/services/edgar_sec_payload.py.
+    steps:
+      - from: operator
+        to: web
+        message: asks for a sync with async=true
+      - from: web
+        to: redis
+        message: queues the task
+        kind: async
+      - from: web
+        to: operator
+        message: 202 and the id of the task
+        kind: return
+      - from: worker
+        to: redis
+        message: takes the task
+      - from: worker
+        to: db
+        message: looks for a kept copy of the SEC's answer
+      - from: worker
+        to: sec-edgar
+        message: fetches the answer when there is no copy
+      - from: worker
+        to: db
+        message: keeps the answer and writes the filings, or the facts and metrics
+      - from: operator
+        to: web
+        message: asks how the task stands
+      - from: web
+        to: redis
+        message: looks up the result
+qualities:
+  - id: fair-access-to-the-sec
+    attribute: compatibility
+    scenario: Staff start many syncs in a short time.
+    measure: At most 20 SEC actions a minute per caller by default (src/config/settings.py:158)
+    elements:
+      - web
+      - sec-edgar
+  - id: tasks-end
+    attribute: reliability
+    scenario: A background task hangs.
+    measure: It is stopped after 1800 seconds by default (src/config/settings.py:272)
+    elements:
+      - worker
+  - id: tested-code
+    attribute: maintainability
+    scenario: Somebody changes the Django code.
+    measure: The checks fail below 50% coverage (.github/workflows/ci.yml:237)
+    elements:
+      - web
+      - worker
+constraints:
+  - id: pages-need-no-server
+    description: The published pages work offline. They never call the app, its data or its queue 
+      (docs/static-site.md:9).
+    source:
+      id: site
+    target:
+      kind: container

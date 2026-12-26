@@ -89,6 +89,7 @@ elements:
     source: docker-compose.yml
     description: "Holds the company's books: ledger, invoices, partners, stock, orders and users."
     data: confidential
+    zone: private
   - id: redis
     kind: container
     type: cache
@@ -99,6 +100,8 @@ elements:
     port: 6379
     source: docker-compose.yml
     description: Celery's broker and result store.
+    zone: private
+    data: internal
   - id: web
     kind: container
     type: webapp
@@ -124,6 +127,7 @@ elements:
     description: 'Serves the ERP: the REST API for every module, the workspace at /app/, the simulation console
       and the admin.'
     data: confidential
+    zone: dmz
   - id: worker
     kind: container
     type: worker
@@ -148,6 +152,7 @@ elements:
     description: Runs reports, MRP and simulation experiments with Celery. Optional in development, where web 
       runs them itself.
     data: confidential
+    zone: private
   - id: accountant
     kind: person
     type: user
@@ -169,6 +174,7 @@ elements:
     name: Claude API
     description: Makes the agents' decisions in the simulation when a scenario uses the llm driver.
     external: true
+    zone: public
   - id: web-accounts
     kind: component
     type: module
@@ -183,6 +189,8 @@ elements:
     technology: Python
     parent: web
     source: coa
+    tags:
+      - master-data
   - id: web-company
     kind: component
     type: module
@@ -218,6 +226,8 @@ elements:
     technology: Python
     parent: web
     source: invoices
+    tags:
+      - document
   - id: web-journal
     kind: component
     type: module
@@ -232,6 +242,8 @@ elements:
     technology: Python
     parent: web
     source: manufacturing
+    tags:
+      - document
   - id: web-mrp
     kind: component
     type: module
@@ -239,6 +251,8 @@ elements:
     technology: Python
     parent: web
     source: mrp
+    tags:
+      - planning
   - id: web-partners
     kind: component
     type: module
@@ -246,6 +260,8 @@ elements:
     technology: Python
     parent: web
     source: partners
+    tags:
+      - master-data
   - id: web-products
     kind: component
     type: module
@@ -253,6 +269,8 @@ elements:
     technology: Python
     parent: web
     source: products
+    tags:
+      - master-data
   - id: web-purchasing
     kind: component
     type: module
@@ -260,6 +278,8 @@ elements:
     technology: Python
     parent: web
     source: purchasing
+    tags:
+      - document
   - id: web-reports
     kind: component
     type: module
@@ -274,6 +294,8 @@ elements:
     technology: Python
     parent: web
     source: sales
+    tags:
+      - document
   - id: web-simulation
     kind: component
     type: module
@@ -364,21 +386,9 @@ relations:
     kind: depends
     source: accounts/models.py
   - from: web-coa
-    to: web-accounts
-    kind: depends
-    source: coa/tests.py
-  - from: web-coa
     to: web-core
     kind: depends
     source: coa/models.py
-  - from: web-coa
-    to: web-journal
-    kind: depends
-    source: coa/tests.py
-  - from: web-coa
-    to: web-reports
-    kind: depends
-    source: coa/tests.py
   - from: web-company
     to: web-accounts
     kind: depends
@@ -443,10 +453,6 @@ relations:
     to: web-core
     kind: depends
     source: inventory/models.py
-  - from: web-inventory
-    to: web-products
-    kind: depends
-    source: inventory/tests.py
   - from: web-invoices
     to: web-accounts
     kind: depends
@@ -471,16 +477,8 @@ relations:
     to: web-core
     kind: depends
     source: journal/services.py
-  - from: web-journal
-    to: web-reports
-    kind: depends
-    source: journal/tests.py
   - from: web-manufacturing
     to: web-accounts
-    kind: depends
-    source: manufacturing/tests.py
-  - from: web-manufacturing
-    to: web-coa
     kind: depends
     source: manufacturing/tests.py
   - from: web-manufacturing
@@ -524,25 +522,13 @@ relations:
     kind: depends
     source: mrp/engine.py
   - from: web-partners
-    to: web-accounts
-    kind: depends
-    source: partners/tests.py
-  - from: web-partners
     to: web-core
     kind: depends
     source: partners/models.py
   - from: web-products
-    to: web-accounts
-    kind: depends
-    source: products/tests.py
-  - from: web-products
     to: web-core
     kind: depends
     source: products/models.py
-  - from: web-products
-    to: web-partners
-    kind: depends
-    source: products/tests.py
   - from: web-purchasing
     to: web-accounts
     kind: depends
@@ -656,33 +642,23 @@ relations:
     kind: depends
     source: workspace/services.py
   - from: web-workspace
-    to: web-invoices
-    kind: depends
-    source: workspace/tests.py
-  - from: web-workspace
     to: web-journal
     kind: depends
     source: workspace/services.py
   - from: web-workspace
-    to: web-manufacturing
-    kind: depends
-    source: workspace/tests.py
-  - from: web-workspace
-    to: web-partners
-    kind: depends
-    source: workspace/tests.py
-  - from: web-workspace
-    to: web-purchasing
-    kind: depends
-    source: workspace/tests.py
-  - from: web-workspace
     to: web-reports
     kind: depends
     source: workspace/services.py
-  - from: web-workspace
+  - from: accountant
     to: web-sales
-    kind: depends
-    source: workspace/tests.py
+    label: confirms, ships and bills orders
+    technology: HTTP, JWT
+    authenticated: true
+  - from: accountant
+    to: web-invoices
+    label: posts invoices and payments
+    technology: HTTP, JWT
+    authenticated: true
 entities:
   - id: account_type
     name: AccountType
@@ -1819,3 +1795,1295 @@ decisions:
       work in the old edgar app is not carried over, and a later comparison depends on another service or file.'
     elements:
       - web
+  - id: record-architecture-decisions
+    title: Record architecture decisions
+    status: accepted
+    context: Decisions that are hard to reverse (stack, data model, security model, public interfaces) get 
+      made in issues, PR threads and chat, and the reasoning is lost. New contributors, human or agent, then 
+      re-open settled questions or undo them by accident.
+    options:
+      - '**A single `DECISIONS.md` log** — harder to link, review and supersede one decision at a time.'
+      - '**Decisions in issues only** — not versioned with the code, and lost when the tracker changes.'
+    decision: Record every such decision as an Architecture Decision Record in `docs/adr/NNNN-slug.md`, in the
+      fleet format (decision D2 of the bamr87 SDLC harmonization), indexed in `docs/adr/README.md`, and merged
+      in or before the PR that implements it. `AGENTS.md § Conventions` points here.
+    consequences: "- The reason behind each lasting choice is one link away.\n- Agents can check a proposed change
+      against accepted ADRs before making it.\n\n- A small writing cost on the PRs that need an ADR."
+    source: docs/adr/0001-record-architecture-decisions.md
+  - id: absorb-conversion-costs-into-finished-goods
+    title: Absorb conversion costs into finished goods at work-order completion
+    date: '2026-11-20'
+    context: '`manufacturing.services.complete_work_order` valued a finished good at exactly the component value
+      it consumed. Labor, machine time and overhead never reached inventory, so unit costs were material costs and
+      every conversion cost was a period expense. The architecture document listed labor and overhead as roadmap.
+      The agent simulation sandbox needs them: its line crews, machines and maintenance are cost drivers, and "what
+      happens to costs if we add a production line" is a question about how conversion cost spreads over units.'
+    options:
+      - "**A separate absorption entry after completion** — rejected: the finished good's stock value would differ
+        from its GL value."
+      - "**Actual-cost absorption (spread each tick's actual conversion cost over units completed)** — rejected
+        for the sandbox: unit costs would swing with volume, and the completion entry would need costs known only
+        at the end of the tick."
+      - '**A work-center model in `manufacturing` with hourly rates** — the right long-term home (ERPNext workstations,
+        Odoo work centers), deferred: it is a larger change to the core than this decision needs.'
+    decision: "`complete_work_order` takes an optional `conversion_costs`, a list of `{'account': Account, 'amount':
+      Decimal, 'label': str}`. `clean_conversion_costs` validates them before anything moves (non-negative, quantized
+      to the cent, grouped by account, zero amounts dropped). The finished-good receipt is completed with `total_value
+      = component value + conversion total`, which re-weights its moving average. The completion entry debits finished-goods
+      inventory for that receipt value and credits component inventory for the components and each absorption account
+      for its share."
+    consequences: "- Unit costs carry labor and overhead, so margins by product and the effect of capacity decisions
+      on cost are visible in the books.\n- The stock ledger and the GL still agree to the cent; `core/tests.py`
+      and the reconciliation guardrail pin it.\n- Normal-capacity rates keep idle capacity out of unit cost (it
+      shows as under-absorption), avoiding the death spiral of rates computed on actual volume.\n\n- The rate is
+      the caller's responsibility; the core does not know about work centers. A future routings/work-center module
+      should own it.\n- The absorption account has to be configured by the caller; nothing checks that it is a contra-expense."
+    elements:
+      - web-core
+      - web-manufacturing
+    source: docs/adr/0002-absorb-conversion-costs-into-finished-goods.md
+  - id: agent-simulation-sandbox
+    title: An agent simulation sandbox that drives the ERP through its services
+    date: '2026-11-20'
+    context: "The request was an ERP that simulates a time-scaled, non-deterministic economy driven by small, low-cost
+      AI agents acting as resources at every level (direct and indirect labor, overhead, management, machines, maintenance),
+      with the financial reporting backbone as the guardrail, a console that shows everything live, and controls
+      for what-ifs such as adding a production line. Four forces shape it: the books must stay true (the constitution's
+      invariants are non-negotiable), an AI agent must never be able to corrupt them, runs must be explainable and
+      comparable, and the system must work offline and for free when no model is available."
+    options:
+      - '**A separate simulator posting raw ORM rows or journal entries** — rejected: it would bypass the invariants
+        this repo exists to keep.'
+      - '**LLM agents emitting free-form tool calls against the API** — rejected for now: costlier, slower and harder
+        to bound; bounded policy reviews give the model the economically meaningful choices at a fraction of the
+        calls.'
+      - '**Multiple scenarios per database with tagged postings** — rejected: the report generators aggregate the
+        whole ledger, so tagging would mean forking every generator.'
+      - '**Raw HTTP to the Messages API** — rejected in favor of the official SDK (typed errors, retries, credential
+        resolution).'
+      - "**A React/Vite console** — deferred: the README roadmap ports `amrs-django`'s React frontend; the console
+        stays a plain client until then."
+    decision: "- **A new `simulation` app, writing only through services.** Agents call the same service functions
+      as the API, each as its own Django user, so every existing invariant, idempotency key and audit event applies
+      to them unchanged. The app owns agent configuration, decisions, capacity (`ProductionLine`, `ProductionJob`),
+      the payables subledger and analytics snapshots; it adds one optional parameter to the core (ADR 0002).\n-
+      **Sandbox-only.** `settings.SIMULATION_SANDBOX` (on in dev, off in prod) gates every write path. One scenario
+      per database, because the books are shared."
+    consequences: "- An AI agent can only choose bounded numbers and options; what reaches the ledger is a service
+      call with the ERP's own validation, so a model's mistake is a bad business decision, never a broken book.\n\
+      - Every number in the console traces from a decision to a document to journal lines.\n- Experiments are reproducible
+      and isolate the effect of a change.\n- The heuristic driver needs no key or network, so tests and CI exercise
+      the whole economy.\n\n- `anthropic` becomes a runtime dependency (imported only when a Claude brain runs)."
+    elements:
+      - web-simulation
+    source: docs/adr/0003-agent-simulation-sandbox.md
+  - id: registry-driven-workspace-shell
+    title: One registry-driven workspace shell for every module
+    date: '2026-11-21'
+    context: 'DjangoERP had a REST API for every module, the Django admin for staff, and one purpose-built page
+      (the simulation console). There was no way for an accountant, buyer or planner to work in the modules: no
+      common navigation, no list or detail screens, no way to follow a sales order to its shipment, invoice and
+      journal entries, and nothing that showed what a document did to the ledger or the stock. The request was a
+      common app shell with a consistent navigational framework in which the transactional details and business
+      objects can be seen.'
+    options:
+      - '**The Django admin, customised** — staff-only, model-centric rather than document-centric, and it writes
+        through `ModelAdmin` rather than the services, so transitions and their postings would bypass the rules
+        the API enforces.'
+      - '**A React or Vue single-page app with a bundler** — a Node toolchain in CI and the Docker image, a second
+        dependency tree to pin and audit, and the same API underneath; nothing the screens need requires it.'
+      - "**Server-rendered Django templates per module** — a second set of views and permission checks beside the
+        API, which is exactly the duplication the constitution's \"inspectable API for everyone\" argues against."
+      - '**Hand-written screen definitions without introspection** — thirty-one resources of field lists, choices
+        and permissions copied from the serializers would drift silently.'
+    decision: '- **A `workspace` app owns the shell.** `/app/` and every path under it serve one template (`workspace/templates/workspace/app.html`,
+      extending `shell.html`); a History-API router in `workspace/static/workspace/js/app.js` renders the page.
+      The shell (header, global search, user chip, role-filtered module navigation, breadcrumbs, toasts and the
+      one JWT sign-in) is in `shell.js`, and the simulation console at `/console/` is now a page of the same shell:
+      it waits for the `erp:ready` event and calls the API through `window.ERPShell`.'
+    consequences: "- One navigation, one sign-in and one look across every module, the console included; a new viewset
+      shows up in the registry check until it is given a place.\n- What a role sees matches the API by construction,
+      because both come from the same permission classes; the tests compare them role by role.\n- Any document can
+      be followed end to end (order → shipment → invoice → payment, with each journal entry and stock move) without
+      a new endpoint per document type.\n- Nothing to install or build; the page works from `runserver`, Docker
+      and CI alike."
+    elements:
+      - web-workspace
+    source: docs/adr/0004-registry-driven-workspace-shell.md
+  - id: billing-keeps-the-record
+    title: Billing keeps the record; payment processors only move money
+    date: '2026-11-26'
+    context: "DjangoERP posts customer invoices and payments to its ledger, but a business that bills by the month
+      needs more:\n- subscriptions;\n- a way to take a card or a bank debit;\n- retries and reminders when a payment
+      fails;\n- deferred revenue;\n- a way for other systems to learn that a client has paid."
+    options:
+      - "**The vendor keeps the record, DjangoERP mirrors it.** Stripe Billing runs subscriptions and invoices,
+        and DjangoERP posts what Stripe's webhooks report. - **For:** quick to start; Smart Retries come included."
+      - "**An accounting package keeps the record** (QuickBooks Online or Xero, with their own payments). Their
+        payments cost less per transaction for small businesses, but the record isn't open, isn't extensible, and
+        isn't the commons the constitution describes."
+      - "**Invoices only, with payments recorded by hand.** It's possible today, and phase 0 of the plan keeps it
+        working. It doesn't scale past a handful of clients, and it gives other systems nothing to listen to."
+    decision: "DjangoERP keeps the record, and a payment processor only moves money.\n\n1. **The record.** Customers
+      (`partners.BusinessPartner`), prices, quotes, subscriptions, invoices, credit notes, receivables and the ledger
+      live in DjangoERP. New apps:\n  - `billing`: price book, quotes, subscriptions, usage, billing runs;\n  -
+      `revrec`;\n  - `collections`;\n  - `payments`;\n  - `tax`;\n  - `banking`;\n  - `payables`;\n  - `integrations`.\n\
+      \n`invoices` grows tax lines, credit notes, write-offs and delivery. Each depends inward on `journal`, `coa`,
+      `partners`, `products` and `invoices`."
+    consequences: "- One ledger answers what a customer owes, what was collected, what the processor holds and what's
+      in the bank. There's no mirror to drift from a vendor's copy.\n- Switching processors, or adding a second
+      one, touches `payments` alone; invoices, subscriptions and the books don't change.\n- The 0.7% share of billing
+      volume that a vendor's subscription product charges is not paid.\n- Any tool integrates through the same API,
+      events and MCP tools, and zer0-CMS learns a client's status from DjangoERP's events alone.\n- The design is
+      open and inspectable, as the constitution's third mission asks.\n\n- DjangoERP has to build what a billing
+      vendor ships ready-made:\n  - subscriptions, proration and trials;"
+    elements:
+      - web-coa
+      - web-invoices
+      - web-journal
+      - web-partners
+      - web-products
+    source: docs/adr/0005-billing-keeps-the-record.md
+  - id: production-grade-erp-in-the-bashos-ecosystem
+    title: A production-grade ERP in the bashOS ecosystem, reached only through its public contract
+    date: '2026-12-14'
+    context: "DjangoERP is moving to the `bash-365` organization, beside bashOS, and the maintainer has asked for
+      it to become a production-grade, open-source enterprise application within the bashOS ecosystem. Two questions
+      are hard to reverse once code depends on the answers:\n\n1. **What \"production grade\" commits the project
+      to.** The plan lists seven bars (controlled books, secure defaults, operability, an enterprise data model,
+      integrability, measured performance, adoptability) and measures the gap against each. Without a recorded bar,
+      \"production grade\" drifts into whatever the next pull request happens to harden."
+    options:
+      - "**Embed DjangoERP in bashOS (shared process or database).** Rejected: it couples the books to the agent
+        runtime's releases and widens what an agent can touch, the opposite of bashOS's own rule that the AI loops'
+        reach must not grow unseen."
+      - "**MCP only, no CLI.** Rejected: bashOS's broker prefers a local CLI, which costs far fewer tokens than
+        an MCP round-trip, and a CLI is also what an operator scripts."
+      - "**Postpone the boundary until P3.** Rejected: P0's API versioning and P1's approvals both depend on knowing
+        that agents are clients with scoped keys."
+    decision: "1. **The bar.** DjangoERP's releases are held to the seven bars in docs/plan/production-grade.md,
+      carried in the PRD as NFR4 to NFR10. A phase of the plan is done only when its \"done when\" column holds
+      on `main`.\n2. **A separate service.** DjangoERP stays its own deployable: its own process, its own PostgreSQL
+      database, and configuration only from the environment. bashOS, the workspace shell, BASH's other products
+      and outside tools are all clients.\n3. **One public contract, and nothing else.** Clients reach DjangoERP
+      only through:\n  - the versioned REST API (OpenAPI 3);\n  - the event outbox and signed webhooks;\n  - an
+      `erp` CLI over the API;\n  - an MCP server over the same services;"
+    consequences: "- A company's books are insulated from the release cycle of the agent runtime, and the reverse
+      holds too. Either can be upgraded, replaced or run without the other.\n- Every capability built for bashOS
+      (CLI, MCP, specs) is available to any other tool, which serves the constitution's open-commons mission.\n\
+      - The invariants have one enforcement point, the services behind the API, however many clients there are.\n\
+      - The plan's phases have a shared definition of done.\n\n- More surface to keep stable: a versioned API, an
+      event catalog, a CLI and an MCP server each need compatibility rules and tests."
+    elements:
+      - web-accounts
+    source: docs/adr/0006-production-grade-erp-in-the-bashos-ecosystem.md
+operations:
+  - element: web
+    method: GET
+    path: /
+    summary: 'Public landing page: shows the company charter once one is recorded.'
+    source: company/views.py:61
+  - element: web
+    method: GET
+    path: /api/auth/audit-logs/
+    summary: List audit logs
+    source: accounts/views.py:57
+  - element: web
+    method: GET
+    path: /api/auth/audit-logs/{id}/
+    summary: Read one of audit logs
+    source: accounts/views.py:57
+  - element: web
+    method: POST
+    path: /api/auth/login/
+    summary: Sign in with a username and password; returns an access and a refresh token with the user's 
+      profile and role.
+    source: accounts/views.py:12
+  - element: web
+    method: POST
+    path: /api/auth/refresh/
+    summary: Exchange a refresh token for a new access token.
+    source: accounts/views.py:24
+  - element: web
+    method: GET
+    path: /api/auth/roles/
+    summary: List roles
+    source: accounts/views.py:46
+  - element: web
+    method: POST
+    path: /api/auth/roles/
+    summary: Create roles
+    source: accounts/views.py:46
+  - element: web
+    method: DELETE
+    path: /api/auth/roles/{id}/
+    summary: Delete one of roles
+    source: accounts/views.py:46
+  - element: web
+    method: GET
+    path: /api/auth/roles/{id}/
+    summary: Read one of roles
+    source: accounts/views.py:46
+  - element: web
+    method: PATCH
+    path: /api/auth/roles/{id}/
+    summary: Change one of roles
+    source: accounts/views.py:46
+  - element: web
+    method: PUT
+    path: /api/auth/roles/{id}/
+    summary: Replace one of roles
+    source: accounts/views.py:46
+  - element: web
+    method: GET
+    path: /api/auth/users/
+    summary: List users
+    source: accounts/views.py:34
+  - element: web
+    method: POST
+    path: /api/auth/users/
+    summary: Create users
+    source: accounts/views.py:34
+  - element: web
+    method: DELETE
+    path: /api/auth/users/{id}/
+    summary: Delete one of users
+    source: accounts/views.py:34
+  - element: web
+    method: GET
+    path: /api/auth/users/{id}/
+    summary: Read one of users
+    source: accounts/views.py:34
+  - element: web
+    method: PATCH
+    path: /api/auth/users/{id}/
+    summary: Change one of users
+    source: accounts/views.py:34
+  - element: web
+    method: PUT
+    path: /api/auth/users/{id}/
+    summary: Replace one of users
+    source: accounts/views.py:34
+  - element: web
+    method: GET
+    path: /api/coa/account-types/
+    summary: List account types
+    source: coa/views.py:11
+  - element: web
+    method: POST
+    path: /api/coa/account-types/
+    summary: Create account types
+    source: coa/views.py:11
+  - element: web
+    method: DELETE
+    path: /api/coa/account-types/{id}/
+    summary: Delete one of account types
+    source: coa/views.py:11
+  - element: web
+    method: GET
+    path: /api/coa/account-types/{id}/
+    summary: Read one of account types
+    source: coa/views.py:11
+  - element: web
+    method: PATCH
+    path: /api/coa/account-types/{id}/
+    summary: Change one of account types
+    source: coa/views.py:11
+  - element: web
+    method: PUT
+    path: /api/coa/account-types/{id}/
+    summary: Replace one of account types
+    source: coa/views.py:11
+  - element: web
+    method: GET
+    path: /api/coa/accounts/
+    summary: List accounts
+    source: coa/views.py:34
+  - element: web
+    method: POST
+    path: /api/coa/accounts/
+    summary: Create accounts
+    source: coa/views.py:34
+  - element: web
+    method: GET
+    path: /api/coa/accounts/hierarchy/
+    summary: Returns accounts in hierarchical structure
+    source: coa/views.py:60
+  - element: web
+    method: DELETE
+    path: /api/coa/accounts/{id}/
+    summary: Delete one of accounts
+    source: coa/views.py:34
+  - element: web
+    method: GET
+    path: /api/coa/accounts/{id}/
+    summary: Read one of accounts
+    source: coa/views.py:34
+  - element: web
+    method: PATCH
+    path: /api/coa/accounts/{id}/
+    summary: Change one of accounts
+    source: coa/views.py:34
+  - element: web
+    method: PUT
+    path: /api/coa/accounts/{id}/
+    summary: Replace one of accounts
+    source: coa/views.py:34
+  - element: web
+    method: GET
+    path: /api/company/companies/
+    summary: List companies
+    source: company/views.py:23
+  - element: web
+    method: POST
+    path: /api/company/companies/
+    summary: Create companies
+    source: company/views.py:23
+  - element: web
+    method: DELETE
+    path: /api/company/companies/{id}/
+    summary: Delete one of companies
+    source: company/views.py:23
+  - element: web
+    method: GET
+    path: /api/company/companies/{id}/
+    summary: Read one of companies
+    source: company/views.py:23
+  - element: web
+    method: PATCH
+    path: /api/company/companies/{id}/
+    summary: Change one of companies
+    source: company/views.py:23
+  - element: web
+    method: PUT
+    path: /api/company/companies/{id}/
+    summary: Replace one of companies
+    source: company/views.py:23
+  - element: web
+    method: GET
+    path: /api/inventory/stock-levels/
+    summary: List stock levels
+    source: inventory/views.py:60
+  - element: web
+    method: GET
+    path: /api/inventory/stock-levels/{id}/
+    summary: Read one of stock levels
+    source: inventory/views.py:60
+  - element: web
+    method: GET
+    path: /api/inventory/stock-moves/
+    summary: List stock moves
+    source: inventory/views.py:31
+  - element: web
+    method: POST
+    path: /api/inventory/stock-moves/
+    summary: Create stock moves
+    source: inventory/views.py:31
+  - element: web
+    method: DELETE
+    path: /api/inventory/stock-moves/{id}/
+    summary: Delete one of stock moves
+    source: inventory/views.py:31
+  - element: web
+    method: GET
+    path: /api/inventory/stock-moves/{id}/
+    summary: Read one of stock moves
+    source: inventory/views.py:31
+  - element: web
+    method: PATCH
+    path: /api/inventory/stock-moves/{id}/
+    summary: Change one of stock moves
+    source: inventory/views.py:31
+  - element: web
+    method: PUT
+    path: /api/inventory/stock-moves/{id}/
+    summary: Replace one of stock moves
+    source: inventory/views.py:31
+  - element: web
+    method: POST
+    path: /api/inventory/stock-moves/{id}/cancel/
+    summary: Cancel
+    source: inventory/views.py:55
+  - element: web
+    method: POST
+    path: /api/inventory/stock-moves/{id}/complete/
+    summary: Complete
+    source: inventory/views.py:50
+  - element: web
+    method: GET
+    path: /api/inventory/warehouses/
+    summary: List warehouses
+    source: inventory/views.py:15
+  - element: web
+    method: POST
+    path: /api/inventory/warehouses/
+    summary: Create warehouses
+    source: inventory/views.py:15
+  - element: web
+    method: DELETE
+    path: /api/inventory/warehouses/{id}/
+    summary: Delete one of warehouses
+    source: inventory/views.py:15
+  - element: web
+    method: GET
+    path: /api/inventory/warehouses/{id}/
+    summary: Read one of warehouses
+    source: inventory/views.py:15
+  - element: web
+    method: PATCH
+    path: /api/inventory/warehouses/{id}/
+    summary: Change one of warehouses
+    source: inventory/views.py:15
+  - element: web
+    method: PUT
+    path: /api/inventory/warehouses/{id}/
+    summary: Replace one of warehouses
+    source: inventory/views.py:15
+  - element: web
+    method: GET
+    path: /api/invoices/invoices/
+    summary: List invoices
+    source: invoices/views.py:13
+  - element: web
+    method: POST
+    path: /api/invoices/invoices/
+    summary: Create invoices
+    source: invoices/views.py:13
+  - element: web
+    method: DELETE
+    path: /api/invoices/invoices/{id}/
+    summary: Delete one of invoices
+    source: invoices/views.py:13
+  - element: web
+    method: GET
+    path: /api/invoices/invoices/{id}/
+    summary: Read one of invoices
+    source: invoices/views.py:13
+  - element: web
+    method: PATCH
+    path: /api/invoices/invoices/{id}/
+    summary: Change one of invoices
+    source: invoices/views.py:13
+  - element: web
+    method: PUT
+    path: /api/invoices/invoices/{id}/
+    summary: Replace one of invoices
+    source: invoices/views.py:13
+  - element: web
+    method: POST
+    path: /api/invoices/invoices/{id}/post/
+    summary: Post the invoice to the general ledger (Dr partner receivable, Cr revenue).
+    source: invoices/views.py:35
+  - element: web
+    method: GET
+    path: /api/invoices/payments/
+    summary: List payments
+    source: invoices/views.py:46
+  - element: web
+    method: POST
+    path: /api/invoices/payments/
+    summary: Create payments
+    source: invoices/views.py:46
+  - element: web
+    method: DELETE
+    path: /api/invoices/payments/{id}/
+    summary: Delete one of payments
+    source: invoices/views.py:46
+  - element: web
+    method: GET
+    path: /api/invoices/payments/{id}/
+    summary: Read one of payments
+    source: invoices/views.py:46
+  - element: web
+    method: PATCH
+    path: /api/invoices/payments/{id}/
+    summary: Change one of payments
+    source: invoices/views.py:46
+  - element: web
+    method: PUT
+    path: /api/invoices/payments/{id}/
+    summary: Replace one of payments
+    source: invoices/views.py:46
+  - element: web
+    method: POST
+    path: /api/invoices/payments/{id}/post/
+    summary: Post the payment to the general ledger (Dr deposit account, Cr partner receivable).
+    source: invoices/views.py:63
+  - element: web
+    method: GET
+    path: /api/journal/entries/
+    summary: List entries
+    source: journal/views.py:14
+  - element: web
+    method: POST
+    path: /api/journal/entries/
+    summary: Create entries
+    source: journal/views.py:14
+  - element: web
+    method: DELETE
+    path: /api/journal/entries/{id}/
+    summary: Delete one of entries
+    source: journal/views.py:14
+  - element: web
+    method: GET
+    path: /api/journal/entries/{id}/
+    summary: Read one of entries
+    source: journal/views.py:14
+  - element: web
+    method: PATCH
+    path: /api/journal/entries/{id}/
+    summary: Change one of entries
+    source: journal/views.py:14
+  - element: web
+    method: PUT
+    path: /api/journal/entries/{id}/
+    summary: Replace one of entries
+    source: journal/views.py:14
+  - element: web
+    method: POST
+    path: /api/journal/entries/{id}/reverse/
+    summary: 'Post a reversing entry for this posted manual entry: the same lines with'
+    source: journal/views.py:30
+  - element: web
+    method: GET
+    path: /api/journal/lines/
+    summary: List lines
+    source: journal/views.py:45
+  - element: web
+    method: GET
+    path: /api/journal/lines/{id}/
+    summary: Read one of lines
+    source: journal/views.py:45
+  - element: web
+    method: GET
+    path: /api/manufacturing/boms/
+    summary: List boms
+    source: manufacturing/views.py:14
+  - element: web
+    method: POST
+    path: /api/manufacturing/boms/
+    summary: Create boms
+    source: manufacturing/views.py:14
+  - element: web
+    method: DELETE
+    path: /api/manufacturing/boms/{id}/
+    summary: Delete one of boms
+    source: manufacturing/views.py:14
+  - element: web
+    method: GET
+    path: /api/manufacturing/boms/{id}/
+    summary: Read one of boms
+    source: manufacturing/views.py:14
+  - element: web
+    method: PATCH
+    path: /api/manufacturing/boms/{id}/
+    summary: Change one of boms
+    source: manufacturing/views.py:14
+  - element: web
+    method: PUT
+    path: /api/manufacturing/boms/{id}/
+    summary: Replace one of boms
+    source: manufacturing/views.py:14
+  - element: web
+    method: GET
+    path: /api/manufacturing/work-orders/
+    summary: List work orders
+    source: manufacturing/views.py:27
+  - element: web
+    method: POST
+    path: /api/manufacturing/work-orders/
+    summary: Create work orders
+    source: manufacturing/views.py:27
+  - element: web
+    method: DELETE
+    path: /api/manufacturing/work-orders/{id}/
+    summary: Delete one of work orders
+    source: manufacturing/views.py:27
+  - element: web
+    method: GET
+    path: /api/manufacturing/work-orders/{id}/
+    summary: Read one of work orders
+    source: manufacturing/views.py:27
+  - element: web
+    method: PATCH
+    path: /api/manufacturing/work-orders/{id}/
+    summary: Change one of work orders
+    source: manufacturing/views.py:27
+  - element: web
+    method: PUT
+    path: /api/manufacturing/work-orders/{id}/
+    summary: Replace one of work orders
+    source: manufacturing/views.py:27
+  - element: web
+    method: GET
+    path: /api/manufacturing/work-orders/{id}/availability/
+    summary: Preview component availability for completing this work order.
+    source: manufacturing/views.py:67
+  - element: web
+    method: POST
+    path: /api/manufacturing/work-orders/{id}/cancel/
+    summary: Cancel
+    source: manufacturing/views.py:72
+  - element: web
+    method: POST
+    path: /api/manufacturing/work-orders/{id}/complete/
+    summary: Consume components, receive the finished good at rolled-up cost, and post
+    source: manufacturing/views.py:51
+  - element: web
+    method: POST
+    path: /api/manufacturing/work-orders/{id}/confirm/
+    summary: Confirm
+    source: manufacturing/views.py:41
+  - element: web
+    method: POST
+    path: /api/manufacturing/work-orders/{id}/start/
+    summary: Start
+    source: manufacturing/views.py:46
+  - element: web
+    method: GET
+    path: /api/mrp/planned-orders/
+    summary: List planned orders
+    source: mrp/views.py:57
+  - element: web
+    method: GET
+    path: /api/mrp/planned-orders/{id}/
+    summary: Read one of planned orders
+    source: mrp/views.py:57
+  - element: web
+    method: POST
+    path: /api/mrp/planned-orders/{id}/cancel/
+    summary: Cancel
+    source: mrp/views.py:69
+  - element: web
+    method: GET
+    path: /api/mrp/runs/
+    summary: List runs
+    source: mrp/views.py:18
+  - element: web
+    method: POST
+    path: /api/mrp/runs/
+    summary: Create runs
+    source: mrp/views.py:18
+  - element: web
+    method: DELETE
+    path: /api/mrp/runs/{id}/
+    summary: Delete one of runs
+    source: mrp/views.py:18
+  - element: web
+    method: GET
+    path: /api/mrp/runs/{id}/
+    summary: Read one of runs
+    source: mrp/views.py:18
+  - element: web
+    method: POST
+    path: /api/mrp/runs/{id}/convert/
+    summary: Convert planned orders into draft purchase orders (grouped per supplier)
+    source: mrp/views.py:41
+  - element: web
+    method: GET
+    path: /api/partners/partners/
+    summary: List partners
+    source: partners/views.py:8
+  - element: web
+    method: POST
+    path: /api/partners/partners/
+    summary: Create partners
+    source: partners/views.py:8
+  - element: web
+    method: DELETE
+    path: /api/partners/partners/{id}/
+    summary: Delete one of partners
+    source: partners/views.py:8
+  - element: web
+    method: GET
+    path: /api/partners/partners/{id}/
+    summary: Read one of partners
+    source: partners/views.py:8
+  - element: web
+    method: PATCH
+    path: /api/partners/partners/{id}/
+    summary: Change one of partners
+    source: partners/views.py:8
+  - element: web
+    method: PUT
+    path: /api/partners/partners/{id}/
+    summary: Replace one of partners
+    source: partners/views.py:8
+  - element: web
+    method: GET
+    path: /api/products/categories/
+    summary: List categories
+    source: products/views.py:20
+  - element: web
+    method: POST
+    path: /api/products/categories/
+    summary: Create categories
+    source: products/views.py:20
+  - element: web
+    method: DELETE
+    path: /api/products/categories/{id}/
+    summary: Delete one of categories
+    source: products/views.py:20
+  - element: web
+    method: GET
+    path: /api/products/categories/{id}/
+    summary: Read one of categories
+    source: products/views.py:20
+  - element: web
+    method: PATCH
+    path: /api/products/categories/{id}/
+    summary: Change one of categories
+    source: products/views.py:20
+  - element: web
+    method: PUT
+    path: /api/products/categories/{id}/
+    summary: Replace one of categories
+    source: products/views.py:20
+  - element: web
+    method: GET
+    path: /api/products/products/
+    summary: List products
+    source: products/views.py:32
+  - element: web
+    method: POST
+    path: /api/products/products/
+    summary: Create products
+    source: products/views.py:32
+  - element: web
+    method: DELETE
+    path: /api/products/products/{id}/
+    summary: Delete one of products
+    source: products/views.py:32
+  - element: web
+    method: GET
+    path: /api/products/products/{id}/
+    summary: Read one of products
+    source: products/views.py:32
+  - element: web
+    method: PATCH
+    path: /api/products/products/{id}/
+    summary: Change one of products
+    source: products/views.py:32
+  - element: web
+    method: PUT
+    path: /api/products/products/{id}/
+    summary: Replace one of products
+    source: products/views.py:32
+  - element: web
+    method: GET
+    path: /api/products/uoms/
+    summary: List uoms
+    source: products/views.py:8
+  - element: web
+    method: POST
+    path: /api/products/uoms/
+    summary: Create uoms
+    source: products/views.py:8
+  - element: web
+    method: DELETE
+    path: /api/products/uoms/{id}/
+    summary: Delete one of uoms
+    source: products/views.py:8
+  - element: web
+    method: GET
+    path: /api/products/uoms/{id}/
+    summary: Read one of uoms
+    source: products/views.py:8
+  - element: web
+    method: PATCH
+    path: /api/products/uoms/{id}/
+    summary: Change one of uoms
+    source: products/views.py:8
+  - element: web
+    method: PUT
+    path: /api/products/uoms/{id}/
+    summary: Replace one of uoms
+    source: products/views.py:8
+  - element: web
+    method: GET
+    path: /api/purchasing/orders/
+    summary: List orders
+    source: purchasing/views.py:14
+  - element: web
+    method: POST
+    path: /api/purchasing/orders/
+    summary: Create orders
+    source: purchasing/views.py:14
+  - element: web
+    method: DELETE
+    path: /api/purchasing/orders/{id}/
+    summary: Delete one of orders
+    source: purchasing/views.py:14
+  - element: web
+    method: GET
+    path: /api/purchasing/orders/{id}/
+    summary: Read one of orders
+    source: purchasing/views.py:14
+  - element: web
+    method: PATCH
+    path: /api/purchasing/orders/{id}/
+    summary: Change one of orders
+    source: purchasing/views.py:14
+  - element: web
+    method: PUT
+    path: /api/purchasing/orders/{id}/
+    summary: Replace one of orders
+    source: purchasing/views.py:14
+  - element: web
+    method: POST
+    path: /api/purchasing/orders/{id}/cancel/
+    summary: Cancel
+    source: purchasing/views.py:53
+  - element: web
+    method: POST
+    path: /api/purchasing/orders/{id}/confirm/
+    summary: Confirm
+    source: purchasing/views.py:28
+  - element: web
+    method: POST
+    path: /api/purchasing/orders/{id}/receive/
+    summary: 'Receive goods. Body: {} to receive everything open, or'
+    source: purchasing/views.py:33
+  - element: web
+    method: GET
+    path: /api/reports/saved-reports/
+    summary: List saved reports
+    source: reports/views.py:49
+  - element: web
+    method: POST
+    path: /api/reports/saved-reports/
+    summary: Create saved reports
+    source: reports/views.py:49
+  - element: web
+    method: DELETE
+    path: /api/reports/saved-reports/{id}/
+    summary: Delete one of saved reports
+    source: reports/views.py:49
+  - element: web
+    method: GET
+    path: /api/reports/saved-reports/{id}/
+    summary: Read one of saved reports
+    source: reports/views.py:49
+  - element: web
+    method: PATCH
+    path: /api/reports/saved-reports/{id}/
+    summary: Change one of saved reports
+    source: reports/views.py:49
+  - element: web
+    method: PUT
+    path: /api/reports/saved-reports/{id}/
+    summary: Replace one of saved reports
+    source: reports/views.py:49
+  - element: web
+    method: POST
+    path: /api/reports/saved-reports/{id}/regenerate/
+    summary: Regenerate a report with the same parameters
+    source: reports/views.py:75
+  - element: web
+    method: GET
+    path: /api/reports/templates/
+    summary: List templates
+    source: reports/views.py:14
+  - element: web
+    method: POST
+    path: /api/reports/templates/
+    summary: Create templates
+    source: reports/views.py:14
+  - element: web
+    method: DELETE
+    path: /api/reports/templates/{id}/
+    summary: Delete one of templates
+    source: reports/views.py:14
+  - element: web
+    method: GET
+    path: /api/reports/templates/{id}/
+    summary: Read one of templates
+    source: reports/views.py:14
+  - element: web
+    method: PATCH
+    path: /api/reports/templates/{id}/
+    summary: Change one of templates
+    source: reports/views.py:14
+  - element: web
+    method: PUT
+    path: /api/reports/templates/{id}/
+    summary: Replace one of templates
+    source: reports/views.py:14
+  - element: web
+    method: GET
+    path: /api/sales/orders/
+    summary: List orders
+    source: sales/views.py:17
+  - element: web
+    method: POST
+    path: /api/sales/orders/
+    summary: Create orders
+    source: sales/views.py:17
+  - element: web
+    method: DELETE
+    path: /api/sales/orders/{id}/
+    summary: Delete one of orders
+    source: sales/views.py:17
+  - element: web
+    method: GET
+    path: /api/sales/orders/{id}/
+    summary: Read one of orders
+    source: sales/views.py:17
+  - element: web
+    method: PATCH
+    path: /api/sales/orders/{id}/
+    summary: Change one of orders
+    source: sales/views.py:17
+  - element: web
+    method: PUT
+    path: /api/sales/orders/{id}/
+    summary: Replace one of orders
+    source: sales/views.py:17
+  - element: web
+    method: POST
+    path: /api/sales/orders/{id}/cancel/
+    summary: Cancel
+    source: sales/views.py:63
+  - element: web
+    method: POST
+    path: /api/sales/orders/{id}/confirm/
+    summary: Confirm
+    source: sales/views.py:31
+  - element: web
+    method: POST
+    path: /api/sales/orders/{id}/invoice/
+    summary: Invoice
+    source: sales/views.py:56
+  - element: web
+    method: POST
+    path: /api/sales/orders/{id}/ship/
+    summary: 'Ship goods. Body: {} to ship everything open, or'
+    source: sales/views.py:36
+  - element: web
+    method: GET
+    path: /api/simulation/agents/
+    summary: List agents
+    source: simulation/views.py:130
+  - element: web
+    method: GET
+    path: /api/simulation/agents/{id}/
+    summary: Read one of agents
+    source: simulation/views.py:130
+  - element: web
+    method: PATCH
+    path: /api/simulation/agents/{id}/
+    summary: Change one of agents
+    source: simulation/views.py:130
+  - element: web
+    method: PUT
+    path: /api/simulation/agents/{id}/
+    summary: Replace one of agents
+    source: simulation/views.py:130
+  - element: web
+    method: GET
+    path: /api/simulation/decisions/
+    summary: List decisions
+    source: simulation/views.py:146
+  - element: web
+    method: GET
+    path: /api/simulation/decisions/{id}/
+    summary: Read one of decisions
+    source: simulation/views.py:146
+  - element: web
+    method: GET
+    path: /api/simulation/experiments/
+    summary: List experiments
+    source: simulation/views.py:171
+  - element: web
+    method: POST
+    path: /api/simulation/experiments/
+    summary: Create experiments
+    source: simulation/views.py:171
+  - element: web
+    method: DELETE
+    path: /api/simulation/experiments/{id}/
+    summary: Delete one of experiments
+    source: simulation/views.py:171
+  - element: web
+    method: GET
+    path: /api/simulation/experiments/{id}/
+    summary: Read one of experiments
+    source: simulation/views.py:171
+  - element: web
+    method: PATCH
+    path: /api/simulation/experiments/{id}/
+    summary: Change one of experiments
+    source: simulation/views.py:171
+  - element: web
+    method: PUT
+    path: /api/simulation/experiments/{id}/
+    summary: Replace one of experiments
+    source: simulation/views.py:171
+  - element: web
+    method: GET
+    path: /api/simulation/lines/
+    summary: List lines
+    source: simulation/views.py:97
+  - element: web
+    method: POST
+    path: /api/simulation/lines/
+    summary: Create lines
+    source: simulation/views.py:97
+  - element: web
+    method: DELETE
+    path: /api/simulation/lines/{id}/
+    summary: Delete one of lines
+    source: simulation/views.py:97
+  - element: web
+    method: GET
+    path: /api/simulation/lines/{id}/
+    summary: Read one of lines
+    source: simulation/views.py:97
+  - element: web
+    method: PATCH
+    path: /api/simulation/lines/{id}/
+    summary: Change one of lines
+    source: simulation/views.py:97
+  - element: web
+    method: PUT
+    path: /api/simulation/lines/{id}/
+    summary: Replace one of lines
+    source: simulation/views.py:97
+  - element: web
+    method: POST
+    path: /api/simulation/lines/{id}/retire/
+    summary: 'Retire the line: queued jobs move to a sister line, the asset is disposed of at book value.'
+    source: simulation/views.py:124
+  - element: web
+    method: GET
+    path: /api/simulation/scenarios/
+    summary: List scenarios
+    source: simulation/views.py:23
+  - element: web
+    method: POST
+    path: /api/simulation/scenarios/
+    summary: Create scenarios
+    source: simulation/views.py:23
+  - element: web
+    method: DELETE
+    path: /api/simulation/scenarios/{id}/
+    summary: Delete one of scenarios
+    source: simulation/views.py:23
+  - element: web
+    method: GET
+    path: /api/simulation/scenarios/{id}/
+    summary: Read one of scenarios
+    source: simulation/views.py:23
+  - element: web
+    method: PATCH
+    path: /api/simulation/scenarios/{id}/
+    summary: Change one of scenarios
+    source: simulation/views.py:23
+  - element: web
+    method: PUT
+    path: /api/simulation/scenarios/{id}/
+    summary: Replace one of scenarios
+    source: simulation/views.py:23
+  - element: web
+    method: POST
+    path: /api/simulation/scenarios/{id}/advance/
+    summary: 'Run the economy forward: body {"ticks": 1..120}. Each tick is one'
+    source: simulation/views.py:49
+  - element: web
+    method: GET
+    path: /api/simulation/scenarios/{id}/dashboard/
+    summary: "Everything the console's cockpit shows: KPIs, series, lines, agents, decisions, stock, jobs."
+    source: simulation/views.py:66
+  - element: web
+    method: GET
+    path: /api/simulation/scenarios/{id}/design/
+    summary: 'The system map: agent roles, parameter catalogue, posting matrix, invariants and flows, live.'
+    source: simulation/views.py:92
+  - element: web
+    method: GET
+    path: /api/simulation/scenarios/{id}/financials/
+    summary: Trial balance, balance sheet and income statements from the report
+    source: simulation/views.py:71
+  - element: web
+    method: GET
+    path: /api/simulation/scenarios/{id}/ledger/
+    summary: 'General ledger for one account: ?account=<code>&from=&to=.'
+    source: simulation/views.py:81
+  - element: web
+    method: POST
+    path: /api/simulation/scenarios/{id}/resume/
+    summary: Clear a guardrail halt so the scenario can advance again (the halted tick was rolled back).
+    source: simulation/views.py:60
+  - element: web
+    method: GET
+    path: /api/simulation/scenarios/{id}/trace/
+    summary: 'Agent decisions and journal entries behind a document reference: ?reference=SO-00012.'
+    source: simulation/views.py:87
+  - element: web
+    method: GET
+    path: /api/simulation/snapshots/
+    summary: List snapshots
+    source: simulation/views.py:162
+  - element: web
+    method: GET
+    path: /api/simulation/snapshots/{id}/
+    summary: Read one of snapshots
+    source: simulation/views.py:162
+  - element: web
+    method: GET
+    path: /api/workspace/flow/{resource}/{object_id}/
+    summary: 'Document flow for one business object: related documents, the journal'
+    source: workspace/views.py:45
+  - element: web
+    method: GET
+    path: /api/workspace/overview/
+    summary: 'Home page: work queues, record counts and recent activity, for what this user may read.'
+    source: workspace/views.py:26
+  - element: web
+    method: GET
+    path: /api/workspace/registry/
+    summary: 'Every module and business object the shell shows: navigation groups,'
+    source: workspace/views.py:17
+  - element: web
+    method: GET
+    path: /api/workspace/search/
+    summary: Global search (?search=) across every resource this user may list, using each viewset's search 
+      fields.
+    source: workspace/views.py:31
+  - element: web
+    method: GET
+    path: /api/workspace/statements/
+    summary: 'A live financial statement from reports.report_generators:'
+    source: workspace/views.py:36
+  - element: web
+    method: GET
+    path: /app/
+    summary: 'The workspace single-page app: one shell, every module, deep-linkable at /app/<module>/<resource>/<id>/.'
+    source: workspace/views.py:54
+  - element: web
+    method: GET
+    path: /app/{path}
+    summary: 'The workspace single-page app: one shell, every module, deep-linkable at /app/<module>/<resource>/<id>/.'
+    source: workspace/views.py:54
+  - element: web
+    method: GET
+    path: /console/
+    summary: 'The simulation console: a page of the common workspace shell that drives /api/simulation/.'
+    source: simulation/views.py:190
+  - element: web
+    method: GET
+    path: /health/
+    summary: Liveness probe for CI smoke tests and deployment healthchecks.
+    source: company/views.py:116
+  - element: web
+    method: GET
+    path: /healthz
+    summary: 'Liveness probe (hub UPS-BE-10): 200 `{"status": "ok"}` from a live process; touches no dependency.'
+    source: company/views.py:72
+  - element: web
+    method: GET
+    path: /readyz
+    summary: 'Readiness probe (hub UPS-BE-10): 200 when the database and the Celery broker answer, else 503 `"degraded"`.'
+    source: company/views.py:78
+  - element: web
+    method: GET
+    path: /version
+    summary: 'Build identity: the release version and the commit and build time of the running image.'
+    source: company/views.py:125
+flows:
+  - id: sell-ship-bill
+    name: Sell, ship and bill an order
+    description: An order becomes stock moves and ledger entries. Shipping books the cost and posting the 
+      invoice books the revenue. Each of these steps is one database transaction. Shown by sales/views.py, 
+      sales/services.py, inventory/services.py, invoices/services.py and journal/services.py.
+    steps:
+      - from: accountant
+        to: web-sales
+        message: confirms the order and ships it
+      - from: web-sales
+        to: web-inventory
+        message: takes the goods out of stock at their average cost
+      - from: web-sales
+        to: web-journal
+        message: books the cost of the goods against the stock
+      - from: accountant
+        to: web-sales
+        message: asks for the invoice of a fully shipped order
+      - from: web-sales
+        to: web-invoices
+        message: makes a draft invoice from the shipped quantities
+      - from: accountant
+        to: web-invoices
+        message: posts the invoice
+      - from: web-invoices
+        to: web-journal
+        message: books the amount owed and the revenue
+      - from: accountant
+        to: web-invoices
+        message: posts the payment
+      - from: web-invoices
+        to: web-journal
+        message: books the money against the amount owed
+  - id: plan-supply
+    name: Plan what to buy and make
+    description: A planning run works in the background and proposes orders. A person turns them into drafts. 
+      In development the same task runs without a worker. Shown by mrp/views.py, mrp/engine.py and 
+      mrp/services.py.
+    steps:
+      - from: accountant
+        to: web
+        message: starts a planning run
+      - from: web
+        to: db
+        message: saves the run
+      - from: web
+        to: redis
+        message: queues the run
+        kind: async
+      - from: worker
+        to: redis
+        message: takes the run
+      - from: worker
+        to: db
+        message: reads confirmed demand and supply, and writes planned orders
+      - from: accountant
+        to: web
+        message: converts the planned orders
+      - from: web
+        to: db
+        message: creates draft purchase and work orders
+qualities:
+  - id: books-balance
+    attribute: reliability
+    scenario: Anything posts to the journal, by hand or from another module.
+    measure: Debits equal credits to the cent, or nothing is saved (journal/services.py, validate_lines)
+    elements:
+      - web-journal
+  - id: limited-callers
+    attribute: security
+    scenario: In production, one caller sends too many requests.
+    measure: 20 sign-ins, 60 anonymous and 1200 signed-in requests a minute by default 
+      (djangoerp/settings/prod.py:30)
+    elements:
+      - web
+  - id: short-sign-in
+    attribute: security
+    scenario: A token gets into the wrong hands.
+    measure: An access token ends after 60 minutes and a refresh token after 7 days by default 
+      (djangoerp/settings/base.py:187)
+    elements:
+      - web-accounts
+constraints:
+  - id: master-data-knows-no-documents
+    description: Modules depend downward only. Accounts, partners and products know nothing about orders and 
+      invoices (docs/ARCHITECTURE.md:9).
+    source:
+      tag: master-data
+    target:
+      tag: document
+  - id: documents-know-no-planning
+    description: Orders and invoices know nothing about planning (docs/ARCHITECTURE.md:9).
+    source:
+      tag: document
+    target:
+      tag: planning

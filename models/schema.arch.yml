@@ -119,3 +119,65 @@ relations:
     to: schema-lint
     label: checks this repository
     technology: Python
+  - from: schema-bench
+    to: schema-lint
+    kind: depends
+    label: reads a map the same way
+    technology: Python
+  - from: ci
+    to: schema-dist
+    label: checks the list of copied files
+    technology: Python
+  - from: author
+    to: schema-dist
+    label: writes and checks the list
+    technology: CLI
+flows:
+  - id: keep-a-map-true
+    name: A change keeps the map true
+    description: A person or an agent changes a folder, and the linter compares the map with it. See 
+      tools/schema_lint.py and .github/workflows/ci.yml.
+    steps:
+      - from: author
+        to: spec
+        message: reads how a map is written
+      - from: author
+        to: schema-lint
+        message: checks the repository, with --fix to add or remove rows
+      - from: schema-lint
+        to: author
+        message: errors and warnings, each with its file
+        kind: return
+      - from: ci
+        to: schema-lint
+        message: the same check on every push, where a warning fails too
+  - id: copies-stay-the-same
+    name: A copy in another repository stays the same
+    description: Other repositories copy single files. A list of hashes says if a copy is still current. See 
+      tools/schema_dist.py and DISTRIBUTION.yml.
+    steps:
+      - from: author
+        to: schema-dist
+        message: writes the list again after a change to a copied file
+      - from: ci
+        to: schema-dist
+        message: fails when the list and the files disagree
+      - from: schema-dist
+        to: schema-lint
+        message: hashes the file that others copy
+      - from: schema-dist
+        to: consumers
+        message: compares their copies with the list
+      - from: schema-dist
+        to: author
+        message: which copy is old or changed
+        kind: return
+qualities:
+  - id: copy-one-file
+    attribute: compatibility
+    scenario: A repository copies only the linter.
+    measure: It runs on Python 3.10 or later with the standard library alone (NFR1, PRD.md:96).
+    elements:
+      - schema-lint
+      - schema-dist
+      - schema-bench

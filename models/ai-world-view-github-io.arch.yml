@@ -40,6 +40,7 @@ elements:
       and watches builds, keys and spend.
     technology: GitHub Actions
     parent: ai-world-view-github-io
+    zone: private
   - id: wf-ai-content-review
     kind: component
     type: pipeline
@@ -203,6 +204,7 @@ elements:
     type: user
     name: Reader
     description: Browses the countries and how they grow.
+    zone: public
   - id: github-pages
     kind: system
     type: system
@@ -295,6 +297,7 @@ relations:
     label: writes articles
     technology: HTTPS
     encrypted: true
+    authenticated: true
   - from: ci
     to: country-repositories
     kind: writes
@@ -307,6 +310,21 @@ relations:
     kind: writes
     label: refreshes the ledger pages
     technology: Git
+  - from: wf-orchestrate
+    to: wf-grow-lineage
+    kind: publishes
+    label: starts it once for each country
+    technology: workflow_dispatch
+  - from: country-repositories
+    to: github-pages
+    label: are built and served by
+    technology: Jekyll
+  - from: ci
+    to: github-pages
+    kind: reads
+    label: checks that every site was built and answers
+    technology: HTTPS
+    encrypted: true
 views:
   - id: landscape
     name: Landscape
@@ -317,3 +335,65 @@ views:
     name: CI components
     kind: component
     scope: ci
+decisions:
+  - id: record-architecture-decisions
+    title: Record architecture decisions
+    status: accepted
+    context: Decisions that are hard to reverse (stack, data model, security model, public interfaces) get 
+      made in issues, PR threads and chat, and the reasoning is lost. New contributors, human or agent, then 
+      re-open settled questions or undo them by accident.
+    options:
+      - '**A single `DECISIONS.md` log** — harder to link, review and supersede one decision at a time.'
+      - '**Decisions in issues only** — not versioned with the code, and lost when the tracker changes.'
+    decision: Record every such decision as an Architecture Decision Record in `docs/adr/NNNN-slug.md`, in the
+      fleet format (decision D2 of the bamr87 SDLC harmonization), indexed in `docs/adr/README.md`, and merged
+      in or before the PR that implements it. `AGENTS.md § Conventions` points here.
+    consequences: "- The reason behind each lasting choice is one link away.\n- Agents can check a proposed change
+      against accepted ADRs before making it.\n\n- A small writing cost on the PRs that need an ADR."
+    source: docs/adr/0001-record-architecture-decisions.md
+flows:
+  - id: grow
+    name: A country grows
+    description: 'The hub decides what grows, and the repository of the country only holds content. A switch stops
+      everything. Files: .github/workflows/orchestrate.yml, grow-lineage.yml and pages-deploy-sentinel.yml in the
+      same folder, lineage/policy.yml.'
+    steps:
+      - from: wf-orchestrate
+        to: jekyll
+        message: 'on request: refreshes the ledger and takes the 4 countries that waited longest'
+      - from: wf-orchestrate
+        to: wf-grow-lineage
+        message: one run for each country
+        kind: async
+      - from: wf-grow-lineage
+        to: country-repositories
+        message: takes the content of the country, and adds the rules and the seed
+      - from: wf-grow-lineage
+        to: anthropic-api
+        message: 'asks three models in turn: draft, expand, improve'
+      - from: wf-grow-lineage
+        to: country-repositories
+        message: checks the dates and pushes the articles to main
+      - from: country-repositories
+        to: github-pages
+        message: are built and served
+      - from: wf-pages-deploy-sentinel
+        to: github-pages
+        message: 'every 6 hours: was each site built, and does it answer?'
+        kind: async
+qualities:
+  - id: cost-of-a-run
+    attribute: cost
+    scenario: One country grows once.
+    measure: At most 50 US dollars for the three passes, and 120 minutes 
+      (.github/workflows/grow-lineage.yml:174, 261, 276, 291).
+    elements:
+      - wf-grow-lineage
+      - anthropic-api
+  - id: network-size
+    attribute: cost
+    scenario: The network adds a new country by itself.
+    measure: It stops at 16 members (lineage/policy.yml:55).
+    elements:
+      - wf-plant-lineage
+      - country-repositories

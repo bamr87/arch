@@ -248,6 +248,25 @@ relations:
     to: material-maker
     label: exports materials
     technology: Docker
+  - from: ci
+    to: godot
+    label: checks every project in the same image
+    technology: Docker
+  - from: godot
+    to: framework
+    kind: reads
+    label: checks and tests
+    technology: Godot, headless
+  - from: godot
+    to: leap
+    kind: reads
+    label: checks, tests and starts, as every game
+    technology: Godot, headless
+  - from: material-maker
+    to: orb-run
+    kind: writes
+    label: writes materials and textures
+    technology: files
 views:
   - id: landscape
     name: Landscape
@@ -258,3 +277,107 @@ views:
     name: CI components
     kind: component
     scope: ci
+decisions:
+  - id: record-architecture-decisions
+    title: Record architecture decisions
+    status: accepted
+    context: Decisions that are hard to reverse (stack, data model, security model, public interfaces) get 
+      made in issues, PR threads and chat, and the reasoning is lost. New contributors, human or agent, then 
+      re-open settled questions or undo them by accident.
+    options:
+      - '**A single `DECISIONS.md` log** — harder to link, review and supersede one decision at a time.'
+      - '**Decisions in issues only** — not versioned with the code, and lost when the tracker changes.'
+    decision: Record every such decision as an Architecture Decision Record in `docs/adr/NNNN-slug.md`, in the
+      fleet format (decision D2 of the bamr87 SDLC harmonization), indexed in `docs/adr/README.md`, and merged
+      in or before the PR that implements it. `AGENTS.md § Conventions` points here.
+    consequences: "- The reason behind each lasting choice is one link away.\n- Agents can check a proposed change
+      against accepted ADRs before making it.\n\n- A small writing cost on the PRs that need an ADR."
+    source: docs/adr/0001-record-architecture-decisions.md
+  - id: shellkeep-original-content
+    title: Shellkeep original content
+    status: accepted
+    source: docs/adr/0002-shellkeep-original-content.md
+  - id: retro-studio-toolkit
+    title: A pinned retro studio toolkit installed into the workspace
+    date: '2026-11-13'
+    context: The pilot is a retro, pixelated top-down action RPG. Godot covers the engine, but a game like 
+      that also needs a pixel editor, a tile or level editor, a chiptune tracker and a sound-effect generator,
+      plus importers that bring maps into Godot. The workstation runs SteamOS, whose root filesystem is 
+      read-only and replaced on every update, and Claude Code runs there inside the VS Code Flatpak. Tools 
+      installed by hand drift between machines and versions, and nothing would prove they still start.
+    options:
+      - "**Flatpaks from Flathub** — no pinning or checksums under the workspace's control, several tools are missing
+        or unofficial there, and the Flatpak Godot editor would not match the engine pin."
+      - '**A distrobox with distribution packages** — versions follow the distribution, not the manifest, and it
+        adds a container to start before every tool.'
+      - '**Docker images per tool** — GUI tools in containers need display, GPU and audio passthrough for little
+        gain.'
+      - '**Linking importers into games like `godot_ai`** — that works for an optional editor aid, but importers
+        are build inputs, and a link to a gitignored tree breaks CI.'
+    decision: "- Pin every tool in one manifest, `tools/studio-tools.tsv`: version, URL, SHA-256, licence, kind
+      and entry point.\n- `tools/install_studio.sh` fetches each into the gitignored `.studio-bin/` (apps) or `vendor/`
+      (Godot addons), refuses any download whose checksum does not match, extracts AppImages so they need no FUSE,
+      and writes a launcher per tool. Nothing is written outside the workspace.\n- `tools/studio.sh` launches tools
+      (on the host when called from a Flatpak sandbox), runs a headless start check (`doctor`), writes opt-in menu
+      entries for Steam, and copies a pinned Godot importer into a game."
+    consequences: "- One command gives any Linux workstation the same toolkit, verified against upstream digests,
+      and one more removes it.\n- The SteamOS root stays untouched, and everything survives OS updates because it
+      lives in `$HOME`.\n- Bumping a tool is a reviewed one-line diff.\n\n- About 1.2 GB per checkout, and Linux
+      x86_64 only.\n- Three pins (LDtk, LÖVE, the LDtk importer) are trust-on-first-use, because those releases
+      publish no digest.\n- Launchers hold absolute paths, so a moved checkout needs `tools/install_studio.sh --force`.\n\
+      - Upstream releases do not track the workspace's engine pin; the LDtk importer dates from Godot 4.3 and is
+      only known to load on 4.7."
+    source: docs/adr/0003-retro-studio-toolkit.md
+flows:
+  - id: verify-a-change
+    name: A change to a game is checked
+    description: 'A laptop and CI run the same image, so they agree. The game here is one example. Files: tools/verify.sh,
+      tools/docker.sh, .github/workflows/ci.yml.'
+    steps:
+      - from: game-developer
+        to: godot
+        message: tools/docker.sh verify
+      - from: godot
+        to: framework
+        message: loads every script inside a running engine
+      - from: leap
+        to: framework
+        message: takes the shared add-on through its link
+      - from: godot
+        to: leap
+        message: runs its tests, then starts it without a window
+      - from: godot
+        to: game-developer
+        message: the first stage that failed, or all passed
+        kind: return
+      - from: wf-ci
+        to: godot
+        message: 'on a pull request: the same for every project'
+  - id: export-a-material
+    name: A material gets into a game
+    description: 'Files: tools/mm.sh, docker/compose.yml.'
+    steps:
+      - from: game-developer
+        to: material-maker
+        message: tools/mm.sh with a material graph
+      - from: material-maker
+        to: orb-run
+        message: writes the textures, and the material when there is none yet
+      - from: game-developer
+        to: godot
+        message: starts the game to look at it
+qualities:
+  - id: same-assets
+    attribute: reliability
+    scenario: The placeholder art is made again on another machine.
+    measure: Every file is identical, byte for byte, or CI fails (AGENTS.md:119, .github/workflows/ci.yml:83).
+    elements:
+      - wf-ci
+  - id: one-engine-version
+    attribute: maintainability
+    scenario: The Godot version changes.
+    measure: It is set in one place, tools/lib.sh, and the check fails when another place differs (PRD.md:99, 
+      NFR1).
+    elements:
+      - godot
+      - framework

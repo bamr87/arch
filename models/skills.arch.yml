@@ -151,3 +151,26 @@ relations:
     to: validate
     label: ships with the fine-tuning skill
     technology: Python
+  - from: ci
+    to: docs-site
+    kind: calls
+    label: deploys the built page to GitHub Pages
+    technology: GitHub Actions
+flows:
+  - id: publish-the-catalogue
+    name: A skill reaches a developer
+    description: 'The page is built from the skill files into docs/, and that folder is deployed. Files: docs-site/package.json,
+      docs-site/scripts/extract-skills.ts, docs-site/astro.config.mjs, .github/workflows/deploy-pages.yml.'
+    steps:
+      - from: docs-site
+        to: catalogue
+        message: reads the name and description of each skill at build time
+      - from: ci
+        to: docs-site
+        message: deploys docs/ when it changes on main
+      - from: developer
+        to: docs-site
+        message: finds a skill and copies the install command
+      - from: developer
+        to: catalogue
+        message: installs the skill

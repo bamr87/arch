@@ -168,6 +168,7 @@ elements:
       a switch and ends in a pull request.'
     technology: GitHub Actions
     parent: lifehacker-dev
+    zone: private
   - id: wf-agent-review
     kind: component
     type: pipeline
@@ -573,11 +574,13 @@ elements:
     type: user
     name: Reader
     description: Reads hacks, tool reviews, field notes and the news.
+    zone: public
   - id: maintainer
     kind: person
     type: user
     name: Maintainer
-    description: Reviews and merges what the agents draft. Nothing reaches main without a merge.
+    description: Reviews and merges what the agents draft. When the switch for it is on, green pull requests 
+      of the bots that change only content or data merge by themselves.
   - id: ai-client
     kind: person
     type: user
@@ -903,6 +906,7 @@ relations:
     label: drafts content and fixes
     technology: HTTPS
     encrypted: true
+    authenticated: true
   - from: ci
     to: news-sources
     kind: calls
@@ -929,6 +933,17 @@ relations:
     label: theme
     technology: Jekyll
     source: agencies/year-of-ai/hub/_config.yml
+  - from: wf-pipeline
+    to: wf-auto-merge
+    kind: publishes
+    label: starts it when the checks have finished
+    technology: workflow_run
+  - from: ci
+    to: github-pages
+    kind: reads
+    label: checks the live pages after a deploy
+    technology: HTTPS
+    encrypted: true
 views:
   - id: landscape
     name: Landscape
@@ -965,3 +980,400 @@ views:
       - anthropic-api
       - news-sources
       - bamr87-zer0-mistakes
+decisions:
+  - id: record-architecture-decisions
+    title: Record architecture decisions
+    status: accepted
+    context: Decisions that are hard to reverse (stack, data model, security model, public interfaces) get 
+      made in issues, PR threads and chat, and the reasoning is lost. New contributors, human or agent, then 
+      re-open settled questions or undo them by accident.
+    options:
+      - '**A single `DECISIONS.md` log** — harder to link, review and supersede one decision at a time.'
+      - '**Decisions in issues only** — not versioned with the code, and lost when the tracker changes.'
+    decision: Record every such decision as an Architecture Decision Record in `docs/adr/NNNN-slug.md`, in the
+      fleet format (decision D2 of the bamr87 SDLC harmonization), indexed in `docs/adr/README.md`, and merged
+      in or before the PR that implements it. `AGENTS.md § Conventions` points here.
+    consequences: "- The reason behind each lasting choice is one link away.\n- Agents can check a proposed change
+      against accepted ADRs before making it.\n\n- A small writing cost on the PRs that need an ADR."
+    source: agencies/ai-world-view/hub/docs/adr/0001-record-architecture-decisions.md
+  - id: record-architecture-decisions-agencies
+    title: Record architecture decisions
+    status: accepted
+    context: Decisions that are hard to reverse (stack, data model, security model, public interfaces) get 
+      made in issues, PR threads and chat, and the reasoning is lost. New contributors, human or agent, then 
+      re-open settled questions or undo them by accident.
+    options:
+      - '**A single `DECISIONS.md` log** — harder to link, review and supersede one decision at a time.'
+      - '**Decisions in issues only** — not versioned with the code, and lost when the tracker changes.'
+    decision: Record every such decision as an Architecture Decision Record in `docs/adr/NNNN-slug.md`, in the
+      fleet format (decision D2 of the bamr87 SDLC harmonization), indexed in `docs/adr/README.md`, and merged
+      in or before the PR that implements it. `AGENTS.md § Conventions` points here.
+    consequences: "- The reason behind each lasting choice is one link away.\n- Agents can check a proposed change
+      against accepted ADRs before making it.\n\n- A small writing cost on the PRs that need an ADR."
+    source: agencies/year-of-ai/hub/docs/adr/0001-record-architecture-decisions.md
+  - id: centralized-growth-orchestration
+    title: Centralized growth orchestration in the hub
+    status: accepted
+    date: '2026-06-18'
+    context: "The `year-of-ai` org is a set of **self-growing knowledge bases** — one repo per year (`1776`, `1777`,
+      `1778`, `2005`–`2011`, …). Each researches and writes its own encyclopedic content one daily *tick* at a time,
+      and each publishes its own GitHub Pages site.\n\nThe original model was **per-repo orchestration**: every
+      year repo carried its own copy of the full growth toolkit — `grow.yml` (a daily cron), `lifecycle.yml` (policy
+      + state machine), `seed.md` (concept + Evolution Log), and the complete `.github/` + `.claude/` agent framework
+      (skills, prompts, agents, scripts). A \"driver\" repo forward-pollinated framework changes to the others peer-to-peer
+      via `lineage.sh`.\n\nForces at play:"
+    options:
+      - '**B1 — adapter + staging (chosen):** year `.claude/` = pointers; hub `lineage/framework/` = canonical;
+        staged into `.github/` at tick time. Lean repos, true centralization.'
+      - '**B2 — sync framework INTO each `.claude/` and publish it:** "true sync." Makes the canonical toolkit live
+        in each repo.'
+      - '**B3 — drop staging, year `.claude/` is authoritative; hub copy is reference only:** *Rejected:* the adapters
+        dangle (they point at `.github/` files that would no longer exist at tick time), **breaking growth**, and
+        it abandons the "centralize the framework in the hub" goal.'
+    decision: "**Centralize all growth orchestration in the hub** (`year-of-ai.github.io`). The hub owns *what grows,
+      how, and when*; year repos own *only their content + Pages*.\n\nHub holds:\n- `lineage/seeds/<year>.md` —
+      each year's concept (§1) + Evolution Log (§8, the tick clock).\n- `lineage/policy.yml` — model tiers + cadence
+      + auth contract.\n- `lineage/framework/` — the **canonical** agent toolkit (Copilot layout: `prompts/`, `skills/`,
+      `agents/`, `instructions/`, `scripts/`, `workflows/`).\n- `.github/workflows/orchestrate.yml` — daily scheduler
+      (refresh ledger → dispatch a grow tick per repo).\n- `.github/workflows/grow-lineage.yml` — the growth engine
+      (grows one repo/run)."
+    consequences: "**Harder / watch-outs**\n- The adapter→staging indirection is easy to misread. (During this work
+      it was twice mis-assessed as \"inert dead weight\" before the adapter delegation was traced — hence this ADR.)
+      **Do not** \"sync framework into `.claude/`\" or drop the staging without re-reading this.\n- The hub is a
+      single point of failure for growth, and cross-repo writes depend on `LIFECYCLE_PAT`. If it's unset, the hub
+      tracks but does not grow.\n- Agent-written artifacts can drift in format. The first live tick wrote its §8
+      entry as an `h2` instead of `h3`, which the ledger parser missed (fixed: the parser now tolerates h2/h3 and
+      the enhance prompt pins the exact format)."
+    elements:
+      - '1776'
+      - '1777'
+      - '1778'
+      - '2005'
+      - '2011'
+    source: agencies/year-of-ai/hub/lineage/decisions/ADR-0001-centralized-growth-orchestration.md
+  - id: tangential-era-spawning
+    title: Tangential new-era spawning
+    status: accepted
+    date: '2026-06-18'
+    context: "Under the perpetual-growth model (ADR-0001), repos are never consolidated, archived, or deleted —
+      the lineage only ever grows. The original intent was that **new eras spawn tangentially from the frontier**:
+      as the newest knowledge base matures, the hub plants a fresh repo whose subject is *related to, but distinct
+      from*, the frontier — so the lineage branches outward into adjacent territory rather than looping or stalling.\n\
+      \nThis is the **one unbuilt capability**. Today all 10 repos (1776–1778, 2005–2011) are growing, but the network
+      can only deepen what exists; it cannot widen.\n\nWhat already exists and can be reused:"
+    decision: 'Add a **`plant-lineage`** capability to the hub: a gated, two-part operation that spawns one new
+      era per invocation.'
+    consequences: "**Harder / watch-outs**\n- Creating public repos is outward-facing and effectively irreversible
+      — hence the dry-run default + two-key confirm + human approval of the subject.\n- `lineage/repo-template/`
+      becomes a third thing to keep current alongside `seeds/` and `framework/`; if the adapter contract changes,
+      update it too.\n- The `decide` pass needs guardrails so \"tangential\" doesn't drift into off-mission or duplicate
+      subjects (validate id uniqueness; show the proposal)."
+    elements:
+      - '1776'
+      - '2012'
+    source: agencies/year-of-ai/hub/lineage/decisions/ADR-0002-tangential-era-spawning.md
+  - id: self-improving-agent-fleet
+    title: The self-improving agent fleet — models watching models
+    date: '2026-06-18'
+    context: "ADR-0001/0002 made the org self-growing and self-spawning. But today the central engine runs **only**
+      the 3-tier grow tick (plus `plant-lineage` on demand). Two consequences:\n\n- The framework's own self-improvement
+      mechanisms — `learn`, `pollinate`, `distill`, `evolve`, `check-lifecycle` — were authored for the **old per-repo
+      model** and are **dormant**: not wired into `orchestrate.yml` / `grow-lineage.yml`.\n- There is **no routine
+      layer** that reviews what the agents publish, monitors cost / quality / failure, keeps repos aligned to policy,
+      fixes drift, or improves the framework from telemetry. The system can grow, but it cannot yet *watch or improve
+      itself*."
+    decision: "A fleet of **24 routine agents** across the seven functions (**review · update · fix · learn · align
+      · evolve · monitor**), forming a closed self-improvement loop. Each agent is tagged by origin — 🆕 **net-new**,
+      ♻️ **rewire-dormant** (wiring an existing-but-dormant mechanism into the central model), or ⬆️ **upgrade-tool**
+      (making an existing deterministic tool agentic).\n\n**Operating doctrine (non-negotiable):**\n\n- **PR-not-direct**
+      for every mutation. The *only* direct committer is `telemetry-ledger-collector` — append-only, scoped to the
+      data path."
+    consequences: "- **Easier:** the system gains eyes and a memory — it can detect regressions, learn from its
+      own telemetry to get cheaper each cycle, and keep 11+ repos aligned to one canon without a human babysitting
+      each tick.\n- **Harder / watch-outs:** a meta-layer is itself attack/feedback surface — hence the quarantine,
+      the kill-switch, serialized writes, human gates on the riskiest mutations, and `fleet-meta-auditor` (who watches
+      the watchers) with an external heartbeat so its own death isn't silent."
+    source: agencies/year-of-ai/hub/lineage/decisions/ADR-0003-self-improving-agent-fleet.md
+  - id: organizational-genome
+    title: The organizational genome — replantable model DNA
+    status: accepted
+    date: '2026-06-18'
+    context: "The \"seed\" used to mean two small things: a per-member `lineage/seeds/<id>.md` (one knowledge base's
+      DNA) and the old per-repo `seed-package/`. But the *whole organizational model* — centralized orchestration
+      (ADR-0001), tangential spawning (ADR-0002), the self-improvement fleet (ADR-0003), the framework, the policy,
+      the hub site — was only ever instantiated for one concept (\"years of AI\") in one org. Standing it up for
+      a new concept (e.g. *countries*) meant re-deriving all of it."
+    options:
+      - "**A — keep `seed-package/` as the bootstrap kit.** Rejected: it bootstraps *one repo*, not the org model,
+        and (like all bootstrap kits) silently drifts. It is superseded; its concept-bearing parts now live in the
+        genome's `override` tier."
+      - '**B — a one-shot "fork and find/replace" doc.** Rejected: no contract, no drift protection, and a blind
+        gsub mangles SVG labels and prose (hence the `regenerate` tier + the leak gate).'
+      - "**C — the genome with a manifest + tiered transplant + a CI sync gate (chosen).** Minimal human surface
+        (one manifest), complete (every asset classified), and self-checking (the gate can't let it rot)."
+    decision: "Add `genome/` — the organizational genome — alongside `lineage/`:\n\n- **One concept manifest** (`genome/genome.yml`,
+      contract `schema.json`) isolates the entire concept-delta into ~9 required fields. `genome.example.countries.yml`
+      is a complete worked fill — the proof of abstraction.\n- **A 4-tier transplant inventory** (`manifest.yml`)
+      classifies every concept-bearing asset: `transplant` (agnostic, verbatim), `template` (tokenized via a literal→`{{TOKEN}}`
+      map), `override` (templated overlay), `regenerate` (narrative re-authored by a genesis agent). Everything
+      else is `ignore`d."
+    consequences: "- **Easier:** a new concept is a manifest fill, not a rebuild; the model's improvements (every
+      ADR-0003 agent, every framework edit) propagate to the genome under CI pressure, so a planted org inherits
+      the *current* model.\n- **Harder / watch-outs:** the genome is a third surface to keep current (mitigated
+      by the gate); the executable planter creates public org infrastructure, so — like ADR-0002 — it runs only
+      on an explicit go.\n- **Irreducibly human:** creating the GitHub org and minting the three secrets. Everything
+      else is automatable."
+    source: agencies/year-of-ai/hub/lineage/decisions/ADR-0004-organizational-genome.md
+  - id: docs-warden
+    title: docs-warden — documentation coverage as a fleet agent
+    status: accepted
+    date: '2026-06-18'
+    context: 'Across this build the hub accumulated workflows, scripts, ADRs, a genome, and a fleet — and documentation
+      drifted: e.g. `plant-lineage.rb` and several new workflows (`codeql`, `framework-pr-reviewer`) shipped without
+      a CLAUDE.md entry, and `.github/config/environment.yml` pins Ruby 3.2 while every workflow inlines 3.3. The
+      existing reviewers cover only slices: `ai-content-review` (pages prose), `framework-pr-reviewer` (framework
+      safety), `genome-sync` (genome drift). Nothing guaranteed that **every change is matched by a doc update**
+      — the goal of complete coverage of all changes/improvements/additions.'
+    decision: "Add **docs-warden**, an ADR-0003 fleet agent (UPDATE/GOVERN stage) for the hub's own doc surface,
+      in four files:\n\n- `.github/config/docs_warden.yml` — the editable **change→doc coverage map**, the doc-exempt
+      predicate, the bot-commit allowlist, and the `enforcement` knob.\n- `scripts/docs-warden.rb` — the deterministic
+      engine: `--base` (PR coverage) + `--census` (drift); `--json`/`--summary`/`--check`.\n- `.github/workflows/docs-warden.yml`
+      — **gate** (PR), **sweep** (weekly + manual drift census → an issue), kill-switch aware.\n- `.github/instructions/docs-warden.instructions.md`
+      — the contract."
+    consequences: "- **Easier:** undocumented changes become visible (the warden caught its own predecessors' gaps
+      — `codeql.yml`, `framework-pr-reviewer.yml` — on first run), and adding a new surface to the map is itself
+      a tracked change, so the map can't silently rot.\n- **Watch-outs:** the map must be extended when a genuinely
+      new surface appears (the UNKNOWN-surface note is the forcing function). An auto-drafting companion-doc-PR
+      mode is deferred (a second mutation surface; doc-only allowlist if ever built)."
+    source: agencies/year-of-ai/hub/lineage/decisions/ADR-0005-docs-warden.md
+  - id: operational-hardening-and-cadence
+    title: Operational hardening & growth cadence
+    status: accepted
+    date: '2026-07-06'
+    decision: "1. **Publish gate for front matter** — `scripts/normalize-front-matter-dates.rb` deterministically
+      normalizes `date:` values (range → start date, bare year → `YYYY-01-01`, prose → ISO) and the grow tick refuses
+      to publish anything still unparseable. The same script is the one-shot repair tool for existing member content.\n\
+      2. **Sentinel measures builds, not just liveness** — it now uses `LIFECYCLE_PAT` for the cross-repo Pages-builds
+      API, treats `errored`, `stuck-building` (>90 min) and `unreadable` as unhealthy, and auto-closes its sticky
+      issue on recovery (matching its sibling watchers)."
+    consequences: "- Slower per-member growth by design (a policy knob, not a code change, to revert).\n- ~~Theme
+      fixes no longer arrive automatically — bumping the pin is a deliberate, reviewable act.~~ **Superseded 2026-08-18**
+      (see decision 5): theme fixes arrive automatically again, and an upstream regression does too.\n- The old
+      lifecycle surfaces remain on disk but out of ticks; removing them entirely (and pruning the matching member
+      `.claude` adapter commands) is follow-up work."
+    source: agencies/year-of-ai/hub/lineage/decisions/ADR-0006-operational-hardening-and-cadence.md
+  - id: maturity-gated-auto-spawning
+    title: Maturity-gated automatic spawning
+    status: accepted
+    date: '2026-07-29'
+    context: 'ADR-0002 built tangential spawning as a **manual** two-key operation (a human or model authors the
+      seed, then `plant-lineage.rb --apply --confirm <id>`) and explicitly deferred automation: *"Once proven, a
+      later ADR can gate automatic spawning on a frontier-maturity signal (e.g. the newest repo passing a tick/coverage
+      threshold)."* The manual path is proven (`2012` was spawned this way and is growing), and the owner has asked
+      for the deferred capability: the lineage should **widen on its own** — a new member repo after so many growth
+      cycles — in this hub and in every org planted from this model (the ai-world-view hub adopts it in the same
+      change, spawning new country repos beyond `japan`).'
+    decision: "Automatic spawning is **policy-gated, maturity-gated, and self-regulating**:\n\norchestrate.yml (daily)
+      plant-lineage.yml ────────────────────── ──────────────────────────────── after grow dispatch, compute: →
+      RE-VERIFY the same gate from a spawn.enabled fresh checkout (never trust the AND every member's ticks_logged
+      dispatcher; not-due = clean no-op) >= spawn.frontier_ticks DECIDE (policy `distill` model): AND roster < spawn.max_members
+      author ONE tangential seed if due → dispatch plant-lineage validate: exactly one new seed, -f auto=true valid
+      slug, §8 empty, else abort PLANT: plant-lineage.rb --apply commit seed to hub main (AFTER the repo exists)"
+    consequences: "**Easier** — the lineage widens without operator attention, at a rate the policy controls; planted
+      orgs (ai-world-view) inherit the same behavior with only concept-level prompt differences (tangential *country*,
+      no-web rule).\n\n**Harder / watch-outs** — public repo creation is still effectively irreversible: the cap,
+      the kill-switch, the idempotent planter, and the one-repo-per-run rule are the containment. The DECIDE pass
+      consumes a frontier-model call per spawn (rare by construction). `LIFECYCLE_PAT` must hold org repo-creation
+      scope; `secret-expiry-watch` already probes it daily."
+    elements:
+      - '2012'
+    source: agencies/year-of-ai/hub/lineage/decisions/ADR-0007-maturity-gated-auto-spawning.md
+  - id: illustrate-v2-plan
+    title: Illustrate v2 — closing the loop on year-of-ai banner art
+    status: accepted
+    date: '2026-10-19'
+    source: agencies/year-of-ai/hub/lineage/decisions/ADR-0008-illustrate-v2-plan.md
+  - id: looped-engine-native-illustration
+    title: Looped, engine-native banner illustration
+    date: '2026-10-19'
+    context: The grow tick's Illustrate step authors SVG banners one-shot with no render, lint, or review, 
+      through a hub-vendored script (`scripts/claude_svg_banner.py` + the `generate-preview-images.sh` ladder)
+      that contradicts the engine's own authoring rules (the hub brief asks for headline `<text>`, the 
+      engine's provider forbids it) and violates the zer0 stack contract ("no copied Python or bash 
+      generators"). The engine, `zer0-image-generator`, has carried a complete authoring loop since 0.6.0 and 
+      a native `claude` provider since 0.8.0, used only interactively.
+    decision: The engine's `claude` provider becomes a **plan → author → shape → look → critique** loop with 
+      policy-controlled rounds and a strict-lint gate; text is authored as `<text>` and converted to paths at 
+      commit; style cards and era palettes replace the prose style string; each banner emits a telemetry 
+      record the self-improvement fleet watches. The hub consumes this through the gem only and deletes its 
+      vendored companion.
+    consequences: "- ~3–4× model calls per banner at `rounds: 1` (plan, author, critique, at most one edit + re-critique),
+      bounded by `preview.cost_cap_usd_per_tick` (the engine's run-wide `claude_budget_usd`, shared across workers).\n\
+      - A rasterizer on the runner (`npm i -g @resvg/resvg-js-cli`), used to LOOK — the hub keeps committing SVG
+      (`rasterizer: none`); the loop's `look_rasterizer` is independent of the output format.\n- Banners that are
+      font-independent, lint-clean, and seen at thumbnail size before they ship; one code path for dev and prod,
+      so the two cannot drift again."
+    source: agencies/year-of-ai/hub/lineage/decisions/ADR-0008-looped-engine-native-illustration.md
+  - id: record-architecture-decisions-docs
+    title: Record architecture decisions
+    status: accepted
+    context: Decisions that are hard to reverse (stack, data model, security model, public interfaces) get 
+      made in issues, PR threads and chat, and the reasoning is lost. New contributors, human or agent, then 
+      re-open settled questions or undo them by accident.
+    options:
+      - '**A single `DECISIONS.md` log** — harder to link, review and supersede one decision at a time.'
+      - '**Decisions in issues only** — not versioned with the code, and lost when the tracker changes.'
+    decision: Record every such decision as an Architecture Decision Record in `docs/adr/NNNN-slug.md`, in the
+      fleet format (decision D2 of the bamr87 SDLC harmonization), indexed in `docs/adr/README.md`, and merged
+      in or before the PR that implements it. `AGENTS.md § Conventions` points here.
+    consequences: "- The reason behind each lasting choice is one link away.\n- Agents can check a proposed change
+      against accepted ADRs before making it.\n\n- A small writing cost on the PRs that need an ADR."
+    source: docs/adr/0001-record-architecture-decisions.md
+  - id: agencies
+    title: lifehacker.dev holds its sub-agencies' site trees; zer0-CMS is the platform
+    status: accepted
+    date: '2026-11-22'
+    context: "The maintainer's direction, in their words: \"review the site directory in zer0-cms, and consolidate/migrate
+      all the content into lifehacker.dev as different sub-agencies. the goal is to transform lifehacker as the
+      content source, and zer0-CMS is the platform. year-of-ai and ai-world-view should also be under lifehacker.
+      the zer0 demosites should stay in zer0-cms.\""
+    options:
+      - "**Fold each agency into this site's one Jekyll build, as sections.** Not chosen now: it means rewriting
+        every agency page to this site's front matter and gates, and the agencies have their own voices and structures."
+      - '**Keep the sites as separate repositories, joined as submodules.** Not chosen: it consolidates nothing,
+        and the content would still be written and reviewed in every one of its source repositories.'
+      - "**Carry git history across.** Not chosen: zer0-CMS's `main` holds each of its trees as one squashed commit
+        already, so there is little to carry; four of the five original repositories no longer exist; the two networks'
+        repositories keep their own history for as long as they are the write side; and…"
+      - "**Move content only, and leave each site's tooling in zer0-CMS.** Not chosen: the tools resolve paths relative
+        to their own tree, so splitting them breaks them, and the platform's ledger already tracks what it must
+        absorb from each one."
+    decision: "1. **An agency is a registered, self-contained tree.** Each sub-agency is a directory under `agencies/`
+      holding one site (`agencies/<agency>/`) or, for a network, a hub and its members (`agencies/<agency>/<site>/`).
+      `_data/agencies.yml` is the registry of record: every agency's name, beat and kind, and every site's path,
+      custody, public URL and source. `scripts/ci/lint_agencies.rb` fails the harness when the registry and the
+      trees disagree."
+    consequences: "- One repository holds the fleet's content, with a written answer for every tree to \"where did
+      this come from and who writes it\".\n- The platform and the content have one boundary instead of a shared
+      directory: zer0-CMS no longer builds or gates content it does not own, and content changes no longer run the
+      platform's CI.\n- The five trees whose only maintained copy was inside the platform's monorepo now sit where
+      content is reviewed.\n\n- The repository grows by 3,764 files (about 55 MB), and a pull request that touches
+      only `agencies/` runs the full pipeline until the change classifier learns the directory."
+    source: docs/adr/0002-agencies.md
+  - id: agencies-as-collections
+    title: An agency is published as a collection of this site, under its own path; Wargames is the first
+    status: accepted
+    date: '2026-11-23'
+    context: "ADR 0002 brought the sub-agencies' site trees into `agencies/`, held and deliberately unpublished,
+      and left \"where and how agencies are published\" to the maintainer. Their answer: lifehacker.dev absorbs
+      the content, each agency as a sub-agency of this site — \"maybe as different collections? or sub-domains?
+      or news section? what makes the most logical sense?\""
+    options:
+      - '**A news section per agency.** Not chosen: see Context. The dates, the permalinks, the gate and the volume
+        all say an archive is not news.'
+      - '**Sub-domains.** Not chosen: one Pages site per repository means a repository or a host per agency, which
+        is the arrangement the move set out to end.'
+      - "**Each tree built as its own site and composed under sub-paths by a workflow.** Not chosen: it keeps every
+        tree's own configuration and URL scheme with no rewriting, but it leaves the native Pages build, runs one
+        Jekyll build per tree, and gives the agencies no shared navigation or search with the…"
+    decision: 1. **A published agency is a Jekyll collection of this site.** Its pages live in 
+      `pages/_<name>/` and are served under `/<name>/`. The collection is declared in `_config.yml` 
+      (`collections:`) with a `defaults:` scope that sets its layout, banner, sidebar and an `agency:` key 
+      naming its row in the registry.
+    consequences: "- One site, one build, one navigation and one search: a reader reaches an agency from the masthead,
+      and the agency's pages inherit the theme, the skin and every fix to them.\n- The pattern is data: the next
+      agency is a registry row, a `collections:` entry and a `defaults:` scope. The gates, the sitemap and the agencies
+      index pick it up without a code change.\n- The news stays the news. Nothing an agency files can swamp the
+      feed or the section landings."
+    elements:
+      - site-wargames
+    source: docs/adr/0003-agencies-as-collections.md
+flows:
+  - id: daily-article
+    name: The content factory writes an article and it goes live
+    description: 'Each lane has its own switch. Files: .github/workflows/content-factory.yml, pipeline.yml, auto-merge.yml,
+      deploy-verify.yml in the same folder.'
+    steps:
+      - from: wf-content-factory
+        to: site
+        message: 'every day, for each kind of content: takes the first free idea from the backlog'
+        kind: async
+      - from: wf-content-factory
+        to: anthropic-api
+        message: asks for one tested piece in the site's voice
+      - from: wf-content-factory
+        to: site
+        message: opens one pull request with the piece and its cover
+      - from: wf-pipeline
+        to: site
+        message: builds the site as GitHub Pages does and runs every check
+      - from: wf-pipeline
+        to: wf-auto-merge
+        message: finished
+        kind: async
+      - from: wf-auto-merge
+        to: site
+        message: merges when all is green and only content or data changed
+      - from: site
+        to: github-pages
+        message: is built and served from main
+      - from: wf-deploy-verify
+        to: github-pages
+        message: asks for the live pages and files an issue when one is missing
+  - id: news-for-the-wire
+    name: The Wire finds stories
+    description: 'The plan and the backlog are scripts. The model only reads and proposes. Files: .github/workflows/wire-scout.yml,
+      scripts/wire/plan_sources.rb, scripts/wire/build_backlog.rb, _data/wire/sources.yml.'
+    steps:
+      - from: wf-wire-scout
+        to: site
+        message: 'every day: which sources are due today?'
+      - from: wf-wire-scout
+        to: news-sources
+        message: reads the pages of the sources that are due
+      - from: wf-wire-scout
+        to: anthropic-api
+        message: asks for ideas, each with the address of its story
+      - from: wf-wire-scout
+        to: site
+        message: adds the new ideas to the backlog in one pull request
+      - from: maintainer
+        to: ci
+        message: merges it, unless the merge lane does
+qualities:
+  - id: page-quality
+    attribute: interaction
+    scenario: A pull request changes a page.
+    measure: Accessibility, best practices and SEO score at least 0.95, as the median of 3 runs on a phone 
+      (.github/site-quality/lighthouserc.cjs:10).
+    elements:
+      - site
+      - wf-site-quality
+  - id: article-in-time
+    attribute: cost
+    scenario: The content factory writes one piece.
+    measure: It stops after 28 minutes, and each kind of content gets at most one pull request a run 
+      (.github/workflows/content-factory.yml:107).
+    elements:
+      - wf-content-factory
+  - id: few-stories
+    attribute: cost
+    scenario: The Wire's scout proposes stories.
+    measure: At most 3 new ideas in one run (_data/wire/sources.yml:70).
+    elements:
+      - wf-wire-scout
+constraints:
+  - id: agencies-are-not-the-site
+    description: Nothing under agencies/ is built into this site. Those trees are other sites (PRD.md, NFR5; 
+      docs/adr/0002-agencies.md).
+    source:
+      id: site
+    target:
+      tag: agency
+  - id: mcp-server-stays-local
+    description: The MCP server uses no network and reads only the checkout (mcp/lifehacker-read/README.md).
+    source:
+      id: lifehacker-read
+    target:
+      id: site
+    allow: true

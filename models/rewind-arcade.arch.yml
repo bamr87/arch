@@ -113,6 +113,7 @@ elements:
     description: Automation on GitHub, started by push, pull request, workflow dispatch, issue comment.
     technology: GitHub Actions
     parent: rewind-arcade-system
+    zone: private
   - id: wf-arcade
     kind: component
     type: pipeline
@@ -293,11 +294,14 @@ elements:
     description: 'The indexed collection: games, dumps, prices and artwork.'
     technology: SQLite
     parent: rewind-arcade-system
+    zone: private
+    data: internal
   - id: player
     kind: person
     type: user
     name: Player
     description: Plays the browser games, or sets up an emulator at home.
+    zone: public
   - id: collector
     kind: person
     type: user
@@ -331,6 +335,12 @@ elements:
     description: A public dataset the catalog can download.
     external: true
     data: public
+  - id: github-pages
+    kind: system
+    type: system
+    name: GitHub Pages
+    description: Serves the browser games.
+    external: true
 relations:
   - from: cartridge_index-cli
     to: cartridge_index-config
@@ -569,6 +579,20 @@ relations:
     to: rewind-arcade-catalog
     kind: depends
     source: arcade/src/ui/Arcade.tsx
+  - from: ci
+    to: rewind-arcade
+    label: builds the site
+    technology: Vite
+  - from: ci
+    to: github-pages
+    kind: calls
+    label: deploys the site
+    technology: HTTPS
+    encrypted: true
+    authenticated: true
+  - from: rewind-arcade
+    to: github-pages
+    label: is served by
 views:
   - id: landscape
     name: Landscape
@@ -587,3 +611,79 @@ views:
     name: rewind-arcade components
     kind: component
     scope: rewind-arcade
+decisions:
+  - id: record-architecture-decisions
+    title: Record architecture decisions
+    status: accepted
+    context: Decisions that are hard to reverse (stack, data model, security model, public interfaces) get 
+      made in issues, PR threads and chat, and the reasoning is lost. New contributors, human or agent, then 
+      re-open settled questions or undo them by accident.
+    options:
+      - '**A single `DECISIONS.md` log** — harder to link, review and supersede one decision at a time.'
+      - '**Decisions in issues only** — not versioned with the code, and lost when the tracker changes.'
+    decision: Record every such decision as an Architecture Decision Record in `docs/adr/NNNN-slug.md`, in the
+      fleet format (decision D2 of the bamr87 SDLC harmonization), indexed in `docs/adr/README.md`, and merged
+      in or before the PR that implements it. `AGENTS.md § Conventions` points here.
+    consequences: "- The reason behind each lasting choice is one link away.\n- Agents can check a proposed change
+      against accepted ADRs before making it.\n\n- A small writing cost on the PRs that need an ADR."
+    source: docs/adr/0001-record-architecture-decisions.md
+flows:
+  - id: index-the-shelf
+    name: A collection becomes a page to browse
+    description: "Everything stays on the collector's computer. Files: catalog/src/cartridge_index/cli.py (cmd_build),
+      stages/ beside it, arcade/src/catalog/store.ts."
+    steps:
+      - &id001
+        from: collector
+        to: cartridge_index
+        message: cartidx build
+      - from: cartridge_index
+        to: libretro
+        message: downloads game metadata, never a game
+      - *id001
+      - from: cartridge_index-cli
+        to: cartridge_index-stages
+        message: scan the folders, find duplicates and match titles
+      - from: cartridge_index
+        to: catalog-db
+        message: stores games, dumps and prices
+      - from: rewind-arcade
+        to: cartridge_index
+        message: reads the exported data.js, which the collector drops on the page
+      - from: player
+        to: rewind-arcade
+        message: browses the collection
+  - id: publish-the-arcade
+    name: The browser games are published
+    description: 'File: .github/workflows/deploy.yml.'
+    steps:
+      - from: wf-deploy
+        to: rewind-arcade
+        message: 'after a push to main that changes arcade/: takes the emulator files and builds'
+        kind: async
+      - from: wf-deploy
+        to: github-pages
+        message: deploys the static files
+      - from: player
+        to: rewind-arcade
+        message: opens the site and plays
+constraints:
+  - id: arcade-without-catalog-code
+    description: The arcade imports no code of the catalog. It only reads its export (AGENTS.md, Do not mix 
+      stacks).
+    source:
+      under: rewind-arcade
+    target:
+      under: cartridge_index
+  - id: emulate-without-catalog
+    description: The emulator setup does not call the catalog (AGENTS.md, Do not mix stacks).
+    source:
+      id: emulate
+    target:
+      id: cartridge_index
+  - id: catalog-without-emulate
+    description: The catalog imports no code of the emulator setup (AGENTS.md, Do not mix stacks).
+    source:
+      id: cartridge_index
+    target:
+      id: emulate
