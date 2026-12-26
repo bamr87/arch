@@ -41,15 +41,44 @@ test('differences with the code can be taken into the design', async ({ page, id
   await page.getByRole('button', { name: 'code', exact: true }).click();
   await page.getByRole('button', { name: 'shop', exact: true }).click();
   await page.getByRole('button', { name: 'Compare' }).click();
-  const items = page.getByRole('listitem').filter({ has: page.getByRole('button', { name: /design/ }) });
-  await expect(items.first()).toBeVisible();
-  const before = await items.count();
-  await items
-    .first()
-    .getByRole('button', { name: /design/ })
-    .click();
-  await expect.poll(() => items.count()).toBeLessThan(before);
+  const mailer = page.getByRole('button', { name: 'Add to the design: mailer (container)' });
+  await mailer.click();
+  // What comes with it shows next: the design now has both ends of the mailer's relation.
+  await expect(page.getByRole('listitem').filter({ hasText: /^relation/ })).toHaveCount(1);
+  await expect(mailer).toHaveCount(0);
   await expect(page.getByText('Not saved')).toBeVisible();
+});
+
+test('a relation that only the code has is added to the design', async ({ page, id }) => {
+  await page.goto(`/m/${id}/drift`);
+  await page.getByRole('button', { name: 'code', exact: true }).click();
+  await page.getByRole('button', { name: 'shop', exact: true }).click();
+  await page.getByRole('button', { name: 'Compare' }).click();
+  await page.getByRole('button', { name: 'Add to the design: mailer (container)' }).click();
+  const relation = page.getByRole('listitem').filter({ hasText: /^relation/ });
+  await expect(relation).toHaveCount(1);
+  await relation.getByRole('button', { name: /^Add to the design/ }).click();
+  await expect(page.getByText('The model matches the code.')).toBeVisible();
+});
+
+test('a large data model is drawn around one entity, and whole on request', async ({ page, id, request }) => {
+  const { model, revision } = await (await request.get(`/api/v1/models/${id}`)).json();
+  for (let n = 0; n < 12; n++)
+    model.entities.push({ ...model.entities[0], id: `more-${n}`, name: `More${n}` });
+  await request.put(`/api/v1/models/${id}`, { data: model, headers: { 'If-Match': revision } });
+  await page.goto(`/m/${id}/data?select=more-3`);
+  const drawing = page.getByRole('img', { name: 'Entity diagram' });
+  await expect(drawing).toContainText('More3');
+  await expect(drawing).not.toContainText('More4');
+  await page.getByRole('button', { name: /^Show all/ }).click();
+  await expect(drawing).toContainText('More4');
+  // Wide as it is, its text stays large enough to read, and the rest is a scroll away.
+  const scale = await drawing
+    .locator('svg')
+    .first()
+    .evaluate((svg: SVGSVGElement) => svg.getBoundingClientRect().width / svg.viewBox.baseVal.width);
+  expect(scale).toBeGreaterThan(0.59);
+  expect(await drawing.evaluate((el) => el.scrollWidth > el.clientWidth && el.scrollLeft > 0)).toBe(true);
 });
 
 test('data, operations and flows feed what is generated', async ({ page, id }) => {

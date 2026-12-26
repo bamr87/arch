@@ -37,6 +37,8 @@ export function Generate() {
         ['', 'Every service'],
         ...serving.map((s): Choice => [s, model.elements.find((e) => e.id === s)?.name ?? s]),
       ];
+    if (o.kind === 'entity')
+      return [['', 'Every entity'], ...model.entities.map((e): Choice => [e.id, e.name])];
     return o.choices.map((c) => [c, c]);
   };
   const zip = async () => {

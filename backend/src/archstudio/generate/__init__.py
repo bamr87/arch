@@ -22,7 +22,7 @@ class File(BaseModel):
 class Option(BaseModel):
     id: str
     title: str
-    kind: Literal["choice", "view", "element"]
+    kind: Literal["choice", "view", "element", "entity"]
     choices: list[str] = Field(default_factory=list)
     default: str = ""
 
@@ -49,6 +49,7 @@ def _add(generator: Generator, run: Callable[[Model, Options], dict[str, str]]) 
 
 VIEW = Option(id="view", title="View", kind="view")
 ELEMENT = Option(id="element", title="Service", kind="element")
+ENTITY = Option(id="entity", title="Around entity", kind="entity")
 
 
 def _per_view(render: Callable, suffix: str) -> Callable[[Model, Options], dict[str, str]]:
@@ -56,6 +57,8 @@ def _per_view(render: Callable, suffix: str) -> Callable[[Model, Options], dict[
 
 
 def _mermaid(model: Model, options: Options) -> dict[str, str]:
+    if entity := options.get("entity"):
+        return {"entities.mmd": diagrams.mermaid_er(model.entities, entity)}
     out = _per_view(diagrams.mermaid_view, ".mmd")(model, options)
     if not options.get("view"):
         if model.entities:
@@ -94,7 +97,7 @@ _add(
         title="Mermaid",
         group="Diagrams",
         makes="Views, the entity diagram and the flows, ready for GitHub Markdown",
-        options=[VIEW],
+        options=[VIEW, ENTITY],
     ),
     _mermaid,
 )

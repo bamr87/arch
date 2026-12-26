@@ -40,6 +40,16 @@ describe('history', () => {
     expect(s().model?.elements.map((e) => e.id)).toEqual(['b']);
   });
 
+  it('follows a save made elsewhere, and undo brings back what was open', () => {
+    add('a');
+    s().markSaved(s().model!, 'r2');
+    s().follow({ id: 'x', revision: 'r3', model: blankModel('Theirs') });
+    expect([s().model?.name, s().revision, s().model === s().saved]).toEqual(['Theirs', 'r3', true]);
+    s().undo();
+    expect(s().model?.elements.map((e) => e.id)).toEqual(['a']);
+    expect(s().model).not.toBe(s().saved);
+  });
+
   it('forgets a selection that no longer exists', () => {
     add('a');
     s().select({ elements: ['a'] });

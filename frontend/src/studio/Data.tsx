@@ -1,7 +1,7 @@
 import { KeyRound, Plus, Trash2, X } from 'lucide-react';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { api, type EntityField } from '../lib/api';
-import { useLive } from '../lib/hooks';
+import { useLinked, useLive } from '../lib/hooks';
 import { freeId, removeEntity, setFieldName, STORES } from '../lib/model';
 import { useModel, useStudio } from '../lib/store';
 import { Mermaid } from '../ui/Mermaid';
@@ -37,11 +37,16 @@ const TYPE_CHOICES: Choice[] = FIELD_TYPES.map((t) => [t, t]);
 export function Data() {
   const model = useModel();
   const { edit } = useStudio();
-  const [picked, setPicked] = useState('');
+  const [picked, setPicked] = useState(useLinked().select);
   const entity = model.entities.find((e) => e.id === picked) ?? model.entities[0];
-  const drawn = useLive(model, async (m, signal) => {
-    if (!m.entities.length) return '';
-    const { files } = await api.files(m, 'mermaid', {}, signal);
+  // Past a dozen tables the whole diagram is too small to read, so it starts with what is around one.
+  const many = model.entities.length > 12;
+  const [all, setAll] = useState(false);
+  const around = many && !all ? entity?.id : undefined;
+  const ask = useMemo(() => ({ model, around }), [model, around]);
+  const drawn = useLive(ask, async ({ model, around }, signal) => {
+    if (!model.entities.length) return '';
+    const { files } = await api.files(model, 'mermaid', around ? { entity: around } : {}, signal);
     return files.find((f) => f.path === 'entities.mmd')?.content ?? '';
   });
 
@@ -253,11 +258,18 @@ export function Data() {
         </Button>
         {drawn.data && (
           <section className="mt-8">
-            <h2 className="mb-2 text-[13px] font-semibold">All entities</h2>
+            <div className="mb-2 flex items-center gap-2">
+              <h2 className="text-[13px] font-semibold">
+                {around ? `${entity.name} and what it is joined to` : 'All entities'}
+              </h2>
+              {many && (
+                <Button variant="ghost" onClick={() => setAll(!all)}>
+                  {all ? `Only around ${entity.name}` : `Show all ${model.entities.length}`}
+                </Button>
+              )}
+            </div>
             <div className="rounded-md border bg-panel p-4">
-              <div className="mx-auto max-w-3xl">
-                <Mermaid text={drawn.data} label="Entity diagram" />
-              </div>
+              <Mermaid text={drawn.data} label="Entity diagram" />
             </div>
           </section>
         )}

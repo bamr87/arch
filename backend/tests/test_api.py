@@ -147,3 +147,25 @@ def test_committed_contracts_are_current():
     assert (REPO / "docs" / "reference.md").read_text() == printed, "run tools/generated.sh"
     schema = json.loads((REPO / "schema" / "arch-model.schema.json").read_text())
     assert schema == json.loads(json.dumps(json_schema())), "run tools/generated.sh"
+
+
+def test_edits_and_revisions(client, shop):
+    made = client.post("/api/v1/models", json={"id": "shop", "model": body(shop)}).json()
+    assert client.get("/api/v1/models/shop/revision").json() == {"id": "shop", "revision": made["revision"]}
+    edit = {"op": "rename", "section": "elements", "id": "api", "to": "orders-api"}
+    r = client.post("/api/v1/edits", json={"model": body(shop), "edits": [edit]})
+    assert r.status_code == 200 and "orders-api" in {e["id"] for e in r.json()["elements"]}
+    r = client.post("/api/v1/edits", json={"model": body(shop), "edits": [{**edit, "id": "gone"}]})
+    assert r.status_code == 422 and r.json()["error"]["code"] == "edit.not_possible"
+
+
+def test_a_relation_found_by_drift_can_be_added(client):
+    files = {"compose.yml": "services: {api: {image: x, depends_on: [db]}, db: {image: 'postgres:18'}}"}
+    model = client.post("/api/v1/extractions", json={"files": files, "name": "demo"}).json()["model"]
+    model["relations"] = []
+    d = client.post("/api/v1/drift", json={"model": model, "files": files}).json()
+    assert [x["what"] for x in d["differences"]] == ["relation"]
+    after = client.post(
+        "/api/v1/adoptions", json={"model": model, "found": d["found"], "differences": d["differences"]}
+    ).json()
+    assert [(r["from"], r["to"]) for r in after["relations"]] == [("api", "db")]

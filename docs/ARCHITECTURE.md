@@ -23,7 +23,7 @@ Generated from the architecture model. Change the model and generate again.
 
 | Outside system | Purpose |
 | --- | --- |
-| AI agent | Reads and judges designs over MCP. Proposes YAML and never saves. |
+| AI agent | Does over MCP what a person does in the studio: reads, judges, draws, changes and generates designs. |
 | bamr87/bamr87 | The fleet's hub. Owns the shared CI gate and the standards this repository follows. |
 | Code repositories | The systems being designed. Read, never executed. |
 
@@ -50,7 +50,7 @@ flowchart LR
   n_repositories["Code repositories"]
   n_arch -->|"standard-ci.yml"| n_bamr87_bamr87
   n_architect -->|"draws and checks designs, extracts +2"| n_arch
-  n_agent -->|"reads and checks designs"| n_arch
+  n_agent -->|"works on designs"| n_arch
   n_arch -->|"text files, by kind"| n_repositories
 ```
 
@@ -72,7 +72,7 @@ flowchart TB
   n_ci -->|"standard-ci.yml"| n_bamr87_bamr87
   n_architect -->|"draws and checks designs"| n_arch_web
   n_architect -->|"extracts, generates +1"| n_archstudio
-  n_agent -->|"reads and checks designs"| n_archstudio
+  n_agent -->|"works on designs"| n_archstudio
   n_arch_web -->|"loads, saves +2"| n_archstudio
   n_archstudio -->|"one file per model"| n_models
   n_archstudio -->|"pages and references"| n_library
@@ -101,6 +101,7 @@ flowchart TB
       n_archstudio_model["model<br/><small>Python</small>"]
       n_archstudio_store["store<br/><small>Python</small>"]
       n_archstudio_views["views<br/><small>Python</small>"]
+      n_archstudio_edit["edit<br/><small>Python</small>"]
     end
     n_ci["CI<br/><small>GitHub Actions</small>"]
     n_models[("Model files<br/><small>YAML</small>")]
@@ -145,12 +146,23 @@ flowchart TB
   n_archstudio_store --> n_archstudio_model
   n_archstudio_views --> n_archstudio_model
   n_architect -->|"extracts, generates +1"| n_archstudio_cli
-  n_agent -->|"reads and checks designs"| n_archstudio_mcp_server
+  n_agent -->|"works on designs"| n_archstudio_mcp_server
   n_arch_web -->|"loads, saves +2"| n_archstudio_app
   n_archstudio_store -->|"one file per model"| n_models
   n_archstudio_library -->|"pages and references"| n_library
   n_archstudio_extract -->|"text files, by kind"| n_repositories
   n_ci -->|"check, drift +1"| n_archstudio_cli
+  n_archstudio_app --> n_archstudio_mcp_server
+  n_archstudio_drift --> n_archstudio_store
+  n_archstudio_mcp_server --> n_archstudio_views
+  n_archstudio_app --> n_archstudio_edit
+  n_archstudio_cli --> n_archstudio_edit
+  n_archstudio_drift --> n_archstudio_edit
+  n_archstudio_edit --> n_archstudio_checks
+  n_archstudio_edit --> n_archstudio_model
+  n_archstudio_edit --> n_archstudio_store
+  n_archstudio_edit --> n_archstudio_views
+  n_archstudio_mcp_server --> n_archstudio_edit
 ```
 
 ### Web app
@@ -299,6 +311,7 @@ _Set `runs_on` on the containers to show where they run._
 | [Read code, never run it](adr/0005-read-never-run.md) | accepted | 2026-12-23 |
 | [Listen on this computer only, without a sign-in](adr/0006-loopback-no-login.md) | accepted | 2026-12-23 |
 | [Draw the fleet from the hub's registry, and leave the fleet graph to the hub](adr/0007-beside-the-fleet-graph.md) | accepted | 2026-12-23 |
+| [Let agents do everything a person can, under the same rules](adr/0008-agents-edit.md) | accepted | 2026-12-26 |
 
 ## 10. Quality
 
@@ -319,7 +332,7 @@ _The checks found nothing above information level._
 | Term | Meaning |
 | --- | --- |
 | Architect or developer | Designs a system, or needs to understand one. |
-| AI agent | Reads and judges designs over MCP. Proposes YAML and never saves. |
+| AI agent | Does over MCP what a person does in the studio: reads, judges, draws, changes and generates designs. |
 | arch | Keeps designs as text files next to the code they describe, and moves both ways between the two. |
 | Web app | The studio in the browser: canvas, tables, checks and the YAML itself. |
 | Studio server | One Python package behind three doors: the HTTP API, the command line and MCP. It also serves the web app. |

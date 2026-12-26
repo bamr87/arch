@@ -16,7 +16,7 @@ services:
   web: {build: ./web, depends_on: [api]}
   api: {build: ./api, depends_on: [db], ports: ["127.0.0.1:8000:8000"]}
   db: {image: "postgres:18"}
-  mailer: {image: "axllent/mailpit"}
+  mailer: {image: "axllent/mailpit", depends_on: [db]}
 YAML
 
 export ARCH_MODELS_DIR="$work/models" ARCH_SOURCE_ROOTS="$work/code"

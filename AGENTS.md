@@ -29,7 +29,7 @@ docker compose up -d --build --wait && python3 tools/smoke.py       # the image,
 ## Layout
 
 - `backend/src/archstudio/model.py`: the model. Everything else depends on it and it depends on nothing.
-- `backend/src/archstudio/extract/`: code to model, one function per kind of source. `views.py`: what a view shows and where it goes. `checks.py`: rules and threats. `drift.py`: design against code. `generate/`: model to files.
+- `backend/src/archstudio/extract/`: code to model, one function per kind of source. `views.py`: what a view shows and where it goes. `checks.py`: rules and threats. `edit.py`: changes to a model, as data. `drift.py`: design against code, and taking the code's side. `generate/`: model to files.
 - `backend/src/archstudio/store.py`: model files, with comments kept and conflicts refused. `library.py`: library pages. `config.py`: `ARCH_*` settings.
 - `backend/src/archstudio/{app,cli,mcp_server}.py`: the three doors.
 - `frontend/src/lib/`: the model in the browser, without components. `studio/`: the editor. `pages/`: model list and library. `ui/`: shared parts. `theme.css`: the colours. `e2e/`: browser tests.
@@ -43,7 +43,8 @@ docker compose up -d --build --wait && python3 tools/smoke.py       # the image,
 - **The model is the only contract.** A new idea goes into `model.py` first, with a description. Then run `tools/generated.sh`. An extractor or a generator never talks to another one.
 - **Behaviour lives in the core, never in a door.** What the studio can do, the command line and MCP can do too. The constraint `doors-on-top` in the model holds this.
 - **Code that is read is never run.** Extractors parse. No import, no build, no subprocess, and nothing outside the named folder.
-- **MCP tools only read.** Nothing an agent calls saves a file.
+- **Agents can do what people can.** Every route of the API has an MCP tool, and `test_mcp.py` fails until a new one does. A tool that saves goes through `Workspace` with the revision the agent read, and is refused when the studio is read-only.
+- **Edits are alike everywhere.** `edit.py` and `frontend/src/lib/model.ts` change a model in the same way, held together by `backend/tests/edit_cases.json`: change both.
 - **Generators are pure and stable:** the same model gives the same bytes. No clock, no random value, no network. A secret is written as a `${NAME}` reference, never as a value.
 - **A rule fires only on what the model states**, names the elements and says how to fix it. When a fact is missing it stays quiet or asks for the fact.
 - **There is one layout engine**, `views.py`. `ends()` in `geometry.ts` and `_curve()` in `diagrams.py` draw lines by the same rule, and the SVG palette equals `theme.css`: change both.

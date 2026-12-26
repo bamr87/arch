@@ -23,6 +23,14 @@ def test_cycle_is_found_once():
     m = make(ids, [{"from": a, "to": b, "kind": "calls"} for a, b in ("ab", "bc", "ca", "cd")])
     found = [f for f in checks.run(m) if f.rule == "dependency-cycle"]
     assert [f.elements for f in found] == [["a", "b", "c"]]
+    assert found[0].message == "a → b → c → a is a loop"
+
+
+def test_a_cycle_names_a_loop_that_is_there():
+    ids = [{"id": x} for x in "abcde"]
+    links = [{"from": a, "to": b, "kind": "depends"} for a, b in ("ac", "cb", "bd", "de", "ea", "ed")]
+    (found,) = [f for f in checks.run(make(ids, links)) if f.rule == "dependency-cycle"]
+    assert found.message == "5 parts depend on each other. The shortest loop is d → e → d"
 
 
 def test_shared_database_and_accepting_it():

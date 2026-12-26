@@ -4,7 +4,7 @@
 
 ## Describe a repository
 
-1. **Read it.** `archstudio extract . -o docs/shop.arch.yml`, or **Import from code** in the studio. The warnings say what could not be read. An element's `source` says which file it came from.
+1. **Read it.** `archstudio extract . -o docs/shop.arch.yml`, or **Import from code** in the studio. The warnings say what could not be read. An element's `source` says which file it came from. Tests, fixtures and examples are left out, because they are not the system.
 2. **Say what the code can't.** Add the people who use it, the systems it talks to, who owns each part, trust zones and data classes. Those last two are what the security rules and the threat list work from.
 3. **Draw what you need to show.** A view is a slice: a level, a scope, and what to hide. Four small views say more than one that has everything. Drag things if the layout needs help; **Tidy up** forgets where they were.
 4. **Check it.** Fix what the rules find, or accept a finding with a reason. The reason stays in the file, so the next person doesn't ask again.
@@ -32,6 +32,8 @@ In the repository's own CI:
 
 `drift` says what is in the code only (undocumented), in the design only (missing), or different. `generate --check` fails when a committed picture is older than the model.
 
+When the code is right, `archstudio drift docs/shop.arch.yml . --take` writes its side of every difference into the design.
+
 If the repository has code the design should not cover, name the sources that matter: `archstudio drift docs/shop.arch.yml . --only compose --only python`.
 
 ## Rules of your own
@@ -50,13 +52,35 @@ A selector matches on `id`, `kind`, `type`, `tag`, `zone` or `under` (anything i
 
 ## Work with an agent
 
-Give Claude Code the server in another repository:
+Connect it to the studio you have open:
 
 ```bash
-claude mcp add arch -- archstudio mcp
+claude mcp add --transport http arch http://127.0.0.1:8121/mcp
 ```
 
-Set `ARCH_MODELS_DIR` to the folder with your models, and `ARCH_SOURCE_ROOTS` to the code it may read. Ask for the outcome: "read this repository into a model, add trust zones, and tell me what the checks find". It returns YAML for you to save.
+Or let it start its own server, which needs no running studio. Set `ARCH_MODELS_DIR` to the folder with your models, and `ARCH_SOURCE_ROOTS` to the code it may read:
+
+```bash
+claude mcp add arch -e ARCH_MODELS_DIR=docs -e ARCH_SOURCE_ROOTS=. -- archstudio mcp
+```
+
+Any other MCP client takes the same address or command. Then ask for the outcome: "read this repository into a model, add trust zones, and fix what the checks find". Four whole jobs come as prompts: describe a repository, review a design, design a system, and bring a design up to date.
+
+- **It sees what you see.** Every ability of the studio is a tool; [the reference](reference.md#mcp-tools) lists them. `studio_link` gives an address such as `/m/shop?view=containers&select=api`, which you can click and an agent with a browser can open.
+- **It edits like you do.** `edit_model` takes small changes and carries every reference along. It has to name the revision it read, so it can't overwrite work it hasn't seen.
+- **You see what it does.** An open studio shows an agent's save within a few seconds. Undo brings back what you had, and Save keeps it. If you have unsaved changes, yours stay, and the studio asks when you save.
+- **You decide how much it may do.** `archstudio mcp --read-only` gives an agent every tool and refuses the saves. `ARCH_READ_ONLY=true` does that for the whole studio. Commit a model before you let an agent work on it, because only git brings back a deleted file.
+
+Without MCP, the same edits work from a script: `archstudio edit shop.arch.yml changes.json`, or `POST /api/v1/edits`.
+
+```json
+[
+  { "op": "rename", "section": "elements", "id": "api", "to": "orders-api" },
+  { "op": "put", "section": "elements", "id": "orders-api", "fields": { "zone": "private" } },
+  { "op": "put", "section": "relations", "fields": { "from": "orders-api", "to": "db" } },
+  { "op": "accept", "finding": "undescribed:db", "reason": "The name says it." }
+]
+```
 
 ## Extend it
 

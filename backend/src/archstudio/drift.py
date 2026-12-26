@@ -5,10 +5,12 @@ from __future__ import annotations
 from collections.abc import Collection
 from typing import Literal
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
+from .edit import home_for, remove_elements, remove_entity
 from .extract import SourceTree, extract
 from .model import Element, Index, Model, slug
+from .store import parse
 
 FIELDS = ("type", "technology", "image", "port", "replicas")
 
@@ -19,12 +21,27 @@ class Difference(BaseModel):
     id: str
     message: str
     source: str = ""
+    field: str = Field("", description="The field that differs, for an element that changed.")
 
 
 class Drift(BaseModel):
     differences: list[Difference]
     found: Model
     warnings: list[str]
+
+
+def _same(design: Model, code: Model) -> dict[str, str | None]:
+    """Which element of the design each element of the code is, if any."""
+    ids = {e.id for e in design.elements}
+    names = {slug(e.name): e.id for e in design.elements}
+    # A thing keeps its identity by id, or by name when the design calls it something nicer.
+    same = {e.id: e.id if e.id in ids else names.get(slug(e.name)) or names.get(slug(e.id)) for e in code.elements}
+    # The one system wrapped around everything is the same system, whatever each side calls it.
+    ours = [e.id for e in design.elements if e.kind == "system" and not e.external]
+    theirs = [e.id for e in code.elements if e.kind == "system" and not e.external]
+    if len(ours) == len(theirs) == 1:
+        same[theirs[0]] = ours[0]
+    return same
 
 
 def compare(design: Model, code: Model, unread: Collection[str] = ()) -> list[Difference]:
@@ -34,16 +51,7 @@ def compare(design: Model, code: Model, unread: Collection[str] = ()) -> list[Di
     """
     out: list[Difference] = []
     want, have = Index(design), Index(code)
-    names = {slug(e.name): e.id for e in design.elements}
-    # A thing keeps its identity by id, or by name when the design calls it something nicer.
-    same = {
-        e.id: e.id if e.id in want.by_id else names.get(slug(e.name)) or names.get(slug(e.id)) for e in code.elements
-    }
-    # The one system wrapped around everything is the same system, whatever each side calls it.
-    ours = [e.id for e in design.elements if e.kind == "system" and not e.external]
-    theirs = [e.id for e in code.elements if e.kind == "system" and not e.external]
-    if len(ours) == len(theirs) == 1:
-        same[theirs[0]] = ours[0]
+    same = _same(design, code)
     detailed = {e.parent for e in design.elements if e.kind == "component"}
 
     def in_scope(e: Element) -> bool:
@@ -67,6 +75,7 @@ def compare(design: Model, code: Model, unread: Collection[str] = ()) -> list[Di
                         target,
                         f"{mine.name}: {field} is {b} in the code, {a} in the model",
                         e.source,
+                        field,
                     )
                 )
     seen = {v for v in same.values() if v}
@@ -111,10 +120,70 @@ def _sets(what: Literal["entity", "operation"], want: dict[str, str], have: dict
     ]
 
 
-def _d(what: str, change: str, id: str, message: str, source: str) -> Difference:
+def _d(what: str, change: str, id: str, message: str, source: str, field: str = "") -> Difference:
     return Difference.model_validate(
-        {"what": what, "change": change, "id": id, "message": message, "source": source or ""}
+        {"what": what, "change": change, "id": id, "message": message, "source": source or "", "field": field}
     )
+
+
+def adopt(design: Model, code: Model, differences: Collection[Difference]) -> Model:
+    """The design with the code's side of these differences taken over. `code` is `Drift.found`."""
+    m = design.model_copy(deep=True)
+    same = _same(design, code)
+    chosen = {(d.what, d.change, d.id, d.field) for d in differences}
+
+    def new(what: str, id: str) -> bool:
+        return (what, "undocumented", id, "") in chosen
+
+    for e in code.elements:
+        target = same[e.id]
+        if target is None:
+            if not new("element", e.id):
+                continue
+            home = None if e.kind == "node" else home_for(m, e.kind)
+            places = [p for x in e.runs_on if (p := same.get(x))]
+            m.elements.append(e.model_copy(update={"parent": same.get(e.parent or "") or home, "runs_on": places}))
+            same[e.id] = e.id
+            continue
+        mine = next(x for x in m.elements if x.id == target)
+        for field in FIELDS:
+            if ("element", "changed", target, field) in chosen and getattr(e, field) not in (None, ""):
+                setattr(mine, field, getattr(e, field))
+    known = {r.key for r in m.relations}
+    for r in code.relations:
+        a, b = same.get(r.from_), same.get(r.to)
+        if a and b and new("relation", f"{a}:{b}"):
+            r = r.model_copy(update={"from_": a, "to": b})
+            if r.key not in known:
+                m.relations.append(r)
+    m.entities += [
+        x.model_copy(update={"store": same.get(x.store or "")}, deep=True) for x in code.entities if new("entity", x.id)
+    ]
+    for o in code.operations:
+        if new("operation", f"{o.method} {o.path}") and (owner := same.get(o.element)):
+            m.operations.append(o.model_copy(update={"element": owner}))
+
+    gone = {(d.what, d.id) for d in differences if d.change == "missing"}
+    m.relations = [r for r in m.relations if not (r.source and ("relation", f"{r.from_}:{r.to}") in gone)]
+    m.operations = [o for o in m.operations if not (o.source and ("operation", f"{o.method} {o.path}") in gone)]
+    for what, id in gone:
+        if what == "entity":
+            remove_entity(m, id)
+    remove_elements(m, [id for what, id in gone if what == "element"])
+    _drop_dangling(m)
+    return parse(m.document())
+
+
+def _drop_dangling(m: Model) -> None:
+    """What was taken over may point at parts that were left out."""
+    fields = {f"{x.id}.{f.name}" for x in m.entities for f in x.fields}
+    entities = {x.id for x in m.entities}
+    for x in m.entities:
+        for f in x.fields:
+            f.ref = f.ref if f.ref in fields else None
+    for o in m.operations:
+        o.request = o.request if o.request in entities else None
+        o.response = o.response if o.response in entities else None
 
 
 def drift(design: Model, tree: SourceTree, only: list[str] | None = None) -> Drift:

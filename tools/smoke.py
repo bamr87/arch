@@ -50,6 +50,10 @@ def main() -> int:
     check("the library is there", status == 200 and len(json.loads(body)["items"]) > 30)
     check("another host name is refused", call("GET", "/api/v1/models", Host="evil.example")[0] == 400)
 
+    ask = {"jsonrpc": "2.0", "id": 1, "method": "tools/list", "params": {}}
+    status, body = call("POST", "/mcp", ask, Accept="application/json, text/event-stream")
+    check("agents get their tools", status == 200 and len(json.loads(body)["result"]["tools"]) > 15)
+
     status, body = call("POST", "/api/v1/models", {"id": "smoke-test", "model": MODEL})
     check("a model is saved", status == 201)
     status, body = call("POST", "/api/v1/files", {"model": MODEL, "generator": "fastapi"})

@@ -36,7 +36,7 @@ A model is one YAML file, `<name>.arch.yml`, that starts with `schema: arch-mode
 | Id | Group | Makes | Needs | Options |
 | --- | --- | --- | --- | --- |
 | `svg` | Diagrams | Standalone pictures that follow the reader's light or dark theme |  | `view` |
-| `mermaid` | Diagrams | Views, the entity diagram and the flows, ready for GitHub Markdown |  | `view` |
+| `mermaid` | Diagrams | Views, the entity diagram and the flows, ready for GitHub Markdown |  | `view`, `entity` |
 | `plantuml` | Diagrams | C4-PlantUML, one file per view |  | `view` |
 | `structurizr` | Diagrams | One workspace with every C4 level |  |  |
 | `d2` | Diagrams | D2 source, one file per view |  | `view` |
@@ -77,13 +77,25 @@ All of them read. None saves a file.
 
 | Tool | What it does |
 | --- | --- |
-| `list_models` | Every saved architecture model: id, name, description and size. |
-| `get_model` | The whole model as YAML. |
+| `studio_info` | Its version and address, whether it can save, and the roots of code it may read. |
+| `list_capabilities` | Every generator with its options, every extractor and every rule. |
+| `studio_link` | The address that opens a saved model at a page, to show a person or to open in a browser. `view` is a view's id. `select` names elements or relations (`from:kind:to`) on the design page, or the one entity, flow or decision to open on its own page. A page of "" is the design. |
+| `list_models` | Every saved architecture model: id, name, description, size and open findings. |
+| `get_model` | A saved model as YAML, comments included, and then its revision. A change needs that revision. |
 | `model_schema` | The JSON Schema of arch-model/v1. Read it before writing a model. |
+| `create_model` | Save a new model from YAML, under an id of lower-case letters, digits and dashes. |
+| `edit_model` | Add, change, rename or remove parts of a model, accept a finding, or describe it. All edits apply, or none. `put` adds an item or changes only the fields you name. `rename` and `remove` carry every reference along. Moving a box is a `put` on its view's `positions`. A saved model needs the revision from get_model. With dry_run, or when `model` is YAML, nothing is saved and the new YAML comes back. |
+| `save_model` | Write a saved model's whole file exactly as given. Prefer edit_model for anything less than a rewrite. |
+| `delete_model` | Delete a saved model's file. Only git can bring it back, so ask the person first. |
 | `check_model` | Problems in a design, each with its fix. With threats=true, also the STRIDE threats per trust boundary. |
+| `format_model` | YAML in the standard layout, comments kept. Says what is wrong when it is not a valid model. |
+| `suggest_views` | The views worth having for a model, whatever views it has now. |
+| `draw_view` | One view as Mermaid or SVG, or as `boxes`: what shows, where, and which lines join it. `view` is the id of a view, or a view you describe here without saving it. |
 | `generate_files` | Diagrams, code, infrastructure or documents, as path to content. An unknown generator lists the known ones. |
-| `extract_model` | Read a model out of a folder of code, given as root-name/sub/folder under a configured source root. |
-| `find_drift` | Where a design and the code it describes disagree. An empty list means they match. |
+| `list_folders` | Folders of code the studio may read: the roots, or what is inside one of them. |
+| `extract_model` | Read a model out of code: a folder, as root-name/sub/folder, or `files` as path to content. Saves nothing. |
+| `find_drift` | Where a design and the code it describes disagree. No differences means they match. |
+| `take_from_code` | Bring differences that find_drift reported into a saved design: all of them, or those with these `ids`. Says what still differs. Relations of an element that was just added show up in the next round. |
 | `search_library` | Architecture frameworks, patterns, templates and reference architectures. No query lists everything. |
 | `read_library` | One library page: Markdown, or the YAML of a reference architecture to start from. |
 
@@ -97,6 +109,7 @@ All of them read. None saves a file.
 | `extract` | Read a model out of code. |
 | `generate` | Turn a model into diagrams, code, infrastructure or documents. |
 | `check` | Judge a model. Exits 1 on an error that nobody accepted. |
+| `edit` | Change parts of a model from a list of edits, keeping its references valid and its comments. |
 | `threats` | List the STRIDE threats on every trust boundary. |
 | `drift` | Compare a model with the code it describes. Exits 1 when they disagree. |
 | `format` | Rewrite model files in the standard layout, keeping comments. |
@@ -104,4 +117,4 @@ All of them read. None saves a file.
 | `reference` | Print the reference: the model's words, extractors, generators, rules, MCP tools and commands. |
 | `openapi` | Print the OpenAPI document of the studio's API. |
 | `serve` | Run the studio. |
-| `mcp` | Run the MCP server on standard input and output, for AI agents. |
+| `mcp` | Run the MCP server on standard input and output, for AI agents. A running studio also has it at /mcp. |
