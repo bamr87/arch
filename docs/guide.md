@@ -36,6 +36,21 @@ When the code is right, `archstudio drift docs/shop.arch.yml . --take` writes it
 
 If the repository has code the design should not cover, name the sources that matter: `archstudio drift docs/shop.arch.yml . --only compose --only python`.
 
+## Many systems at once
+
+A landscape is a model whose elements are whole systems. Each can point at the model that shows its inside: set **Design** under Links, and the studio offers **Open its design**.
+
+For a folder of repositories with a registry, such as the bamr87 hub, one command does the rest:
+
+```bash
+archstudio populate models/fleet.arch.yml ~/bamr87 --dry-run
+archstudio populate models/fleet.arch.yml ~/bamr87
+```
+
+It makes a design for each system that has none, with the name, description and owner the landscape gives it, and links the two. A design that is there is compared with its code and left alone. `--take` writes the code's side into it, and `--system` names the ones to do. An agent has the same as `populate_landscape`.
+
+The code can't say who uses a system, what must be kept private, or what should change. Add that by hand or [with an agent](#work-with-an-agent). Something you would change goes in as a decision with the status `proposed`: the list of models counts them, and `archstudio proposals models/*.arch.yml` prints all of them.
+
 ## Rules of your own
 
 A constraint is part of the model and is checked with the built-in rules:

@@ -102,6 +102,7 @@ flowchart TB
       n_archstudio_store["store<br/><small>Python</small>"]
       n_archstudio_views["views<br/><small>Python</small>"]
       n_archstudio_edit["edit<br/><small>Python</small>"]
+      n_archstudio_landscape["landscape<br/><small>Python</small>"]
     end
     n_ci["CI<br/><small>GitHub Actions</small>"]
     n_models[("Model files<br/><small>YAML</small>")]
@@ -163,6 +164,12 @@ flowchart TB
   n_archstudio_edit --> n_archstudio_store
   n_archstudio_edit --> n_archstudio_views
   n_archstudio_mcp_server --> n_archstudio_edit
+  n_archstudio_cli --> n_archstudio_landscape
+  n_archstudio_landscape --> n_archstudio_drift
+  n_archstudio_landscape --> n_archstudio_extract
+  n_archstudio_landscape --> n_archstudio_model
+  n_archstudio_landscape --> n_archstudio_store
+  n_archstudio_mcp_server --> n_archstudio_landscape
 ```
 
 ### Web app
@@ -312,6 +319,7 @@ _Set `runs_on` on the containers to show where they run._
 | [Listen on this computer only, without a sign-in](adr/0006-loopback-no-login.md) | accepted | 2026-12-23 |
 | [Draw the fleet from the hub's registry, and leave the fleet graph to the hub](adr/0007-beside-the-fleet-graph.md) | accepted | 2026-12-23 |
 | [Let agents do everything a person can, under the same rules](adr/0008-agents-edit.md) | accepted | 2026-12-26 |
+| [Keep a design of every fleet repository here, linked from the fleet model](adr/0009-designs-of-the-fleet.md) | accepted | 2026-12-26 |
 
 ## 10. Quality
 

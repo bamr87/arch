@@ -36,6 +36,16 @@ def test_a_model_from_birth_to_deletion(client, shop):
     assert client.get("/api/v1/models/shop").json()["error"]["code"] == "model.not_found"
 
 
+def test_the_list_shows_what_was_just_saved_and_what_waits_for_an_answer(client, shop):
+    rev = client.post("/api/v1/models", json={"id": "shop", "model": body(shop)}).json()["revision"]
+    before = client.get("/api/v1/models").json()["items"][0]
+    decision = {"id": "split", "title": "Split it", "status": "proposed"}
+    changed = {**body(shop), "decisions": [decision, {**decision, "id": "done", "status": "accepted"}]}
+    client.put("/api/v1/models/shop", json=changed, headers={"If-Match": rev})
+    after = client.get("/api/v1/models").json()["items"][0]
+    assert (after["proposed"], after["decisions"]) == (1, 2) and before["proposed"] == 0
+
+
 def test_typed_yaml_is_kept_as_typed(client, shop):
     rev = client.post("/api/v1/models", json={"id": "shop", "model": body(shop)}).json()["revision"]
     text = "# mine\n" + client.get("/api/v1/models/shop/text").json()["text"]

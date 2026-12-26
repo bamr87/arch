@@ -724,6 +724,7 @@ export interface components {
         | 'service'
         | 'webapp'
         | 'mobile'
+        | 'desktop'
         | 'cli'
         | 'worker'
         | 'job'
@@ -731,6 +732,7 @@ export interface components {
         | 'gateway'
         | 'pipeline'
         | 'model'
+        | 'library'
         | 'database'
         | 'cache'
         | 'queue'
@@ -814,6 +816,11 @@ export interface components {
        * @default
        */
       url: string;
+      /**
+       * Design
+       * @description The model that shows what is inside this system.
+       */
+      design?: string | null;
       /**
        * Source
        * @description Where an extractor found it, as path or path:line.
@@ -932,6 +939,13 @@ export interface components {
        * @description Elements whose own code was not there to read.
        */
       unread?: string[];
+      /**
+       * Folders
+       * @description The element that each folder is the code of.
+       */
+      folders?: {
+        [key: string]: string;
+      };
     };
     /** Extractor */
     Extractor: {
@@ -1456,6 +1470,7 @@ export interface components {
             | 'service'
             | 'webapp'
             | 'mobile'
+            | 'desktop'
             | 'cli'
             | 'worker'
             | 'job'
@@ -1463,6 +1478,7 @@ export interface components {
             | 'gateway'
             | 'pipeline'
             | 'model'
+            | 'library'
             | 'database'
             | 'cache'
             | 'queue'
@@ -1573,6 +1589,12 @@ export interface components {
        * @default 0
        */
       decisions: number;
+      /**
+       * Proposed
+       * @description Decisions that wait for an answer.
+       * @default 0
+       */
+      proposed: number;
       /** Findings */
       findings?: {
         [key: string]: number;

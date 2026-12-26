@@ -9,7 +9,7 @@ from pydantic import BaseModel, Field
 
 from .edit import home_for, remove_elements, remove_entity
 from .extract import SourceTree, extract
-from .model import Element, Index, Model, slug
+from .model import STORES, Element, Index, Model, slug
 from .store import parse
 
 FIELDS = ("type", "technology", "image", "port", "replicas")
@@ -30,18 +30,52 @@ class Drift(BaseModel):
     warnings: list[str]
 
 
-def _same(design: Model, code: Model) -> dict[str, str | None]:
-    """Which element of the design each element of the code is, if any."""
-    ids = {e.id for e in design.elements}
-    names = {slug(e.name): e.id for e in design.elements}
-    # A thing keeps its identity by id, or by name when the design calls it something nicer.
-    same = {e.id: e.id if e.id in ids else names.get(slug(e.name)) or names.get(slug(e.id)) for e in code.elements}
+def matches(design: Model, code: Model) -> dict[str, str | None]:
+    """Which element of the design each element of the code is, if any. No two are the same one."""
+    by_id = {e.id: e for e in design.elements}
+    same: dict[str, str | None] = dict.fromkeys(e.id for e in code.elements)
+    taken: set[str] = set()
+
+    def pair(theirs: Element, ours: Element) -> None:
+        same[theirs.id] = ours.id
+        taken.add(ours.id)
+
     # The one system wrapped around everything is the same system, whatever each side calls it.
-    ours = [e.id for e in design.elements if e.kind == "system" and not e.external]
-    theirs = [e.id for e in code.elements if e.kind == "system" and not e.external]
+    ours = [e for e in design.elements if e.kind == "system" and not e.external]
+    theirs = [e for e in code.elements if e.kind == "system" and not e.external]
     if len(ours) == len(theirs) == 1:
-        same[theirs[0]] = ours[0]
+        pair(theirs[0], ours[0])
+    # A thing keeps its identity by id, or by name when the design calls it something nicer.
+    for e in code.elements:
+        if same[e.id] is None and e.id in by_id and e.id not in taken and _alike(e, by_id[e.id]):
+            pair(e, by_id[e.id])
+    names: dict[str, list[Element]] = {}
+    for x in design.elements:
+        names.setdefault(slug(x.name), []).append(x)
+    # Containers go first, because a name says which module it is only inside its container.
+    for e in sorted(code.elements, key=lambda e: e.kind == "component"):
+        if same[e.id] is not None:
+            continue
+        for x in [*names.get(slug(e.name), []), *names.get(slug(e.id), [])]:
+            inside = "component" not in (e.kind, x.kind) or same.get(e.parent or "") == x.parent
+            if x.id not in taken and _alike(e, x) and inside:
+                pair(e, x)
+                break
+    # Or by the file it comes from, when that file has only one of its kind that is still without a partner.
+    places: dict[tuple[str, str, str], tuple[list[Element], list[Element]]] = {}
+    for n, elements in enumerate((code.elements, design.elements)):
+        for e in elements:
+            if e.source and (same[e.id] is None if n == 0 else e.id not in taken):
+                places.setdefault((e.source, e.kind, e.type), ([], []))[n].append(e)
+    for left, right in places.values():
+        if len(left) == len(right) == 1:
+            pair(left[0], right[0])
     return same
+
+
+def _alike(a: Element, b: Element) -> bool:
+    # Where a container ends and a module begins is a matter of view. A system or a place is something else.
+    return a.kind == b.kind or {a.kind, b.kind} == {"container", "component"}
 
 
 def compare(design: Model, code: Model, unread: Collection[str] = ()) -> list[Difference]:
@@ -51,7 +85,7 @@ def compare(design: Model, code: Model, unread: Collection[str] = ()) -> list[Di
     """
     out: list[Difference] = []
     want, have = Index(design), Index(code)
-    same = _same(design, code)
+    same = matches(design, code)
     detailed = {e.parent for e in design.elements if e.kind == "component"}
 
     def in_scope(e: Element) -> bool:
@@ -67,7 +101,9 @@ def compare(design: Model, code: Model, unread: Collection[str] = ()) -> list[Di
         mine = want.by_id[target]
         for field in FIELDS:
             a, b = getattr(mine, field), getattr(e, field)
-            if a not in (None, "") and b not in (None, "") and a != b and not (field == "type" and b == "service"):
+            # What a store is shows in its image. The role of something that runs is a guess, and a person knows better.
+            guessed = field == "type" and not {a, b} & STORES
+            if a not in (None, "") and b not in (None, "") and a != b and not guessed:
                 out.append(
                     _d(
                         "element",
@@ -126,10 +162,20 @@ def _d(what: str, change: str, id: str, message: str, source: str, field: str = 
     )
 
 
+def settle(design: Model, code: SourceTree, only: list[str] | None = None) -> tuple[Model, Drift]:
+    """The design with the code's side of every difference, and what is left after that."""
+    d = drift(design, code, only)
+    # Relations of an element show up once the element is there, so it takes a few rounds.
+    while d.differences and (changed := adopt(design, d.found, d.differences)) != design:
+        design = changed
+        d = drift(design, code, only)
+    return design, d
+
+
 def adopt(design: Model, code: Model, differences: Collection[Difference]) -> Model:
     """The design with the code's side of these differences taken over. `code` is `Drift.found`."""
     m = design.model_copy(deep=True)
-    same = _same(design, code)
+    same = matches(design, code)
     chosen = {(d.what, d.change, d.id, d.field) for d in differences}
 
     def new(what: str, id: str) -> bool:
@@ -142,8 +188,11 @@ def adopt(design: Model, code: Model, differences: Collection[Difference]) -> Mo
                 continue
             home = None if e.kind == "node" else home_for(m, e.kind)
             places = [p for x in e.runs_on if (p := same.get(x))]
-            m.elements.append(e.model_copy(update={"parent": same.get(e.parent or "") or home, "runs_on": places}))
-            same[e.id] = e.id
+            id = _free(e, {x.id for x in m.elements})
+            m.elements.append(
+                e.model_copy(update={"id": id, "parent": same.get(e.parent or "") or home, "runs_on": places})
+            )
+            same[e.id] = id
             continue
         mine = next(x for x in m.elements if x.id == target)
         for field in FIELDS:
@@ -172,6 +221,12 @@ def adopt(design: Model, code: Model, differences: Collection[Difference]) -> Mo
     remove_elements(m, [id for what, id in gone if what == "element"])
     _drop_dangling(m)
     return parse(m.document())
+
+
+def _free(e: Element, used: Collection[str]) -> str:
+    """The element's id, or one like it when the design has given that to something else."""
+    tries = [e.id, f"{e.id[:60]}-{e.type}", *(f"{e.id[:60]}-{e.type}-{n}" for n in range(2, len(used) + 3))]
+    return next(x for x in tries if x not in used)
 
 
 def _drop_dangling(m: Model) -> None:

@@ -6,12 +6,13 @@
 
 A design here is one text file, `<name>.arch.yml`, that sits in git next to the code it describes. Everything else works on that file:
 
-- **From code to a design.** Import a repository and get its services, modules, databases, tables, endpoints and infrastructure as a model. It reads Docker Compose, Kubernetes, OpenTofu, Python, JavaScript and TypeScript, SQL, OpenAPI, GitHub Actions and Mermaid.
+- **From code to a design.** Import a repository and get its services, modules, databases, tables, endpoints and infrastructure as a model. It reads Docker Compose, Kubernetes, OpenTofu, Python, JavaScript and TypeScript, Go, Rust, Kotlin, Godot, firmware, Jekyll and MkDocs sites, SQL, OpenAPI, GitHub Actions and Mermaid.
 - **Design.** Draw systems, containers, components and deployments on a canvas. Edit data models, APIs, flows, decisions and quality goals in tables, or type the YAML.
 - **Judge.** Rules find cycles, shared databases, exposed stores, secrets and more, each with its fix. A STRIDE pass lists the threats on every trust boundary. You can add rules of your own.
 - **From a design to code.** SQL, OpenAPI, a FastAPI service that runs, a TypeScript client, Docker Compose, Kubernetes, and OpenTofu for AWS, Google Cloud and Azure.
 - **Documents and diagrams.** SVG, Mermaid, PlantUML C4, Structurizr, D2, an arc42 description and decision records.
 - **Stay true.** Drift compares the design with the code and fails a pull request when they disagree.
+- **Many systems.** A landscape opens the design of each system in it, and one command makes the missing ones.
 - **A library.** Frameworks, patterns, templates and four reference designs to start from.
 
 ## Quick start
@@ -20,7 +21,7 @@ A design here is one text file, `<name>.arch.yml`, that sits in git next to the 
 docker compose up -d --build
 ```
 
-Open <http://127.0.0.1:8121>. The studio shows the models in [`models/`](models/): this repository's own, and the fleet's. Saving writes the file, and git shows what you changed. On Linux, set `ARCH_UID` and `ARCH_GID` in `.env` when your user is not 1000.
+Open <http://127.0.0.1:8121>. The studio shows the models in [`models/`](models/): this repository's own, the fleet's, and one for each repository of the fleet. Saving writes the file, and git shows what you changed. On Linux, set `ARCH_UID` and `ARCH_GID` in `.env` when your user is not 1000.
 
 To import or compare another repository, name the folder that holds it:
 
@@ -48,6 +49,8 @@ archstudio check shop.arch.yml                      # problems, and how to fix t
 archstudio generate shop.arch.yml svg -o docs       # pictures; or sql, fastapi, tofu, arc42, …
 archstudio drift shop.arch.yml ~/code/shop          # exits 1 when they disagree; --take updates the design
 archstudio edit shop.arch.yml changes.json          # rename, add or remove parts, references included
+archstudio populate fleet.arch.yml ~/code           # a design for each system of a landscape
+archstudio proposals *.arch.yml                     # every decision that waits for an answer
 ```
 
 [docs/reference.md](docs/reference.md) lists every extractor, generator, rule and command. [docs/guide.md](docs/guide.md) walks through describing a repository and keeping its design true in CI.

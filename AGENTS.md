@@ -29,12 +29,12 @@ docker compose up -d --build --wait && python3 tools/smoke.py       # the image,
 ## Layout
 
 - `backend/src/archstudio/model.py`: the model. Everything else depends on it and it depends on nothing.
-- `backend/src/archstudio/extract/`: code to model, one function per kind of source. `views.py`: what a view shows and where it goes. `checks.py`: rules and threats. `edit.py`: changes to a model, as data. `drift.py`: design against code, and taking the code's side. `generate/`: model to files.
+- `backend/src/archstudio/extract/`: code to model, one function per kind of source. `views.py`: what a view shows and where it goes. `checks.py`: rules and threats. `edit.py`: changes to a model, as data. `landscape.py`: the designs inside a landscape. `drift.py`: design against code, and taking the code's side. `generate/`: model to files.
 - `backend/src/archstudio/store.py`: model files, with comments kept and conflicts refused. `library.py`: library pages. `config.py`: `ARCH_*` settings.
 - `backend/src/archstudio/{app,cli,mcp_server}.py`: the three doors.
 - `frontend/src/lib/`: the model in the browser, without components. `studio/`: the editor. `pages/`: model list and library. `ui/`: shared parts. `theme.css`: the colours. `e2e/`: browser tests.
 - `library/`: Markdown pages and reference models ([`library/README.md`](library/README.md)).
-- `models/`: `arch.arch.yml` (this repository) and `fleet.arch.yml` (the fleet).
+- `models/`: `arch.arch.yml` (this repository), `fleet.arch.yml` (the fleet), and a design of each repository of the fleet, linked from there.
 - `schema/`, `backend/openapi.json`, `frontend/src/lib/api.gen.ts`, `docs/reference.md`, `docs/ARCHITECTURE.md`, `docs/adr/`, `docs/diagrams/`: generated.
 - `tools/`: `check.sh`, `generated.sh`, `smoke.py`.
 
@@ -58,9 +58,9 @@ docker compose up -d --build --wait && python3 tools/smoke.py       # the image,
 
 ## Fleet context
 
-A member of the bamr87 fleet, mounted in the hub as the submodule `projects/arch` (registry: `_data/projects.yml` in <https://github.com/bamr87/bamr87>). Commit and push here first; the hub bumps its pointer afterwards. CI calls the hub's shared gate (`standard-ci.yml@v2`) and adds two jobs: the browser tests, and the image with the smoke script. Image versions in the `Dockerfile` follow the hub's `_data/fleet.yml`. Ports (8121 for the API, 5116 for the web in development) are registered in the hub's `_data/ports.yml`.
+A member of the bamr87 fleet, mounted in the hub as the submodule `projects/arch` (registry: `_data/projects.yml` in <https://github.com/bamr87/bamr87>). Commit and push here first; the hub bumps its pointer afterwards. CI calls the hub's shared gate (`standard-ci.yml@v2`) and adds two jobs: the browser tests, and the image with the smoke script. Image versions in the `Dockerfile` follow the hub's `_data/fleet.yml`. Port 8121 of the API is registered in the hub's `_data/ports.yml`; 5116, the web in development, is not yet.
 
-It starts at the hub's `experiment` tier, so only the lite kit is here. The hub's fleet graph stays the source for workflows, agents and spend; this repository models what repositories are and take from each other. Refresh that model from a hub checkout with its submodules: `archstudio drift models/fleet.arch.yml ~/bamr87` says what is out of date.
+It starts at the hub's `experiment` tier, so only the lite kit is here. The hub's fleet graph stays the source for workflows, agents and spend; this repository models what repositories are and take from each other. Refresh that model from a hub checkout with its submodules: `archstudio drift models/fleet.arch.yml ~/bamr87` says what is out of date, and `archstudio populate models/fleet.arch.yml ~/bamr87` does the same for the design of each repository. This repository is public, so a private repository never gets a design here.
 
 ## Standard deviations
 

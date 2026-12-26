@@ -1699,6 +1699,7 @@
               "service",
               "webapp",
               "mobile",
+              "desktop",
               "cli",
               "worker",
               "job",
@@ -1706,6 +1707,7 @@
               "gateway",
               "pipeline",
               "model",
+              "library",
               "database",
               "cache",
               "queue",
@@ -1866,6 +1868,19 @@
             "type": "string",
             "title": "Url",
             "default": ""
+          },
+          "design": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z0-9][a-z0-9_-]{0,79}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Design",
+            "description": "The model that shows what is inside this system."
           },
           "source": {
             "type": "string",
@@ -2098,6 +2113,14 @@
             "type": "array",
             "title": "Unread",
             "description": "Elements whose own code was not there to read."
+          },
+          "folders": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Folders",
+            "description": "The element that each folder is the code of."
           }
         },
         "type": "object",
@@ -3169,6 +3192,7 @@
                   "service",
                   "webapp",
                   "mobile",
+                  "desktop",
                   "cli",
                   "worker",
                   "job",
@@ -3176,6 +3200,7 @@
                   "gateway",
                   "pipeline",
                   "model",
+                  "library",
                   "database",
                   "cache",
                   "queue",
@@ -3424,6 +3449,12 @@
           "decisions": {
             "type": "integer",
             "title": "Decisions",
+            "default": 0
+          },
+          "proposed": {
+            "type": "integer",
+            "title": "Proposed",
+            "description": "Decisions that wait for an answer.",
             "default": 0
           },
           "findings": {

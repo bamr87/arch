@@ -40,7 +40,8 @@ class Rule(BaseModel):
     why: str
 
 
-Found = tuple[list[str], str, str, str | None]
+# The elements, the message, the fix, the relation when it is about one, and a severity other than the rule's.
+Found = tuple[list[str], str, str, str | None] | tuple[list[str], str, str, str | None, Severity]
 RULES: dict[str, tuple[Rule, Callable[[Model, Index], Iterator[Found]]]] = {}
 
 
@@ -55,9 +56,16 @@ def rule(id: str, severity: Severity, title: str, why: str) -> Callable:
 def run(model: Model) -> list[Finding]:
     index = Index(model)
     out = [
-        Finding(rule=r.id, severity=r.severity, elements=ids, message=message, fix=fix, relation=relation)
+        Finding(
+            rule=r.id,
+            severity=other[0] if other else r.severity,
+            elements=ids,
+            message=message,
+            fix=fix,
+            relation=relation,
+        )
         for r, fn in RULES.values()
-        for ids, message, fix, relation in fn(model, index)
+        for ids, message, fix, relation, *other in fn(model, index)
     ]
     out += _constraints(model, index)
     for f in out:
@@ -118,6 +126,8 @@ def _cycle(model: Model, index: Index) -> Iterator[Found]:
             else f"{names} is a loop",
             "Move what they share into a third part, or invert one side.",
             None,
+            # Modules of one program are still released together.
+            "warning" if index.by_id[group[0]].kind == "component" else "error",
         )
 
 

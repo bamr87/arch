@@ -25,6 +25,7 @@ ElementType = Literal[
     "service",
     "webapp",
     "mobile",
+    "desktop",
     "cli",
     "worker",
     "job",
@@ -32,6 +33,8 @@ ElementType = Literal[
     "gateway",
     "pipeline",
     "model",
+    # code that others build in, and that does not run by itself
+    "library",
     # things that hold data
     "database",
     "cache",
@@ -98,6 +101,7 @@ class Element(Doc):
     replicas: int | None = Field(None, ge=0, le=1000)
     env: dict[str, str] = Field(default_factory=dict, description="Settings. A secret is a `${NAME}` reference.")
     url: str = ""
+    design: Id | None = Field(None, description="The model that shows what is inside this system.")
     source: str = Field("", description="Where an extractor found it, as path or path:line.")
     properties: dict[str, Any] = Field(default_factory=dict)
 
@@ -253,6 +257,10 @@ class Model(Doc):
     accepted: dict[str, str] = Field(
         default_factory=dict, description="Findings accepted on purpose: finding key to the reason."
     )
+
+    def proposals(self) -> list[Decision]:
+        """The decisions that wait for an answer."""
+        return [d for d in self.decisions if d.status == "proposed"]
 
     def document(self) -> dict[str, Any]:
         """The plain document, without the fields that hold their default."""

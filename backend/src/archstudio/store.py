@@ -11,6 +11,7 @@ import os
 import re
 import tempfile
 from collections.abc import Iterable, Iterator
+from functools import lru_cache
 from io import StringIO
 from pathlib import Path
 from typing import Any
@@ -124,6 +125,12 @@ def _identity(x: Any) -> Any:
     return tuple(str(x.get(k)) for k in (*IDENTITY, "to", "kind", "method", "element") if k in x)
 
 
+@lru_cache(maxsize=256)
+def _seen(text: str) -> Model:
+    """A list is asked for every few seconds, and most files are as they were."""
+    return loads(text)
+
+
 def revision(text: str) -> str:
     return hashlib.sha256(text.encode()).hexdigest()[:16]
 
@@ -154,10 +161,13 @@ class Workspace:
             raise ModelError([Problem(field="file", code="not_text", message="The file is not UTF-8 text")]) from e
 
     def each(self, ids: Iterable[str]) -> Iterator[tuple[str, Model | ModelError]]:
-        """Models, or why one cannot be read. A file that went away since it was listed is left out."""
+        """Models to look at, not to change, or why one cannot be read.
+
+        A file that went away since it was listed is left out.
+        """
         for id in ids:
             try:
-                yield id, self.read(id)[0]
+                yield id, _seen(self.text(id))
             except ModelError as e:
                 yield id, e
             except NotFound:

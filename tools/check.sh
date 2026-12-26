@@ -35,11 +35,10 @@ frontend() {
 # what the code says, and the committed documents are what it generates.
 models() {
   cd "$root"
-  local model
-  for model in models/*.arch.yml; do
-    "$python" -m archstudio check "$model" --strict
-    "$python" -m archstudio format "$model" --check
-  done
+  # The two that describe the whole have to be clean. The design of another repository shows what is
+  # wrong with it, so there only a file that cannot be read, or is not tidy, is a failure here.
+  "$python" -m archstudio check models/arch.arch.yml models/fleet.arch.yml --strict
+  "$python" -m archstudio format models/*.arch.yml --check
   "$python" -m archstudio drift models/arch.arch.yml .
   "$python" -m archstudio generate models/arch.arch.yml arc42 -o docs --check
   "$python" -m archstudio generate models/arch.arch.yml svg -o docs/diagrams --check

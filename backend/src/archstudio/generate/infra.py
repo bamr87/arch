@@ -32,7 +32,7 @@ FALLBACK = {"database": "postgres", "cache": "redis", "queue": "rabbitmq", "sear
 
 
 def deployable(model: Model) -> list[Element]:
-    skip = {"cli", "mobile", "pipeline", "module", "user", "system"}
+    skip = {"cli", "mobile", "desktop", "library", "pipeline", "module", "user", "system"}
     return [
         e
         for e in model.elements

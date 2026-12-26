@@ -35,6 +35,8 @@ def fleet(b: Builder) -> None:
         description="The hub: registry, shared standards, control plane and the Harness Console.",
     )
     b.model.name = "bamr87 fleet"
+    b.elements[hub].properties["repo"] = "bamr87/bamr87"
+    b.folders["."] = hub
     repos: dict[str, str] = {}
     for p in documents:
         url = str(p.get("repo_url") or "")
@@ -54,6 +56,9 @@ def fleet(b: Builder) -> None:
         )
         if m:
             repos[f"{m[1]}/{m[2]}".lower()] = id
+            b.elements[id].properties["repo"] = f"{m[1]}/{m[2]}"
+        if p.get("submodule_path"):
+            b.folders[str(p["submodule_path"])] = id
     repos["bamr87/bamr87"] = hub
     for p in documents:
         path = str(p.get("submodule_path") or "")

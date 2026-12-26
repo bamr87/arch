@@ -22,7 +22,7 @@ from .edit import Edit, EditError, apply
 from .extract import EXTRACTORS, SourceTree, extract_path
 from .generate import GENERATORS, CannotGenerate, File, generate
 from .model import Model, ModelError, json_schema
-from .store import SUFFIX, dumps, loads
+from .store import SUFFIX, Workspace, dumps, loads
 
 app = typer.Typer(help=__doc__, no_args_is_help=True, add_completion=False, pretty_exceptions_enable=False)
 Json = Annotated[bool, typer.Option("--json", help="Print JSON.")]
@@ -117,24 +117,45 @@ def _joined(files: list[File]) -> str:
 
 @app.command()
 def check(
-    model: ModelFile,
+    models: Annotated[list[Path], typer.Argument(help="Model files.")],
     strict: Annotated[bool, typer.Option(help="Fail on warnings too.")] = False,
     as_json: Json = False,
 ) -> None:
-    """Judge a model. Exits 1 on an error that nobody accepted."""
-    found = checks.run(_read(model))
+    """Judge models. Exits 1 on an error that nobody accepted."""
+    found = {path: checks.run(_read(path)) for path in models}
     if as_json:
-        _print([f.model_dump() for f in found])
-    for f in [] if as_json else found:
-        if f.accepted:
-            typer.echo(f"accepted  {f.message} ({f.accepted})")
-        elif f.severity != "info":
-            typer.echo(f"{f.severity:<9} {f.message}\n          {f.fix}  [{f.key}]")
-    active = [f.severity for f in found if f.accepted is None]
-    if not as_json:
-        counts = [f"{active.count(s)} {s}" for s in ("error", "warning", "info")]
-        typer.echo(", ".join(counts))
-    raise typer.Exit(1 if "error" in active or (strict and "warning" in active) else 0)
+        plain = {str(path): [f.model_dump() for f in xs] for path, xs in found.items()}
+        _print(plain if len(plain) > 1 else next(iter(plain.values())))
+    failed = False
+    for path, xs in found.items():
+        active = [f.severity for f in xs if f.accepted is None]
+        failed = failed or "error" in active or (strict and "warning" in active)
+        if as_json:
+            continue
+        for f in xs:
+            if f.accepted:
+                typer.echo(f"accepted  {f.message} ({f.accepted})")
+            elif f.severity != "info":
+                typer.echo(f"{f.severity:<9} {f.message}\n          {f.fix}  [{f.key}]")
+        counts = ", ".join(f"{active.count(s)} {s}" for s in ("error", "warning", "info"))
+        typer.echo(f"{path}: {counts}" if len(models) > 1 else counts)
+    raise typer.Exit(1 if failed else 0)
+
+
+@app.command()
+def proposals(
+    models: Annotated[list[Path], typer.Argument(help="Model files.")],
+    as_json: Json = False,
+) -> None:
+    """List the decisions that wait for an answer, in all of these models."""
+    found = {path: _read(path).proposals() for path in models}
+    if as_json:
+        _print({str(path): [d.model_dump(mode="json") for d in xs] for path, xs in found.items() if xs})
+        return
+    for path, xs in found.items():
+        for d in xs:
+            typer.echo(f"{path.name.removesuffix(SUFFIX)}/{d.id}\n  {d.title}")
+    typer.echo(f"{sum(map(len, found.values()))} proposed decisions")
 
 
 @app.command()
@@ -184,20 +205,18 @@ def drift(
     as_json: Json = False,
 ) -> None:
     """Compare a model with the code it describes. Exits 1 when they disagree."""
-    from .drift import adopt
     from .drift import drift as run
+    from .drift import settle
 
     if not folder.is_dir():
         raise _fail(f"{folder} is not a folder")
     if only and (unknown := set(only) - set(EXTRACTORS)):
         raise _fail(f"no extractor is called {', '.join(sorted(unknown))}")
     design, code = _read(model), SourceTree(root=folder)
-    d = run(design, code, only)
-    if take:
-        # Relations of an element show up once the element is there, so it takes a few rounds.
-        while d.differences and (changed := adopt(design, d.found, d.differences)) != design:
-            design = changed
-            d = run(design, code, only)
+    if not take:
+        d = run(design, code, only)
+    else:
+        design, d = settle(design, code, only)
         model.write_text(dumps(design, model.read_text(encoding="utf-8")), encoding="utf-8")
     for w in d.warnings:
         typer.echo(f"warning: {w}", err=True)
@@ -208,6 +227,38 @@ def drift(
             typer.echo(f"{x.change:<13} {x.message}" + (f"  ({x.source})" if x.source else ""))
         typer.echo(f"{len(d.differences)} differences" if d.differences else "The model matches the code")
     raise typer.Exit(1 if d.differences else 0)
+
+
+@app.command()
+def populate(
+    landscape: ModelFile,
+    folder: Annotated[Path, typer.Argument(help="Where the systems' code is, with the registry that lists them.")],
+    system: Annotated[list[str] | None, typer.Option(help="Only this system. Repeatable.")] = None,
+    take: Annotated[bool, typer.Option(help="Write the code's side of every difference into the designs.")] = False,
+    dry_run: Annotated[bool, typer.Option("--dry-run", help="Say what would happen, and save nothing.")] = False,
+    as_json: Json = False,
+) -> None:
+    """Make the design that each system of a landscape lacks, and compare the others. Exits 1 when some differ."""
+    from .landscape import populate as run
+
+    if not folder.is_dir():
+        raise _fail(f"{folder} is not a folder")
+    _read(landscape)
+    if not landscape.name.endswith(SUFFIX):
+        raise _fail(f"the landscape's file has to be called <id>{SUFFIX}, because the designs are saved beside it")
+    space = Workspace(landscape.resolve().parent)
+    try:
+        rows = run(space, landscape.name.removesuffix(SUFFIX), folder, systems=system or (), take=take, dry_run=dry_run)
+    except ValueError as e:
+        raise _fail(str(e)) from e
+    if as_json:
+        _print([r.model_dump() for r in rows])
+    else:
+        for r in rows:
+            typer.echo(f"{r.state:<9} {r.id}" + (f"  {r.differences} differences" if r.differences else ""))
+            for w in r.warnings:
+                typer.echo(f"  warning: {w}", err=True)
+    raise typer.Exit(1 if any(r.state in ("differs", "missing") for r in rows) else 0)
 
 
 @app.command(name="format")

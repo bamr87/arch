@@ -19,6 +19,7 @@ from .drift import adopt, drift
 from .edit import Edit, EditError, apply
 from .extract import EXTRACTORS, SourceTree, extract
 from .generate import GENERATORS, CannotGenerate, generate
+from .landscape import populate
 from .model import Model, ModelError, View, json_schema
 from .store import Conflict, NotFound, Workspace, dumps, loads, revision
 from .views import default_views, picture
@@ -139,7 +140,7 @@ def build(config: Callable[[], Settings] = settings) -> MCPServer:
 
     @server.tool(title="List models", annotations=READ)
     def list_models() -> list[dict[str, Any]]:
-        """Every saved architecture model: id, name, description, size and open findings."""
+        """Every saved architecture model: id, name, description, size, open findings and proposed decisions."""
         return [
             {"id": id, "error": str(m)}
             if isinstance(m, ModelError)
@@ -150,6 +151,7 @@ def build(config: Callable[[], Settings] = settings) -> MCPServer:
                 "elements": len(m.elements),
                 "relations": len(m.relations),
                 "findings": checks.open_counts(m),
+                "proposed": {d.id: d.title for d in m.proposals()},
             }
             for id, m in space().each(space().ids())
         ]
@@ -318,6 +320,29 @@ def build(config: Callable[[], Settings] = settings) -> MCPServer:
         left = drift(m, code, only or None).differences
         out = write(model, lambda s: s.save(model, m, revision))
         return {**out, "taken": len(chosen), "left": [x.model_dump(exclude_defaults=True) for x in left]}
+
+    @server.tool(title="Fill a landscape with designs", annotations=CHANGE)
+    def populate_landscape(
+        model: str, path: str = "", systems: list[str] | None = None, take: bool = False, dry_run: bool = False
+    ) -> list[dict[str, Any]]:
+        """Make the design that each system of a saved landscape lacks, link it, and compare the others with their code.
+
+        `path` is the folder with the registry and the systems' code. `take` writes the code's side of every
+        difference into the designs that were there. Try `dry_run` first, or name a few `systems`: a large
+        landscape takes a while.
+        """
+        code = tree(path, None)
+        if config().read_only and not dry_run:
+            raise ToolError("This studio is read-only. Use dry_run to see what would change.")
+        try:
+            rows = populate(space(), model, code.root, systems=systems or (), take=take, dry_run=dry_run)
+        except NotFound as e:
+            raise unknown(e) from e
+        except ModelError as e:
+            raise explain(e) from e
+        except (Conflict, ValueError) as e:
+            raise ToolError(str(e)) from e
+        return [r.model_dump(exclude_defaults=True) for r in rows]
 
     # ---- the library
 

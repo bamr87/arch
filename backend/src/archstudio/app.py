@@ -69,6 +69,7 @@ class Summary(BaseModel):
     elements: int = 0
     relations: int = 0
     decisions: int = 0
+    proposed: int = Field(0, description="Decisions that wait for an answer.")
     findings: dict[str, int] = Field(default_factory=dict)
     error: str | None = Field(None, description="Why the file cannot be read as a model.")
 
@@ -310,6 +311,7 @@ def create_app(config: Settings | None = None) -> FastAPI:
                     elements=len(m.elements),
                     relations=len(m.relations),
                     decisions=len(m.decisions),
+                    proposed=len(m.proposals()),
                     findings=checks.open_counts(m),
                 )
             )
