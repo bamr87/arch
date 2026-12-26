@@ -140,10 +140,12 @@ test('a save over someone else’s change is refused until the person decides', 
   request,
 }) => {
   await openView(page, id);
+  await page.getByRole('button', { name: 'Worker', exact: true }).click();
+  await expect(page.getByText('Not saved')).toBeVisible();
   const { model, revision } = await (await request.get(`/api/v1/models/${id}`)).json();
   const theirs = { ...model, description: 'Theirs' };
   await request.put(`/api/v1/models/${id}`, { data: theirs, headers: { 'If-Match': revision } });
-  await page.getByRole('button', { name: 'Worker', exact: true }).click();
+  await expect(page.getByText('and the file has changed')).toBeVisible();
   await page.keyboard.press('ControlOrMeta+s');
   const ask = page.getByRole('dialog', { name: 'The file changed on disk' });
   await ask.getByRole('button', { name: 'Load theirs' }).click();

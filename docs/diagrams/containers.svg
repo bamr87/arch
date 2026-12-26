@@ -22,8 +22,8 @@
 <rect class="box compute ext" x="276" y="0" width="208" height="92" rx="6"/>
 <text class="name" x="290" y="26">AI agent</text>
 <text class="sub t-compute" x="290" y="44">system</text>
-<text class="sub" x="290" y="60">Reads and judges designs over</text>
-<text class="sub" x="290" y="76">MCP. Proposes YAML and never …</text>
+<text class="sub" x="290" y="60">Does over MCP what a person does</text>
+<text class="sub" x="290" y="76">in the studio: reads, judges, …</text>
 <rect class="box edge" x="28" y="272" width="208" height="92" rx="6"/>
 <text class="name" x="42" y="298">Web app</text>
 <text class="sub t-edge" x="42" y="316">TypeScript, React</text>
@@ -65,8 +65,8 @@
 <text class="sub" x="132" y="186" text-anchor="middle">draws and checks designs</text>
 <rect class="tag" x="122" y="287" width="144" height="17" rx="3"/>
 <text class="sub" x="194" y="300" text-anchor="middle">extracts, generates +1</text>
-<rect class="tag" x="240" y="287" width="157" height="17" rx="3"/>
-<text class="sub" x="318" y="300" text-anchor="middle">reads and checks designs</text>
+<rect class="tag" x="264" y="287" width="107" height="17" rx="3"/>
+<text class="sub" x="318" y="300" text-anchor="middle">works on designs</text>
 <rect class="tag" x="144" y="423" width="101" height="17" rx="3"/>
 <text class="sub" x="194" y="436" text-anchor="middle">loads, saves +2</text>
 <rect class="tag" x="134" y="651" width="120" height="17" rx="3"/>

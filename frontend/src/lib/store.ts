@@ -30,6 +30,8 @@ interface Studio {
   undo: () => void;
   redo: () => void;
   markSaved: (model: Model, revision: string) => void;
+  /** Somebody else saved, and nothing here is unsaved: show theirs. Undo brings back what was open. */
+  follow: (stored: Stored) => void;
   select: (selection: Partial<Selection>) => void;
   show: (viewId: string) => void;
 }
@@ -105,6 +107,21 @@ export const useStudio = create<Studio>((set, get) => ({
   },
 
   markSaved: (model, revision) => set({ saved: model, revision, merging: null }),
+
+  follow: ({ model, revision }) => {
+    const { model: before, past, selection } = get();
+    if (!before) return;
+    set({
+      model,
+      saved: model,
+      revision,
+      text: null,
+      past: [...past.slice(1 - DEPTH), before],
+      future: [],
+      merging: null,
+      selection: prune(model, selection),
+    });
+  },
 
   select: (selection) => {
     const next = { ...NOTHING, ...selection };

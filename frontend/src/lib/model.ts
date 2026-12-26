@@ -1,6 +1,9 @@
-/** Edits to a model. Each one changes the draft it is given and keeps every reference valid. */
+/**
+ * Edits to a model. Each one changes the draft it is given and keeps every reference valid.
+ * The core has the same edits for the command line and agents, in `edit.py`. `edit_cases.json` holds them alike.
+ */
 
-import type { Difference, Element, Entity, Model, Relation, View } from './api';
+import type { Element, Entity, Model, Relation, View } from './api';
 
 export type ElementType = Element['type'];
 export type Kind = Element['kind'];
@@ -155,6 +158,13 @@ export function renameElement(m: Model, from: string, to: string): void {
   for (const x of [...m.decisions, ...m.qualities]) x.elements = x.elements.map(swap);
   for (const c of m.constraints)
     for (const s of [c.source, c.target]) [s.id, s.under] = [maybe(s.id), maybe(s.under)];
+  // A finding is named after its rule and its elements, so what was accepted stays accepted.
+  m.accepted = Object.fromEntries(
+    Object.entries(m.accepted).map(([key, why]) => {
+      const [rule, ...rest] = key.split(/([+:])/);
+      return [rule + rest.map(swap).join(''), why];
+    }),
+  );
 }
 
 export function removeEntity(m: Model, id: string): void {
@@ -175,55 +185,6 @@ export function setFieldName(m: Model, entity: Entity, from: string, to: string 
 
 export function blankView(fields: Partial<View> & Pick<View, 'id' | 'name' | 'kind'>): View {
   return { scope: null, include: [], exclude_tags: [], direction: null, positions: {}, ...fields };
-}
-
-/** Bring one difference between the design and the code into the design. */
-export function adopt(m: Model, found: Model, d: Difference): void {
-  if (d.change === 'missing') {
-    if (d.what === 'element') removeElements(m, [d.id]);
-    if (d.what === 'relation') removeRelations(m, [d.id]);
-    if (d.what === 'entity') removeEntity(m, d.id);
-    if (d.what === 'operation') m.operations = m.operations.filter((o) => operationKey(o) !== d.id);
-    return;
-  }
-  const has = (id: string | null) => !!id && m.elements.some((e) => e.id === id);
-  if (d.what === 'element') {
-    const e = found.elements.find((x) => x.id === d.id);
-    if (!e) return;
-    const old = m.elements.find((x) => x.id === d.id);
-    if (old) Object.assign(old, { technology: e.technology, type: e.type, image: e.image, port: e.port });
-    else
-      m.elements.push({
-        ...e,
-        parent: has(e.parent) ? e.parent : e.kind === 'node' ? null : homeFor(m, e.kind),
-        runs_on: e.runs_on.filter(has),
-      });
-  }
-  if (d.what === 'relation') {
-    const r = found.relations.find((x) => relationKey(x) === d.id);
-    if (r && has(r.from) && has(r.to)) m.relations.push(r);
-  }
-  if (d.what === 'entity') {
-    const e = found.entities.find((x) => x.id === d.id);
-    if (!e) return;
-    const known = (ref: string | null) => {
-      const [id, field] = (ref ?? '').split('.');
-      const target = id === e.id ? e : m.entities.find((x) => x.id === id);
-      return target?.fields.some((f) => f.name === field);
-    };
-    m.entities = m.entities.filter((x) => x.id !== d.id);
-    m.entities.push({
-      ...e,
-      store: has(e.store) ? e.store : null,
-      fields: e.fields.map((f) => ({ ...f, ref: known(f.ref) ? f.ref : null })),
-    });
-  }
-  if (d.what === 'operation') {
-    const o = found.operations.find((x) => operationKey(x) === d.id);
-    const entity = (id: string | null) => (m.entities.some((x) => x.id === id) ? id : null);
-    if (o && has(o.element))
-      m.operations.push({ ...o, request: entity(o.request), response: entity(o.response) });
-  }
 }
 
 export const operationKey = (o: { element: string; method: string; path: string }) =>

@@ -46,14 +46,23 @@ tools/check.sh setup
 archstudio extract ~/code/shop -o shop.arch.yml     # code to model
 archstudio check shop.arch.yml                      # problems, and how to fix them
 archstudio generate shop.arch.yml svg -o docs       # pictures; or sql, fastapi, tofu, arc42, …
-archstudio drift shop.arch.yml ~/code/shop          # exits 1 when they disagree
+archstudio drift shop.arch.yml ~/code/shop          # exits 1 when they disagree; --take updates the design
+archstudio edit shop.arch.yml changes.json          # rename, add or remove parts, references included
 ```
 
 [docs/reference.md](docs/reference.md) lists every extractor, generator, rule and command. [docs/guide.md](docs/guide.md) walks through describing a repository and keeping its design true in CI.
 
 ## With an AI agent
 
-`archstudio mcp` is an MCP server. Agents can list and read designs, check them, generate files, extract a model and search the library. They can't save: an agent hands you YAML, and you decide. A Claude Code session in this repository finds it through [`.mcp.json`](.mcp.json).
+An agent can do everything the studio does: read, draw, check, create, edit and delete designs, read code into one, settle drift, generate files, and send you a link that opens the studio at what it means. While the studio runs, its MCP server is at `/mcp`:
+
+```bash
+claude mcp add --transport http arch http://127.0.0.1:8121/mcp
+```
+
+`archstudio mcp` is the same server on standard input and output, for when the studio isn't running. A Claude Code session in this repository finds that one through [`.mcp.json`](.mcp.json), once `tools/check.sh setup` has run.
+
+An agent saves under the same rules as you: only a valid model, only in the models folder, and never over a version it hasn't read. What it saves shows up in your open studio, and Undo takes it back. `archstudio mcp --read-only` lets it look and nothing more. [The guide](docs/guide.md#work-with-an-agent) has the details.
 
 ## How it is built
 

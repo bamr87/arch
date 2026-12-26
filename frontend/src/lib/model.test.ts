@@ -1,7 +1,7 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
   addElement,
-  adopt,
   blankElement,
   blankModel,
   blankRelation,
@@ -13,11 +13,13 @@ import {
   relationKey,
   removeElements,
   removeEntity,
+  removeRelations,
   renameElement,
   setFieldName,
   slug,
   zoneOf,
 } from './model';
+import type { Model, Relation } from './api';
 
 function shop() {
   const m = blankModel('Shop');
@@ -200,23 +202,41 @@ describe('zones', () => {
   });
 });
 
-describe('taking differences over from the code', () => {
-  it('adds an element where it belongs and refuses a relation without both ends', () => {
-    const m = shop();
-    const found = blankModel('Code');
-    found.elements = [
-      blankElement({ id: 'code', kind: 'system', type: 'system', name: 'Code' }),
-      blankElement({ id: 'cache', kind: 'container', type: 'cache', name: 'cache', parent: 'code' }),
-    ];
-    found.relations = [blankRelation('api', 'cache', 'uses')];
-    const difference = { source: '', message: '', change: 'undocumented' } as const;
-    adopt(m, found, { ...difference, what: 'relation', id: 'api:uses:cache' });
-    expect(m.relations).toHaveLength(2);
-    adopt(m, found, { ...difference, what: 'element', id: 'cache' });
-    expect(m.elements.at(-1)).toMatchObject({ id: 'cache', parent: 'shop' });
-    adopt(m, found, { ...difference, what: 'relation', id: 'api:uses:cache' });
-    expect(m.relations).toHaveLength(3);
-    adopt(m, found, { ...difference, change: 'missing', what: 'element', id: 'db' });
-    expect(m.elements.some((e) => e.id === 'db')).toBe(false);
+/** The cases that `backend/tests/test_edit.py` reads too, so both editors change a model alike. */
+describe('edits shared with the core', () => {
+  const shared = JSON.parse(readFileSync('../backend/tests/edit_cases.json', 'utf8')) as {
+    model: Model;
+    cases: { name: string; edit: Record<string, never>; want: unknown }[];
+  };
+  const make = (m: Model, e: { op: string; section: string; id: string; to: string }, fields: Relation) => {
+    const [entity, field] = (e.id ?? '').split('.');
+    if (e.op === 'put') connect(m, fields.from, fields.to);
+    else if (e.section === 'fields')
+      setFieldName(
+        m,
+        m.entities.find((x) => x.id === entity)!,
+        field,
+        e.op === 'rename' ? e.to : null,
+      );
+    else if (e.op === 'rename') renameElement(m, e.id, e.to);
+    else if (e.section === 'elements') removeElements(m, [e.id]);
+    else if (e.section === 'entities') removeEntity(m, e.id);
+    else removeRelations(m, [e.id]);
+  };
+  const facts = (m: Model) => ({
+    elements: m.elements.map((e) => [e.id, e.parent, e.runs_on]),
+    relations: m.relations.map(relationKey),
+    entities: m.entities.map((e) => [e.id, e.store, e.fields.map((f) => [f.name, f.ref])]),
+    operations: m.operations.map((o) => [o.element, o.path, o.request, o.response]),
+    flows: m.flows.flatMap((f) => f.steps.map((s) => [s.from, s.to])),
+    views: m.views.map((v) => [v.id, v.scope, v.include, Object.keys(v.positions).sort()]),
+    about: [...m.decisions, ...m.qualities].map((x) => x.elements),
+    constraints: m.constraints.map((c) => [c.source.under, c.target.id]),
+    accepted: Object.keys(m.accepted).sort(),
+  });
+  it.each(shared.cases)('$name', ({ edit, want }) => {
+    const m = structuredClone(shared.model);
+    make(m, edit as never, (edit as { fields?: Relation }).fields as Relation);
+    expect(facts(m)).toEqual(want);
   });
 });

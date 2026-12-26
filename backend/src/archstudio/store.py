@@ -187,8 +187,10 @@ class Workspace:
             raise Conflict(f"'{model_id}' changed on disk since you opened it")
         return self._write(self.path(model_id), text)
 
-    def delete(self, model_id: str) -> None:
-        self.text(model_id)
+    def delete(self, model_id: str, base: str | None = None) -> None:
+        """Remove the file. Given `base`, only when it is still at that revision."""
+        if base not in (None, revision(self.text(model_id))):
+            raise Conflict(f"'{model_id}' changed on disk since you opened it")
         self.path(model_id).unlink()
 
     def _write(self, path: Path, text: str) -> str:

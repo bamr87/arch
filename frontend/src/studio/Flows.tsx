@@ -1,7 +1,7 @@
 import { ArrowDown, ArrowUp, Plus, Trash2, X } from 'lucide-react';
 import { useState } from 'react';
 import { api, type Step } from '../lib/api';
-import { useLive } from '../lib/hooks';
+import { useLinked, useLive } from '../lib/hooks';
 import { freeId } from '../lib/model';
 import { useModel, useStudio } from '../lib/store';
 import { Mermaid } from '../ui/Mermaid';
@@ -12,7 +12,7 @@ import { ListPane, Page } from './ListPane';
 export function Flows() {
   const model = useModel();
   const { edit } = useStudio();
-  const [picked, setPicked] = useState('');
+  const [picked, setPicked] = useState(useLinked().select);
   const flow = model.flows.find((f) => f.id === picked) ?? model.flows[0];
   const drawn = useLive(model, async (m, signal) => {
     if (!m.flows.some((f) => f.steps.length)) return {};
