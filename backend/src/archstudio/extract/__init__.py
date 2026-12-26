@@ -14,6 +14,7 @@ from . import code, infra, stacks
 from .common import Builder, SourceTree, summary
 from .fleet import fleet
 from .mermaid import mermaid
+from .records import records
 
 
 class Extractor(BaseModel):
@@ -94,8 +95,8 @@ EXTRACTORS: dict[str, tuple[Extractor, Callable[[Builder], None]]] = {
             Extractor(
                 id="python",
                 title="Python",
-                reads="packages",
-                finds="modules and imports, FastAPI and Flask routes, Django and SQLAlchemy models",
+                reads="packages, and programs of one file",
+                finds="modules and imports, FastAPI, Flask and Django routes, Django and SQLAlchemy models, SQLite tables",
             ),
             code.python,
         ),
@@ -104,7 +105,7 @@ EXTRACTORS: dict[str, tuple[Extractor, Callable[[Builder], None]]] = {
                 id="javascript",
                 title="JavaScript / TypeScript",
                 reads="package.json and src/",
-                finds="apps, their framework, modules and imports",
+                finds="apps, their framework, modules and imports, and the routes of Next.js and Azure Functions",
             ),
             code.javascript,
         ),
@@ -168,6 +169,15 @@ EXTRACTORS: dict[str, tuple[Extractor, Callable[[Builder], None]]] = {
             infra.workflows,
         ),
         (
+            Extractor(
+                id="records",
+                title="Decision records",
+                reads="numbered Markdown files in adr/ or decisions/, or one DECISIONS.md",
+                finds="decisions, their status, and the parts they name",
+            ),
+            records,
+        ),
+        (
             Extractor(id="mermaid", title="Mermaid", reads="*.mmd flowcharts", finds="boxes, groups and arrows"),
             mermaid,
         ),
@@ -201,9 +211,9 @@ def extract(tree: SourceTree, name: str = "", only: list[str] | None = None) -> 
     used: list[str] = []
     for key, (_, run) in EXTRACTORS.items():
         if key in only:
-            before = (len(b.elements), len(b.entities), len(b.operations))
+            before = [len(x) for x in (b.elements, b.entities, b.operations, b.decisions)]
             run(b)
-            if (len(b.elements), len(b.entities), len(b.operations)) != before:
+            if [len(x) for x in (b.elements, b.entities, b.operations, b.decisions)] != before:
                 used.append(key)
     if tree.truncated:
         b.warn("The folder is very large, so only the first 20,000 files were read")

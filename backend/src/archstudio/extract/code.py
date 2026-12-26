@@ -7,7 +7,8 @@ import json
 import logging
 import re
 import tomllib
-from collections import defaultdict
+from collections import Counter, defaultdict
+from functools import lru_cache
 from pathlib import PurePosixPath
 from typing import Any
 
@@ -15,10 +16,11 @@ import sqlglot
 from sqlglot import exp
 
 from ..model import slug
-from .common import ASIDE, Builder, fields, from_name, shorten, sql_type
+from .common import ASIDE, Builder, fields, from_name, operation_key, shorten, sql_type
+from .django import routes
 from .infra import yaml_documents
 
-TESTS = re.compile(ASIDE.pattern + r"|\.(test|spec|stories)\.|(^|/)(test_|conftest)")
+TESTS = re.compile(ASIDE.pattern + r"|\.(test|spec|stories)\.|(^|/)(test_|conftest|tests?\.py$)")
 # It logs every statement it does not model. Only CREATE TABLE matters here, and a file that fails is a warning.
 logging.getLogger("sqlglot").setLevel(logging.ERROR)
 
@@ -76,11 +78,50 @@ def python(b: Builder) -> None:
         else:
             _python_parts(b, owner, mine, dict.fromkeys(packages, next(iter(packages.values()))))
     classes = _classes(trees)
-    for path, tree in trees.items():
-        if owner := b.owner_of(path):
+    alone = {
+        p: _parse(text)
+        for p in files
+        # A hidden folder has what helps to work on the system.
+        if p not in trees and not re.search(r"(^|/)\.", p) and ALONE.search(text := b.tree.read(p))
+    }
+    for path, tree in [*trees.items(), *alone.items()]:
+        owner = b.owner_of(path) or (_script(b, path, tree) if path in alone else None)
+        if owner:
             with b.reading(path):
                 _routes(b, tree, owner, path)
                 _orm(b, tree, path, classes)
+                if "/migrations/" not in path:
+                    _tables_in_python(b, tree, path)
+    routes(b, trees)
+
+
+# A program can be one file outside any package.
+ALONE = re.compile(r"^@\w+\.(get|post|put|patch|delete|route)\(\s*['\"]/", re.M)
+
+
+def _script(b: Builder, path: str, tree: ast.Module) -> str:
+    folder = PurePosixPath(path).parent
+    needs = b.tree.read(str(folder / "pyproject.toml")), b.tree.read(str(folder / "requirements.txt"))
+    label = {"fastapi": "FastAPI"}.get(framework := _framework(*needs), framework.title())
+    return claim(
+        b,
+        str(folder),
+        folder.name or b.tree.name,
+        type="service",
+        technology=f"Python, {label}" if label else "Python",
+        description=_summary(tree),
+        source=path,
+    )
+
+
+def _tables_in_python(b: Builder, tree: ast.Module, path: str) -> None:
+    """Tables that a program creates itself, as SQLite programs do."""
+    made_up = {id(x) for node in _nodes(tree) if isinstance(node, ast.JoinedStr) for x in node.values}
+    for node in _nodes(tree):
+        if id(node) in made_up:
+            continue  # a piece of a statement that is only whole at run time
+        if isinstance(node, ast.Constant) and isinstance(node.value, str) and CREATES.match(node.value):
+            _tables(b, node.value, f"{path}:{node.lineno}", "sqlite")
 
 
 def _python_project(b: Builder, project: str, packages: dict[str, str], files: list[str]) -> str:
@@ -192,12 +233,20 @@ def _python_parts(b: Builder, owner: str, trees: dict[str, ast.Module], roots: d
             )
     for path, (part, module) in where.items():
         for target in _imports(trees[path], module):
-            nested = bool(roots[next(r for r in roots if path.startswith(f"{r}/"))])
+            if not (nested := bool(roots[next(r for r in roots if path.startswith(f"{r}/"))])):
+                # A script that runs from the top of the repository imports by the whole path.
+                target = next((target[r.count("/") :] for r in roots if "/".join(target).startswith(f"{r}/")), target)
             if nested and target[0] != module[0]:
                 continue
             other = target[1] if nested and len(target) > 1 else target[0]
             if other in part_of and other != part:
                 b.relate(part_of[part], part_of[other], "depends", source=path)
+
+
+@lru_cache(maxsize=8)
+def _nodes(tree: ast.Module) -> tuple[ast.AST, ...]:
+    """Every node of a file. Several readers look at one file in turn, and walking it is most of their work."""
+    return tuple(ast.walk(tree))
 
 
 def _parse(text: str) -> ast.Module:
@@ -217,12 +266,12 @@ def _imports(tree: ast.Module, module: list[str]) -> list[list[str]]:
     # What only a type checker imports is not needed to run.
     checked = {
         id(x)
-        for node in ast.walk(tree)
+        for node in _nodes(tree)
         if isinstance(node, ast.If) and ast.unparse(node.test).endswith("TYPE_CHECKING")
         for line in node.body
         for x in ast.walk(line)
     }
-    for node in ast.walk(tree):
+    for node in _nodes(tree):
         if id(node) in checked:
             continue
         if isinstance(node, ast.Import):
@@ -238,14 +287,14 @@ def _imports(tree: ast.Module, module: list[str]) -> list[list[str]]:
 def _routes(b: Builder, tree: ast.Module, owner: str, path: str) -> None:
     prefixes = {
         t.id: str(k.value.value)
-        for n in ast.walk(tree)
+        for n in _nodes(tree)
         if isinstance(n, ast.Assign) and isinstance(n.value, ast.Call)
         for k in n.value.keywords
         if k.arg == "prefix" and isinstance(k.value, ast.Constant)
         for t in n.targets
         if isinstance(t, ast.Name)
     }
-    for node in ast.walk(tree):
+    for node in _nodes(tree):
         if not isinstance(node, ast.FunctionDef | ast.AsyncFunctionDef):
             continue
         for d in node.decorator_list:
@@ -289,7 +338,7 @@ def _classes(trees: dict[str, ast.Module]) -> Classes:
     return {
         n.name: ({ast.unparse(x).rsplit(".", 1)[-1] for x in n.bases} | {ast.unparse(x) for x in n.bases}, n)
         for t in trees.values()
-        for n in ast.walk(t)
+        for n in _nodes(t)
         if isinstance(n, ast.ClassDef)
     }
 
@@ -315,8 +364,8 @@ def _abstract(node: ast.ClassDef) -> bool:
 
 
 def _orm(b: Builder, tree: ast.Module, path: str, classes: Classes) -> None:
-    django = "django" in ast.dump(tree)[:20000]
-    for node in ast.walk(tree):
+    django = "django" in b.tree.read(path)
+    for node in _nodes(tree):
         if not isinstance(node, ast.ClassDef):
             continue
         line = _django_line(node.name, {**classes, node.name: _classes({path: ast.Module([node], [])})[node.name]})
@@ -417,7 +466,7 @@ JS_KINDS: tuple[tuple[str, str, str], ...] = (
     ("next", "webapp", "Next.js"), ("@angular/core", "webapp", "Angular"), ("nuxt", "webapp", "Nuxt"),
     ("svelte", "webapp", "Svelte"), ("vue", "webapp", "Vue"), ("react-native", "mobile", "React Native"),
     ("@nestjs/core", "service", "NestJS"), ("express", "service", "Express"), ("fastify", "service", "Fastify"),
-    ("hono", "service", "Hono"), ("astro", "webapp", "Astro"), ("@docusaurus/core", "webapp", "Docusaurus"),
+    ("hono", "service", "Hono"), ("@azure/functions", "function", "Azure Functions"), ("astro", "webapp", "Astro"), ("@docusaurus/core", "webapp", "Docusaurus"),
     ("@11ty/eleventy", "webapp", "Eleventy"), ("electron", "desktop", "Electron"), ("react", "webapp", "React"),
 )  # fmt: skip
 IMPORT = re.compile(r"""(?:\bfrom\s*|\bimport\s*\(?\s*|\brequire\(\s*)['"]([^'"]+)['"]""")
@@ -470,11 +519,39 @@ def javascript(b: Builder) -> None:
             source=manifest,
         )
         _js_parts(b, owner, base, mine, language)
+        _js_routes(b, owner, folder, mine)
         packages[str(data.get("name") or "")] = owner
         wants[owner] = needs
     for owner, needs in wants.items():
         for name in sorted(needs & set(packages)):
             b.relate(owner, packages[name], "depends", label="package", source=b.elements[owner].source)
+
+
+def _js_routes(b: Builder, owner: str, folder: str, files: list[str]) -> None:
+    """Endpoints that a file or a declaration names in full: Next.js route handlers and Azure Functions."""
+    try:
+        host = json.loads(b.tree.read(str(PurePosixPath(folder) / "host.json")) or "{}")
+        prefix = str(host["extensions"]["http"]["routePrefix"]).strip("/")
+    except (ValueError, KeyError, TypeError):
+        prefix = "api"
+    for path in files:
+        text = b.tree.read(path)
+        if at := re.search(r"(?:^|/)app/(.*?)/?route\.[jt]s$", path):
+            steps = [re.sub(r"^\[+(?:\.{3})?(\w+)\]+$", r"{\1}", x) for x in at[1].split("/")]
+            route = "/".join(x for x in steps if x and not re.match(r"[(@]", x))
+            for m in re.findall(r"^export\s+(?:async\s+)?(?:function|const)\s+([A-Z]+)\b", text, re.M):
+                if m in HTTP.values():
+                    b.operation(element=owner, method=m, path=f"/{route}", source=path)
+        for hit in re.finditer(r"\bapp\.http\(\s*['\"]([^'\"]+)['\"]\s*,\s*\{", text):
+            says = text[hit.end() : hit.end() + 600].split("app.http(")[0]
+            route = found[1] if (found := re.search(r"\broute:\s*['\"]([^'\"]+)", says)) else hit[1]
+            listed = re.search(r"\bmethods:\s*\[([^\]]*)\]", says)
+            name = re.sub(r"(?<=[a-z0-9])(?=[A-Z])", " ", hit[1]).lower().capitalize()
+            for m in re.findall(r"\w+", listed[1]) if listed else ["GET", "POST"]:
+                if m.upper() in HTTP.values():
+                    at_line = f"{path}:{text.count(chr(10), 0, hit.start()) + 1}"
+                    full = "/".join(x for x in (prefix, route) if x)
+                    b.operation(element=owner, method=m.upper(), path=f"/{full}", summary=name, source=at_line)
 
 
 def _js_kind(data: dict[str, Any], name: str) -> str:
@@ -541,17 +618,26 @@ def _normal(path: str) -> str:
 def sql(b: Builder) -> None:
     for path in b.sources("*.sql"):
         text = b.tree.read(path)
-        if "create table" not in text.lower():
-            continue
-        try:
-            statements = sqlglot.parse(text, read="postgres", error_level=sqlglot.ErrorLevel.RAISE)
-        except sqlglot.errors.SqlglotError:
-            b.warn(f"{path}: not readable as SQL")
-            continue
-        with b.reading(path):
-            for s in statements:
-                if isinstance(s, exp.Create) and s.kind == "TABLE" and isinstance(s.this, exp.Schema):
-                    b.entity(s.this.this.name, store=b.store_for(path), fields=_columns(s.this), source=path)
+        if "create table" in text.lower():
+            with b.reading(path):
+                _tables(b, text, path, "postgres")
+
+
+CREATES = re.compile(r"(\s|--[^\n]*\n)*(PRAGMA\b[^;]*;\s*)*CREATE\s+TABLE\s+[\w\"`]", re.I)
+
+
+def _tables(b: Builder, text: str, source: str, dialect: str) -> None:
+    try:
+        statements = sqlglot.parse(text, read=dialect, error_level=sqlglot.ErrorLevel.RAISE)
+    except sqlglot.errors.SqlglotError:
+        b.warn(f"{source}: not readable as SQL")
+        return
+    store = b.store_for(source)
+    if store and dialect == "sqlite" and "sqlite" not in b.elements[store].technology.lower():
+        store = None
+    for s in statements:
+        if isinstance(s, exp.Create) and s.kind == "TABLE" and isinstance(s.this, exp.Schema):
+            b.entity(s.this.this.name, store=store, fields=_columns(s.this), source=source)
 
 
 def _columns(schema: exp.Schema) -> list[Any]:
@@ -614,7 +700,7 @@ def openapi(b: Builder) -> None:
     for path in b.sources("*openapi*.json", "*openapi*.y*ml", "*swagger*.json", "*swagger*.y*ml"):
         if path.endswith(".json"):
             try:
-                document = json.loads(b.tree.read(path) or "{}")
+                document = json.loads(b.tree.read(path, 8_000_000) or "{}")
             except ValueError:
                 b.warn(f"{path}: not readable as JSON")
                 continue
@@ -627,7 +713,13 @@ def openapi(b: Builder) -> None:
 
 def _openapi_file(b: Builder, path: str, d: dict[str, Any]) -> None:
     title = str((d.get("info") or {}).get("title") or "API")
-    owner = b.owner_of(path) or b.element(title, kind="container", type="service", name=title, source=path)
+    # The program that already answers these requests is the one described, wherever the file is.
+    said = {
+        operation_key(HTTP[m], str(r)) for r, item in (d.get("paths") or {}).items() for m in item or {} if m in HTTP
+    }
+    answers = Counter(o.element for o in b.operations.values() if operation_key(o.method, o.path) in said)
+    owner = answers.most_common(1)[0][0] if answers else b.owner_of(path)
+    owner = owner or b.element(title, kind="container", type="service", name=title, source=path)
     schemas = (d.get("components") or {}).get("schemas") or d.get("definitions") or {}
     if any(not e.source or not API_FILE.search(e.source) for e in b.entities.values()):
         # The code says what is stored. The shapes an API answers with are views of that.

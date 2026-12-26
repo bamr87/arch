@@ -213,10 +213,9 @@ def drift(
     if only and (unknown := set(only) - set(EXTRACTORS)):
         raise _fail(f"no extractor is called {', '.join(sorted(unknown))}")
     design, code = _read(model), SourceTree(root=folder)
-    if not take:
-        d = run(design, code, only)
-    else:
-        design, d = settle(design, code, only)
+    d = run(design, code, only)
+    if take:
+        design, d = settle(design, d)
         model.write_text(dumps(design, model.read_text(encoding="utf-8")), encoding="utf-8")
     for w in d.warnings:
         typer.echo(f"warning: {w}", err=True)

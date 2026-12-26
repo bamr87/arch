@@ -27,6 +27,37 @@ test('a system opens the design that shows its inside', async ({ page, id, reque
   await expect(page).toHaveURL(new RegExp(`/m/${id}$`));
 });
 
+test('the designs of a landscape are compared, made and brought up to date', async ({ page, request }) => {
+  await page.goto('/m/estate');
+  await page.getByRole('link', { name: 'Systems' }).click();
+  await page.getByRole('button', { name: 'code', exact: true }).click();
+  await page.getByRole('button', { name: 'Compare', exact: true }).click();
+  await expect(page.getByText('has none of these systems')).toBeVisible();
+  await page.getByText('Compared with').click();
+  await page.getByRole('button', { name: 'estate', exact: true }).click();
+  await page.getByRole('button', { name: 'Compare', exact: true }).click();
+  await expect(page.getByText('0 of 2 designs match their code, 2 to bring up to date')).toBeVisible();
+  const row = (name: string) => page.getByRole('row').filter({ has: page.getByRole('rowheader', { name }) });
+
+  // Each difference can be seen on its own before anything is taken.
+  await row('till').getByRole('link', { name: '1 difference' }).click();
+  await expect(page.getByText('db (container) is not in the model')).toBeVisible();
+  await page.goBack();
+
+  await row('till').getByRole('button', { name: 'Take the code’s side of till' }).click();
+  await expect(row('till').getByText('Updated')).toBeVisible();
+  const till = await (await request.get('/api/v1/models/till')).json();
+  expect(till.model.elements.map((e: { id: string }) => e.id)).toEqual(['till', 'web', 'db']);
+
+  await row('stock').getByRole('button', { name: 'Make it of stock' }).click();
+  await expect(row('stock').getByText('Made')).toBeVisible();
+  await page.reload();
+  await expect(page.getByText('2 of 2 designs match their code')).toBeVisible();
+  await row('stock').getByRole('link', { name: '1', exact: true }).click();
+  await expect(page.getByLabel('Title')).toHaveValue('Count every night');
+  await expect(page.getByText('docs/adr/0001-count-every-night.md')).toBeVisible();
+});
+
 test('code from this computer becomes a model', async ({ page, request }) => {
   await page.goto('/?import');
   await page.getByLabel('Files of code').setInputFiles([

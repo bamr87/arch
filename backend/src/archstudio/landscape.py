@@ -8,7 +8,7 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
-from .drift import compare, matches, settle
+from .drift import drift, matches, settle
 from .extract import EXTRACTORS, Extraction, extract_path
 from .extract.common import SourceTree
 from .model import Element, Model
@@ -24,6 +24,7 @@ class Design(BaseModel):
     name: str
     state: State
     differences: int = 0
+    folder: str = Field("", description="Where its code is, below the folder of the landscape.")
     warnings: list[str] = Field(default_factory=list)
 
 
@@ -58,7 +59,8 @@ def populate(
         system = by_id.get(same.get(key) or "")
         if system is None or (systems and system.id not in systems):
             continue
-        out.append(_one(space, model, system, root / folder, repos, have, root, take=take, dry_run=dry_run))
+        row = _one(space, model, system, root / folder, repos, have, root, take=take, dry_run=dry_run)
+        out.append(row.model_copy(update={"folder": folder}))
         if (id := system.design or system.id) in have:
             system.design = id
     if model != before and not dry_run:
@@ -94,16 +96,15 @@ def _one(
             have.add(id)
         return row
     design, base = space.read(id)
+    row.state = "current"
+    d = drift(design, SourceTree(root=folder), only, whole=True)
     if take:
-        changed, d = settle(design, SourceTree(root=folder), only)
-        row.state = "current" if changed == design else "updated"
-        if changed != design and not dry_run:
-            space.save(id, changed, base)
-        row.differences, row.warnings = len(d.differences), d.warnings
-    else:
-        x = extract_path(folder, "", only)
-        row.differences, row.warnings = len(compare(design, x.model, x.unread)), x.warnings
-        row.state = "current"
+        changed, d = settle(design, d, whole=True)
+        if changed != design:
+            row.state = "updated"
+            if not dry_run:
+                space.save(id, changed, base)
+    row.differences, row.warnings = len(d.differences), d.warnings
     if row.differences:
         row.state = "differs"
     return row

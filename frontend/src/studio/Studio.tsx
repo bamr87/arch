@@ -207,7 +207,7 @@ function Workbench({ reload }: { reload: () => Promise<unknown> }) {
           aria-label="Model"
           className="flex w-[76px] shrink-0 flex-col gap-0.5 overflow-auto border-r bg-panel p-1.5 max-md:w-full max-md:flex-row max-md:border-r-0 max-md:border-b"
         >
-          {SECTIONS.map((s) => (
+          {SECTIONS.filter((s) => s.fits?.(model) ?? true).map((s) => (
             <NavLink
               key={s.path}
               to={s.path}

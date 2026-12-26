@@ -81,6 +81,7 @@ TOOL_FOR = {
     "GET /api/v1/folders": "list_folders",
     "POST /api/v1/extractions": "extract_model",
     "POST /api/v1/drift": "find_drift",
+    "POST /api/v1/models/{model_id}/designs": "populate_landscape",
     "GET /api/v1/generators": "list_capabilities",
     "GET /api/v1/extractors": "list_capabilities",
     "GET /api/v1/rules": "list_capabilities",
@@ -97,7 +98,7 @@ def test_an_agent_can_do_everything_the_studio_can():
     routes = {f"{method.upper()} {path}" for path, methods in paths.items() for method in methods}
     assert routes - PROBES == set(TOOL_FOR), "give the new route a tool in mcp_server.py, and name it here"
     tools = {t.name: t for t in ask(lambda c: c.list_tools()).tools}
-    assert set(TOOL_FOR.values()) | {"studio_link", "populate_landscape"} == set(tools)
+    assert set(TOOL_FOR.values()) | {"studio_link"} == set(tools)
     for name, tool in tools.items():
         assert tool.description and tool.annotations.read_only_hint == (name not in WRITES), name
 
@@ -231,6 +232,12 @@ def test_an_agent_takes_the_codes_side(space):
     done = good("take_from_code", model="code", revision=rev("code"), path="code", ids=["extra"])
     assert (done["taken"], done["left"]) == (1, [])
     assert next(e for e in space.read("code")[0].elements if e.id == "extra").image == "y"
+
+    # A new element's relations show once it is there. Taking everything takes those too.
+    more = {"compose.yml": "services: {a: {image: x, depends_on: [b]}, b: {image: y}}"}
+    done = good("take_from_code", model="code", revision=rev("code"), files=more)
+    assert done["left"] == [] and "from: a\n    to: b" in space.text("code")
+    assert good("find_drift", model="code", files=more)["differences"] == []
 
 
 def test_a_read_only_studio_refuses_every_write(space, monkeypatch, shop):

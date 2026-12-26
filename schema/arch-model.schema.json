@@ -106,6 +106,12 @@
           },
           "title": "Elements",
           "type": "array"
+        },
+        "source": {
+          "default": "",
+          "description": "The record it was read from. Empty for a decision made here.",
+          "title": "Source",
+          "type": "string"
         }
       },
       "required": [

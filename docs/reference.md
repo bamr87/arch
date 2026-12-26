@@ -27,8 +27,8 @@ A model is one YAML file, `<name>.arch.yml`, that starts with `schema: arch-mode
 | `prometheus` | prometheus*.yml | which services it collects metrics from |
 | `terraform` | *.tf | AWS, Google Cloud and Azure resources, networks and references |
 | `sites` | _config.yml and mkdocs.yml | Jekyll and MkDocs sites, their address, theme and collections |
-| `python` | packages | modules and imports, FastAPI and Flask routes, Django and SQLAlchemy models |
-| `javascript` | package.json and src/ | apps, their framework, modules and imports |
+| `python` | packages, and programs of one file | modules and imports, FastAPI, Flask and Django routes, Django and SQLAlchemy models, SQLite tables |
+| `javascript` | package.json and src/ | apps, their framework, modules and imports, and the routes of Next.js and Azure Functions |
 | `go` | go.mod and packages | services, commands and libraries, their packages, imports and routes |
 | `rust` | Cargo.toml and src/ | crates, their modules, and which crate needs which |
 | `gradle` | settings.gradle and each module's build file | apps, services and libraries, and which module needs which |
@@ -37,6 +37,7 @@ A model is one YAML file, `<name>.arch.yml`, that starts with `schema: arch-mode
 | `sql` | *.sql with CREATE TABLE | entities, keys and foreign keys |
 | `openapi` | openapi and swagger files | operations and schemas |
 | `workflows` | .github/workflows/ | pipelines and the shared workflows they call |
+| `records` | numbered Markdown files in adr/ or decisions/, or one DECISIONS.md | decisions, their status, and the parts they name |
 | `mermaid` | *.mmd flowcharts | boxes, groups and arrows |
 | `fleet` | _data/projects.yml and each repo's manifests | every repo, and what it takes from the others |
 
@@ -104,7 +105,7 @@ All of them read. None saves a file.
 | `list_folders` | Folders of code the studio may read: the roots, or what is inside one of them. |
 | `extract_model` | Read a model out of code: a folder, as root-name/sub/folder, or `files` as path to content. Saves nothing. |
 | `find_drift` | Where a design and the code it describes disagree. No differences means they match. |
-| `take_from_code` | Bring differences that find_drift reported into a saved design: all of them, or those with these `ids`. Says what still differs. Relations of an element that was just added show up in the next round. |
+| `take_from_code` | Bring differences that find_drift reported into a saved design: all of them, or those with these `ids`. Says what still differs. With `ids`, the relations of an element that was just added can show up there. |
 | `populate_landscape` | Make the design that each system of a saved landscape lacks, link it, and compare the others with their code. `path` is the folder with the registry and the systems' code. `take` writes the code's side of every difference into the designs that were there. Try `dry_run` first, or name a few `systems`: a large landscape takes a while. |
 | `search_library` | Architecture frameworks, patterns, templates and reference architectures. No query lists everything. |
 | `read_library` | One library page: Markdown, or the YAML of a reference architecture to start from. |

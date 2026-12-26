@@ -29,7 +29,7 @@ docker compose up -d --build --wait && python3 tools/smoke.py       # the image,
 ## Layout
 
 - `backend/src/archstudio/model.py`: the model. Everything else depends on it and it depends on nothing.
-- `backend/src/archstudio/extract/`: code to model, one function per kind of source. `views.py`: what a view shows and where it goes. `checks.py`: rules and threats. `edit.py`: changes to a model, as data. `landscape.py`: the designs inside a landscape. `drift.py`: design against code, and taking the code's side. `generate/`: model to files.
+- `backend/src/archstudio/extract/`: code to model, one function per kind of source. `extract/django.py` follows Django's URL files and `extract/records.py` reads decision records. `views.py`: what a view shows and where it goes. `checks.py`: rules and threats. `edit.py`: changes to a model, as data. `landscape.py`: the designs inside a landscape. `drift.py`: design against code, and taking the code's side. `generate/`: model to files.
 - `backend/src/archstudio/store.py`: model files, with comments kept and conflicts refused. `library.py`: library pages. `config.py`: `ARCH_*` settings.
 - `backend/src/archstudio/{app,cli,mcp_server}.py`: the three doors.
 - `frontend/src/lib/`: the model in the browser, without components. `studio/`: the editor. `pages/`: model list and library. `ui/`: shared parts. `theme.css`: the colours. `e2e/`: browser tests.

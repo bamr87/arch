@@ -196,6 +196,7 @@ class Decision(Doc):
     decision: str = ""
     consequences: str = ""
     elements: list[Id] = Field(default_factory=list)
+    source: str = Field("", description="The record it was read from. Empty for a decision made here.")
 
 
 class Quality(Doc):

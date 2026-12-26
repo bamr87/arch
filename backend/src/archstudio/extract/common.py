@@ -10,7 +10,7 @@ from contextlib import contextmanager
 from pathlib import Path, PurePosixPath
 from typing import Any
 
-from ..model import Element, Entity, EntityField, Model, Operation, Relation, is_secret, slug
+from ..model import Decision, Element, Entity, EntityField, Model, Operation, Relation, is_secret, slug
 
 SKIP_DIRS = frozenset(
     (
@@ -70,13 +70,13 @@ class SourceTree:
             if any(fnmatch.fnmatch(p if "/" in x else p.rsplit("/", 1)[-1], x) for x in patterns)
         ]
 
-    def read(self, path: str) -> str:
+    def read(self, path: str, limit: int = MAX_FILE) -> str:
         """The text of a file, or an empty string when it is missing, binary, linked out or too big."""
         if self.root is None:
             return self._files.get(path, "")
         full = self.root / path
         try:
-            if full.is_symlink() or not full.resolve().is_relative_to(self.root) or full.stat().st_size > MAX_FILE:
+            if full.is_symlink() or not full.resolve().is_relative_to(self.root) or full.stat().st_size > limit:
                 return ""
             return full.read_text(encoding="utf-8")
         except (OSError, UnicodeDecodeError):
@@ -101,6 +101,7 @@ class Builder:
         self.relations: dict[str, Relation] = {}
         self.entities: dict[str, Entity] = {}
         self.operations: dict[str, Operation] = {}
+        self.decisions: dict[str, Decision] = {}
         self.folders: dict[str, str] = {}
         self.warnings: list[str] = []
         self.unread: list[str] = []
@@ -178,7 +179,11 @@ class Builder:
 
     def operation(self, **fields: Any) -> None:
         o = Operation(**fields)
-        self.operations.setdefault(o.key, o)
+        key = f"{o.element}:{operation_key(o.method, o.path)}"
+        if have := self.operations.get(key):
+            have.request, have.response = have.request or o.request, have.response or o.response
+            have.many = have.many or o.many
+        self.operations.setdefault(key, o)
 
     def owner_of(self, path: str) -> str | None:
         """The container whose folder holds this path, nearest folder first."""
@@ -206,7 +211,13 @@ class Builder:
         m.relations = sorted(self.relations.values(), key=lambda r: (r.from_, r.to, r.kind))
         m.entities = sorted(entities.values(), key=lambda e: e.id)
         m.operations = sorted(self.operations.values(), key=lambda o: (o.element, o.path, o.method))
+        m.decisions = sorted(self.decisions.values(), key=lambda d: d.source)
         return m
+
+
+def operation_key(method: str, path: str) -> str:
+    """One operation, whatever it calls its parameters: the code and its OpenAPI file may use two names."""
+    return f"{method}:{re.sub(r'{[^}]*}', '{}', '/' + path.lstrip('/')).rstrip('/')}"
 
 
 def whole(value: Any, low: int, high: int) -> int | None:

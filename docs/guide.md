@@ -4,7 +4,7 @@
 
 ## Describe a repository
 
-1. **Read it.** `archstudio extract . -o docs/shop.arch.yml`, or **Import from code** in the studio. The warnings say what could not be read. An element's `source` says which file it came from. Tests, fixtures and examples are left out, because they are not the system.
+1. **Read it.** `archstudio extract . -o docs/shop.arch.yml`, or **Import from code** in the studio. The warnings say what could not be read. An element's `source` says which file it came from. Tests, fixtures and examples are left out, because they are not the system. Decision records in an `adr` or `decisions` folder become decisions, each with the file it came from.
 2. **Say what the code can't.** Add the people who use it, the systems it talks to, who owns each part, trust zones and data classes. Those last two are what the security rules and the threat list work from.
 3. **Draw what you need to show.** A view is a slice: a level, a scope, and what to hide. Four small views say more than one that has everything. Drag things if the layout needs help; **Tidy up** forgets where they were.
 4. **Check it.** Fix what the rules find, or accept a finding with a reason. The reason stays in the file, so the next person doesn't ask again.
@@ -34,6 +34,8 @@ In the repository's own CI:
 
 When the code is right, `archstudio drift docs/shop.arch.yml . --take` writes its side of every difference into the design.
 
+Decision records count too, once the design has any decisions: a new record is undocumented, a deleted one is missing, and one that was accepted or superseded since is different. A decision made in the design itself is never missed in the code. A design without data, endpoints or the parts of a container isn't told about them by `drift` until it has some, so a picture of the containers alone stays quiet. The designs of a [landscape](#many-systems-at-once) are meant to be whole, and are told about all of it.
+
 If the repository has code the design should not cover, name the sources that matter: `archstudio drift docs/shop.arch.yml . --only compose --only python`.
 
 ## Many systems at once
@@ -48,6 +50,8 @@ archstudio populate models/fleet.arch.yml ~/bamr87
 ```
 
 It makes a design for each system that has none, with the name, description and owner the landscape gives it, and links the two. A design that is there is compared with its code and left alone. `--take` writes the code's side into it, and `--system` names the ones to do. An agent has the same as `populate_landscape`.
+
+In the studio, the landscape's **Systems** page does the same. It lists each system with what its design holds: elements, data, endpoints, flows, decisions, and what waits for an answer. Choose the folder of repositories under **Compared with** and it says which designs still match their code. A number of differences opens that design's own **Drift** page with the comparison made, so you can look before you take anything.
 
 The code can't say who uses a system, what must be kept private, or what should change. Add that by hand or [with an agent](#work-with-an-agent). Something you would change goes in as a decision with the status `proposed`: the list of models counts them, and `archstudio proposals models/*.arch.yml` prints all of them.
 

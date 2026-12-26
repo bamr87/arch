@@ -15,7 +15,7 @@ from mcp.types import ToolAnnotations
 
 from . import __version__, checks, library
 from .config import NoFolder, Settings, settings
-from .drift import adopt, drift
+from .drift import adopt, compare, drift, settle
 from .edit import Edit, EditError, apply
 from .extract import EXTRACTORS, SourceTree, extract
 from .generate import GENERATORS, CannotGenerate, generate
@@ -41,7 +41,7 @@ READ = ToolAnnotations(read_only_hint=True, open_world_hint=False)
 ADD = ToolAnnotations(read_only_hint=False, destructive_hint=False, open_world_hint=False)
 CHANGE = ToolAnnotations(read_only_hint=False, destructive_hint=True, open_world_hint=False)
 
-Page = Literal["", "data", "apis", "flows", "decisions", "checks", "drift", "generate", "yaml"]
+Page = Literal["", "systems", "data", "apis", "flows", "decisions", "checks", "drift", "generate", "yaml"]
 
 
 def build(config: Callable[[], Settings] = settings) -> MCPServer:
@@ -150,6 +150,10 @@ def build(config: Callable[[], Settings] = settings) -> MCPServer:
                 "description": m.description,
                 "elements": len(m.elements),
                 "relations": len(m.relations),
+                "entities": len(m.entities),
+                "operations": len(m.operations),
+                "flows": len(m.flows),
+                "decisions": len(m.decisions),
                 "findings": checks.open_counts(m),
                 "proposed": {d.id: d.title for d in m.proposals()},
             }
@@ -309,15 +313,19 @@ def build(config: Callable[[], Settings] = settings) -> MCPServer:
     ) -> dict[str, Any]:
         """Bring differences that find_drift reported into a saved design: all of them, or those with these `ids`.
 
-        Says what still differs. Relations of an element that was just added show up in the next round.
+        Says what still differs. With `ids`, the relations of an element that was just added can show up there.
         """
         code, m = tree(path, files), load(model)
         d = drift(m, code, known(only))
         chosen = [x for x in d.differences if ids is None or x.id in ids]
         if missing := set(ids or ()) - {x.id for x in chosen}:
             raise ToolError(f"There is no difference called {', '.join(sorted(missing))}. find_drift lists them.")
-        m = adopt(m, d.found, chosen)
-        left = drift(m, code, only or None).differences
+        if ids is None:
+            m, d = settle(m, d)
+            left = d.differences
+        else:
+            m = adopt(m, d.found, chosen)
+            left = compare(m, d.found, d.unread)
         out = write(model, lambda s: s.save(model, m, revision))
         return {**out, "taken": len(chosen), "left": [x.model_dump(exclude_defaults=True) for x in left]}
 

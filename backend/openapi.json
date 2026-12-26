@@ -954,6 +954,59 @@
         }
       }
     },
+    "/api/v1/models/{model_id}/designs": {
+      "post": {
+        "tags": [
+          "extract"
+        ],
+        "summary": "Populate Designs",
+        "description": "The design of each system of a landscape, against its code.",
+        "operationId": "populate_designs_api_v1_models__model_id__designs_post",
+        "parameters": [
+          {
+            "name": "model_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Model Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Populate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Designs"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/generators": {
       "get": {
         "tags": [
@@ -1520,6 +1573,12 @@
             },
             "type": "array",
             "title": "Elements"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source",
+            "description": "The record it was read from. Empty for a decision made here.",
+            "default": ""
           }
         },
         "additionalProperties": false,
@@ -1579,6 +1638,72 @@
         "title": "Describe",
         "description": "Change what the model says about itself."
       },
+      "Design": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "made",
+              "missing",
+              "current",
+              "differs",
+              "updated",
+              "no code"
+            ],
+            "title": "State"
+          },
+          "differences": {
+            "type": "integer",
+            "title": "Differences",
+            "default": 0
+          },
+          "folder": {
+            "type": "string",
+            "title": "Folder",
+            "description": "Where its code is, below the folder of the landscape.",
+            "default": ""
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Warnings"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "state"
+        ],
+        "title": "Design",
+        "description": "What happened to the design of one system."
+      },
+      "Designs": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/Design"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "title": "Designs"
+      },
       "Difference": {
         "properties": {
           "what": {
@@ -1587,7 +1712,8 @@
               "element",
               "relation",
               "entity",
-              "operation"
+              "operation",
+              "decision"
             ],
             "title": "What"
           },
@@ -1663,6 +1789,14 @@
             },
             "type": "array",
             "title": "Warnings"
+          },
+          "unread": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Unread",
+            "description": "Elements whose code was not there to read."
           }
         },
         "type": "object",
@@ -2808,6 +2942,41 @@
         ],
         "title": "Picture"
       },
+      "Populate": {
+        "properties": {
+          "path": {
+            "type": "string",
+            "title": "Path",
+            "description": "The folder with the registry and the systems' code, under a source root."
+          },
+          "systems": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Systems",
+            "description": "Only these. All of them when empty."
+          },
+          "take": {
+            "type": "boolean",
+            "title": "Take",
+            "description": "Write the code's side of every difference into the designs.",
+            "default": false
+          },
+          "dry_run": {
+            "type": "boolean",
+            "title": "Dry Run",
+            "description": "Say what would happen, and save nothing.",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "path"
+        ],
+        "title": "Populate",
+        "description": "Compare the designs inside a landscape with their code, make the missing ones, or take the code's side."
+      },
       "Put": {
         "properties": {
           "op": {
@@ -3444,6 +3613,31 @@
           "relations": {
             "type": "integer",
             "title": "Relations",
+            "default": 0
+          },
+          "entities": {
+            "type": "integer",
+            "title": "Entities",
+            "default": 0
+          },
+          "operations": {
+            "type": "integer",
+            "title": "Operations",
+            "default": 0
+          },
+          "flows": {
+            "type": "integer",
+            "title": "Flows",
+            "default": 0
+          },
+          "qualities": {
+            "type": "integer",
+            "title": "Qualities",
+            "default": 0
+          },
+          "constraints": {
+            "type": "integer",
+            "title": "Constraints",
             "default": 0
           },
           "decisions": {

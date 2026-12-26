@@ -77,10 +77,12 @@ export function Mermaid({ text, label }: { text: string; label: string }) {
     };
   }, [text, isDark, id]);
 
-  // What the diagram is about sits in the middle of a wide one.
+  // What a diagram is about sits in the middle of a wide one. A sequence is read from its left edge.
+  const middle = !text.startsWith('sequenceDiagram');
   useEffect(() => {
-    if (box.current) box.current.scrollLeft = (box.current.scrollWidth - box.current.clientWidth) / 2;
-  }, [state.svg]);
+    if (box.current)
+      box.current.scrollLeft = middle ? (box.current.scrollWidth - box.current.clientWidth) / 2 : 0;
+  }, [state.svg, middle]);
 
   if (state.error)
     return <p className="text-[13px] text-danger">This diagram cannot be drawn: {state.error}</p>;

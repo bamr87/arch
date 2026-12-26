@@ -1,7 +1,10 @@
 """A landscape and the designs of its systems."""
 
 import pytest
+from fastapi.testclient import TestClient
 
+from archstudio.app import create_app
+from archstudio.config import Settings
 from archstudio.landscape import populate
 from archstudio.model import Index
 from archstudio.store import Workspace, loads
@@ -81,3 +84,23 @@ def test_what_is_there_is_compared_and_changed_only_on_request(fleet):
     assert "painter" in space.text("look")
     with pytest.raises(ValueError, match="nowhere"):
         populate(space, "fleet", root, systems=["nowhere"])
+
+
+def test_the_designs_of_a_landscape_over_the_api(fleet):
+    space, root = fleet
+    settings = {"models_dir": space.root, "library_dir": root, "static_dir": root, "source_roots": [root]}
+    client = TestClient(create_app(Settings(**settings)))
+    ask = lambda **body: client.post("/api/v1/models/fleet/designs", json={"path": "hub", **body})  # noqa: E731
+    assert {r["id"]: r["state"] for r in ask(dry_run=True).json()["items"]}["shop"] == "missing"
+    made = ask(systems=["shop"]).json()["items"]
+    assert [(r["id"], r["state"], r["folder"]) for r in made] == [("shop", "made", "projects/shop")]
+    # With its folder the design can be compared on its own.
+    shop = client.get("/api/v1/models/shop").json()["model"]
+    code = {"model": shop, "path": f"hub/{made[0]['folder']}"}
+    assert client.post("/api/v1/drift", json=code).json()["differences"] == []
+
+    assert ask(systems=["nobody"]).status_code == 422
+    assert client.post("/api/v1/models/none/designs", json={"path": "hub"}).status_code == 404
+    assert ask(path="elsewhere").status_code == 404
+    client = TestClient(create_app(Settings(**settings, read_only=True)))
+    assert ask().status_code == 403 and ask(dry_run=True).status_code == 200

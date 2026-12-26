@@ -170,6 +170,7 @@ flowchart TB
   n_archstudio_landscape --> n_archstudio_model
   n_archstudio_landscape --> n_archstudio_store
   n_archstudio_mcp_server --> n_archstudio_landscape
+  n_archstudio_app --> n_archstudio_landscape
 ```
 
 ### Web app
@@ -273,6 +274,28 @@ sequenceDiagram
   n_archstudio_drift->>n_archstudio_extract: read the code again
   n_archstudio_drift-->>n_archstudio_cli: what is undocumented, missing or changed
   n_archstudio_cli-->>n_ci: exit 1 when they differ
+```
+
+### A landscape and its designs stay true
+
+Every system's design is compared with its code in one go, and nothing is written until somebody chooses to.
+
+```mermaid
+sequenceDiagram
+  autonumber
+  actor n_architect as Architect or developer
+  participant n_arch_web as Web app
+  participant n_archstudio_app as app
+  participant n_archstudio_landscape as landscape
+  participant n_archstudio_drift as drift
+  participant n_archstudio_store as store
+  n_architect->>n_arch_web: chooses the folder of repositories
+  n_arch_web->>n_archstudio_app: compare every design, write nothing
+  n_archstudio_app->>n_archstudio_landscape: the landscape and its folder
+  n_archstudio_landscape->>n_archstudio_drift: each design against its repository
+  n_archstudio_app-->>n_arch_web: what is current, different or missing
+  n_architect->>n_arch_web: takes the code's side for one system
+  n_archstudio_landscape->>n_archstudio_store: save the design, if nobody changed it since
 ```
 
 ## 7. Deployment

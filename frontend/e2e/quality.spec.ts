@@ -17,6 +17,7 @@ const PAGES = [
   '/m/shop/drift',
   '/m/shop/generate',
   '/m/shop/yaml',
+  '/m/estate/systems',
 ];
 
 for (const colorScheme of ['light', 'dark'] as const)

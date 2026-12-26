@@ -31,6 +31,7 @@ from .drift import Difference, Drift, adopt, drift
 from .edit import Edit, EditError, apply
 from .extract import EXTRACTORS, Extraction, Extractor, SourceTree, extract
 from .generate import GENERATORS, CannotGenerate, File, Generator, generate
+from .landscape import Design, populate
 from .model import Model, ModelError, View, json_schema
 from .store import Conflict, NotFound, Workspace, dumps, loads, parse, revision
 from .views import Picture, default_views, picture
@@ -68,6 +69,11 @@ class Summary(BaseModel):
     description: str = ""
     elements: int = 0
     relations: int = 0
+    entities: int = 0
+    operations: int = 0
+    flows: int = 0
+    qualities: int = 0
+    constraints: int = 0
     decisions: int = 0
     proposed: int = Field(0, description="Decisions that wait for an answer.")
     findings: dict[str, int] = Field(default_factory=dict)
@@ -147,6 +153,19 @@ class Source(BaseModel):
 
 class Compare(Source):
     model: Model
+
+
+class Populate(BaseModel):
+    """Compare the designs inside a landscape with their code, make the missing ones, or take the code's side."""
+
+    path: str = Field(description="The folder with the registry and the systems' code, under a source root.")
+    systems: list[str] = Field(default_factory=list, description="Only these. All of them when empty.")
+    take: bool = Field(False, description="Write the code's side of every difference into the designs.")
+    dry_run: bool = Field(False, description="Say what would happen, and save nothing.")
+
+
+class Designs(BaseModel):
+    items: list[Design]
 
 
 class Folders(BaseModel):
@@ -310,6 +329,11 @@ def create_app(config: Settings | None = None) -> FastAPI:
                     description=m.description,
                     elements=len(m.elements),
                     relations=len(m.relations),
+                    entities=len(m.entities),
+                    operations=len(m.operations),
+                    flows=len(m.flows),
+                    qualities=len(m.qualities),
+                    constraints=len(m.constraints),
                     decisions=len(m.decisions),
                     proposed=len(m.proposals()),
                     findings=checks.open_counts(m),
@@ -431,6 +455,18 @@ def create_app(config: Settings | None = None) -> FastAPI:
     def compare(body: Compare) -> Drift:
         """What the code has that the model does not, and the other way around."""
         return drift(_valid(body.model), tree(body), body.only)
+
+    @app.post("/api/v1/models/{model_id}/designs", tags=["extract"])
+    def populate_designs(model_id: str, body: Populate) -> Designs:
+        """The design of each system of a landscape, against its code."""
+        if not body.dry_run:
+            writable()
+        root = config.folder(body.path)
+        try:
+            rows = populate(space, model_id, root, systems=body.systems, take=body.take, dry_run=body.dry_run)
+        except ValueError as e:
+            raise Fault(422, "designs.unknown", str(e)) from e
+        return Designs(items=rows)
 
     # ---- what the studio can do, and the library
 

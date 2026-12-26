@@ -154,8 +154,8 @@ elements:
     kind: component
     type: module
     name: extract
-    description: Reads Compose, Kubernetes, OpenTofu, Python, JavaScript, SQL, OpenAPI, workflows and Mermaid 
-      into a model.
+    description: Reads Compose, Kubernetes, OpenTofu, Python and Django, JavaScript, SQL, OpenAPI, workflows, 
+      decision records and Mermaid into a model.
     technology: Python
     parent: archstudio
     tags:
@@ -597,6 +597,10 @@ relations:
     to: archstudio-landscape
     kind: depends
     source: backend/src/archstudio/mcp_server.py
+  - from: archstudio-app
+    to: archstudio-landscape
+    kind: depends
+    source: backend/src/archstudio/app.py
 operations:
   - element: archstudio
     method: POST
@@ -748,6 +752,11 @@ operations:
     path: /api/v1/models/{model_id}/revision
     summary: Enough to notice that somebody else saved.
     source: backend/src/archstudio/app.py:341
+  - element: archstudio
+    method: POST
+    path: /api/v1/models/{model_id}/designs
+    summary: The design of each system of a landscape, against its code.
+    source: backend/src/archstudio/app.py:460
 flows:
   - id: from-code
     name: From code to a design
@@ -822,6 +831,33 @@ flows:
         to: ci
         message: exit 1 when they differ
         kind: return
+  - id: fleet-true
+    name: A landscape and its designs stay true
+    description: Every system's design is compared with its code in one go, and nothing is written until 
+      somebody chooses to.
+    steps:
+      - from: architect
+        to: arch-web
+        message: chooses the folder of repositories
+      - from: arch-web
+        to: archstudio-app
+        message: compare every design, write nothing
+      - from: archstudio-app
+        to: archstudio-landscape
+        message: the landscape and its folder
+      - from: archstudio-landscape
+        to: archstudio-drift
+        message: each design against its repository
+      - from: archstudio-app
+        to: arch-web
+        message: what is current, different or missing
+        kind: return
+      - from: architect
+        to: arch-web
+        message: takes the code's side for one system
+      - from: archstudio-landscape
+        to: archstudio-store
+        message: save the design, if nobody changed it since
 views:
   - id: context
     name: Context

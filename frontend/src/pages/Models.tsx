@@ -265,14 +265,14 @@ function ImportModel({ open, onClose, models }: DialogProps) {
 }
 
 function Found({ x, titles }: { x: Extraction; titles: Map<string, string> }) {
-  const { elements, relations, entities, operations } = x.model;
+  const { elements, relations, entities, operations, decisions } = x.model;
   return (
     <div role="status" className="rounded-md border px-4 py-3 text-[13px]">
       {elements.length ? (
         <>
           <p className="font-medium">
             {elements.length} elements, {relations.length} relations, {entities.length} entities,{' '}
-            {operations.length} operations
+            {operations.length} operations{decisions.length > 0 && `, ${decisions.length} decisions`}
           </p>
           <p className="text-dim">From {x.used.map((u) => titles.get(u) ?? u).join(', ')}</p>
         </>

@@ -364,6 +364,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/v1/models/{model_id}/designs': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Populate Designs
+     * @description The design of each system of a landscape, against its code.
+     */
+    post: operations['populate_designs_api_v1_models__model_id__designs_post'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/v1/generators': {
     parameters: {
       query?: never;
@@ -642,6 +662,12 @@ export interface components {
       consequences: string;
       /** Elements */
       elements?: string[];
+      /**
+       * Source
+       * @description The record it was read from. Empty for a decision made here.
+       * @default
+       */
+      source: string;
     };
     /**
      * Describe
@@ -660,13 +686,46 @@ export interface components {
       /** Owner */
       owner?: string | null;
     };
+    /**
+     * Design
+     * @description What happened to the design of one system.
+     */
+    Design: {
+      /** Id */
+      id: string;
+      /** Name */
+      name: string;
+      /**
+       * State
+       * @enum {string}
+       */
+      state: 'made' | 'missing' | 'current' | 'differs' | 'updated' | 'no code';
+      /**
+       * Differences
+       * @default 0
+       */
+      differences: number;
+      /**
+       * Folder
+       * @description Where its code is, below the folder of the landscape.
+       * @default
+       */
+      folder: string;
+      /** Warnings */
+      warnings?: string[];
+    };
+    /** Designs */
+    Designs: {
+      /** Items */
+      items: components['schemas']['Design'][];
+    };
     /** Difference */
     Difference: {
       /**
        * What
        * @enum {string}
        */
-      what: 'element' | 'relation' | 'entity' | 'operation';
+      what: 'element' | 'relation' | 'entity' | 'operation' | 'decision';
       /**
        * Change
        * @enum {string}
@@ -700,6 +759,11 @@ export interface components {
       found: components['schemas']['Model'];
       /** Warnings */
       warnings: string[];
+      /**
+       * Unread
+       * @description Elements whose code was not there to read.
+       */
+      unread?: string[];
     };
     /**
      * Element
@@ -1240,6 +1304,34 @@ export interface components {
       direction: 'LR' | 'TB';
     };
     /**
+     * Populate
+     * @description Compare the designs inside a landscape with their code, make the missing ones, or take the code's side.
+     */
+    Populate: {
+      /**
+       * Path
+       * @description The folder with the registry and the systems' code, under a source root.
+       */
+      path: string;
+      /**
+       * Systems
+       * @description Only these. All of them when empty.
+       */
+      systems?: string[];
+      /**
+       * Take
+       * @description Write the code's side of every difference into the designs.
+       * @default false
+       */
+      take: boolean;
+      /**
+       * Dry Run
+       * @description Say what would happen, and save nothing.
+       * @default false
+       */
+      dry_run: boolean;
+    };
+    /**
      * Put
      * @description Add an item, or change only the named fields of the one that is there.
      */
@@ -1584,6 +1676,31 @@ export interface components {
        * @default 0
        */
       relations: number;
+      /**
+       * Entities
+       * @default 0
+       */
+      entities: number;
+      /**
+       * Operations
+       * @default 0
+       */
+      operations: number;
+      /**
+       * Flows
+       * @default 0
+       */
+      flows: number;
+      /**
+       * Qualities
+       * @default 0
+       */
+      qualities: number;
+      /**
+       * Constraints
+       * @default 0
+       */
+      constraints: number;
       /**
        * Decisions
        * @default 0
@@ -2407,6 +2524,41 @@ export interface operations {
         };
         content: {
           'application/json': components['schemas']['Drift'];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['HTTPValidationError'];
+        };
+      };
+    };
+  };
+  populate_designs_api_v1_models__model_id__designs_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        model_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['Populate'];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Designs'];
         };
       };
       /** @description Validation Error */

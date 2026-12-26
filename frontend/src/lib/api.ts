@@ -31,6 +31,7 @@ export type Extractor = Full<S['Extractor']>;
 export type Extraction = Full<S['Extraction']>;
 export type Drift = Full<S['Drift']>;
 export type Difference = Full<S['Difference']>;
+export type Design = Full<S['Design']>;
 export type GeneratedFile = Full<S['File']>;
 export type Summary = Full<S['Summary']>;
 export type Stored = Full<S['Stored']>;
@@ -91,6 +92,8 @@ export const api = {
   folders: (path: string) => request<{ items: string[] }>(`${V1}/folders?path=${encodeURIComponent(path)}`),
   extract: (code: Code) => post<Extraction>('/extractions', code),
   drift: (model: Model, code: Code) => post<Drift>('/drift', { ...code, model }),
+  designs: async (id: string, body: S['Populate']) =>
+    (await request<{ items: Design[] }>(`${at(id)}/designs`, { method: 'POST', body })).items,
   adopt: (model: Model, found: Model, differences: Difference[]) =>
     post<Model>('/adoptions', { model, found, differences }),
 

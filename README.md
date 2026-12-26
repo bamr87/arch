@@ -6,13 +6,13 @@
 
 A design here is one text file, `<name>.arch.yml`, that sits in git next to the code it describes. Everything else works on that file:
 
-- **From code to a design.** Import a repository and get its services, modules, databases, tables, endpoints and infrastructure as a model. It reads Docker Compose, Kubernetes, OpenTofu, Python, JavaScript and TypeScript, Go, Rust, Kotlin, Godot, firmware, Jekyll and MkDocs sites, SQL, OpenAPI, GitHub Actions and Mermaid.
+- **From code to a design.** Import a repository and get its services, modules, databases, tables, endpoints, infrastructure and decision records as a model. It reads Docker Compose, Kubernetes, OpenTofu, Python with FastAPI, Flask and Django, JavaScript and TypeScript, Go, Rust, Kotlin, Godot, firmware, Jekyll and MkDocs sites, SQL, OpenAPI, GitHub Actions and Mermaid.
 - **Design.** Draw systems, containers, components and deployments on a canvas. Edit data models, APIs, flows, decisions and quality goals in tables, or type the YAML.
 - **Judge.** Rules find cycles, shared databases, exposed stores, secrets and more, each with its fix. A STRIDE pass lists the threats on every trust boundary. You can add rules of your own.
 - **From a design to code.** SQL, OpenAPI, a FastAPI service that runs, a TypeScript client, Docker Compose, Kubernetes, and OpenTofu for AWS, Google Cloud and Azure.
 - **Documents and diagrams.** SVG, Mermaid, PlantUML C4, Structurizr, D2, an arc42 description and decision records.
 - **Stay true.** Drift compares the design with the code and fails a pull request when they disagree.
-- **Many systems.** A landscape opens the design of each system in it, and one command makes the missing ones.
+- **Many systems.** A landscape shows every system in it with what its design holds, compares them all with their code at once, and makes the designs that are missing.
 - **A library.** Frameworks, patterns, templates and four reference designs to start from.
 
 ## Quick start
