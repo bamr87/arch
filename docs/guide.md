@@ -110,7 +110,7 @@ An organization, or another person, gets their own arch from a fork. Everything 
 1. Fork this repository, and switch on Actions in the fork.
 2. On a branch of the fork, run `tools/check.sh setup` and then `tools/instance.sh new OWNER`. It reads the registry in `OWNER/.github`, brings the code of the repositories that it lists into `instance/code/`, which git ignores, and writes a landscape, a design for each repository, and their documents.
 3. Read what it made, because the fork is as public as the repositories are. Add what the code can't say, and run `tools/instance.sh docs`.
-4. Merge it, and choose GitHub Actions as the source under Settings, Pages. The fork's site is then a site about all the repositories, with the site of each one inside.
+4. Merge it, and choose GitHub Actions as the source under Settings, Pages. The fork's site is then a site about all the repositories, with the site of each one inside. It is built again after every change in the fork, and once a week.
 
 | In `instance/` | |
 | --- | --- |

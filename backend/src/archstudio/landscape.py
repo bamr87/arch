@@ -65,7 +65,8 @@ def populate(
     same = matches(model, found.model)
     by_id = {e.id: e for e in model.elements}
     # `owner/name` of a repository to the design of the system it is.
-    repos = {str(e.properties.get("repo", "")).lower(): same.get(e.id) or e.id for e in found.model.elements}
+    own = [e for e in found.model.elements if not e.external]
+    repos = {str(e.properties.get("repo", "")).lower(): same.get(e.id) or e.id for e in own}
     if unknown := set(systems) - set(by_id):
         raise ValueError(f"the landscape has no system called {', '.join(sorted(unknown))}")
 

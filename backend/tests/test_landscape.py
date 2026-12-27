@@ -137,7 +137,8 @@ def test_a_fork_is_set_up_for_another_owner(tmp_path):
     code, fork = tmp_path / "code", tmp_path / "fork"
     for path, text in {
         ".github/_data/projects.yml": '- {name: shop, repo_url: "https://github.com/org/shop"}\n',
-        ".github/_data/fleet.yml": "hub: {repo: org/.github, owners: [org]}\n",
+        ".github/_data/fleet.yml": "hub: {repo: org/.github, owners: [org]}\nframework: {repo: base/hub, ref: v2}\n",
+        "shop/.github/workflows/ci.yml": "jobs: {a: {uses: base/hub/.github/workflows/ci.yml@v2}}\n",
         "shop/go.mod": "module github.com/org/shop\n",
         "shop/main.go": "// Command shop sells.\npackage main\n",
     }.items():
@@ -155,7 +156,10 @@ def test_a_fork_is_set_up_for_another_owner(tmp_path):
     assert made.returncode == 0, made.stderr
     space = Workspace(fork / "instance" / "models")
     assert space.ids() == ["fleet", "hub", "shop"]
-    assert {e.id: e.design for e in space.read("fleet")[0].elements} == {"hub": "hub", "shop": "shop"}
+    designs = {e.id: e.design for e in space.read("fleet")[0].elements}
+    assert designs == {"hub": "hub", "shop": "shop", "framework": None}
+    # What somebody else's repository looks like inside is not here, so nothing links to it.
+    assert Index(space.read("shop")[0]).by_id["base-hub"].design is None
     assert (fork / "instance" / "docs" / "ARCHITECTURE.md").read_text().startswith("# org fleet")
     assert run("check").returncode == 0
     assert run("new", "org").returncode == 1  # it never replaces what is there
