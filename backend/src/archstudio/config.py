@@ -11,6 +11,7 @@ from pydantic import field_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 REPO = Path(__file__).resolve().parents[3]
+INSTANCE = REPO / "instance" / "models"  # a fork for another owner has their designs there
 
 
 class NoFolder(LookupError):
@@ -20,7 +21,7 @@ class NoFolder(LookupError):
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_prefix="ARCH_", extra="ignore")
 
-    models_dir: Path = REPO / "models"
+    models_dir: Path = INSTANCE if INSTANCE.is_dir() else REPO / "models"
     library_dir: Path = REPO / "library"
     static_dir: Path = REPO / "frontend" / "dist"
     source_roots: Annotated[list[Path], NoDecode] = []

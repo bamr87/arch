@@ -99,6 +99,8 @@ jobs:
 
 Every pull request then says what it changes in the design, and every push publishes the site. A repository without a design gets one that is read from its code. [The guide](docs/guide.md#publish-a-site) shows how to make it a part of a site you have, what is on it, and what stays off it.
 
+To have all this for the repositories of an organization, [set it up in a fork](docs/guide.md#set-it-up-for-another-owner).
+
 ## How it is built
 
 ![arch: containers](docs/diagrams/containers.svg)

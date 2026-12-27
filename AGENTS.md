@@ -37,7 +37,8 @@ docker compose up -d --build --wait && python3 tools/smoke.py       # the image,
 - `library/`: Markdown pages and reference models ([`library/README.md`](library/README.md)).
 - `models/`: `arch.arch.yml` (this repository), `fleet.arch.yml` (the fleet), and a design of each repository of the fleet, linked from there.
 - `schema/`, `backend/openapi.json`, `frontend/src/lib/api.gen.ts`, `docs/reference.md`, `docs/ARCHITECTURE.md`, `docs/adr/`, `docs/diagrams/`: generated.
-- `tools/`: `check.sh`, `generated.sh`, `smoke.py`, and `site.sh`, which `action.yml` runs. `.github/workflows/architecture.yml` publishes the site here and is called by other repositories.
+- `instance/`: only in a fork for another owner, with their landscape, designs and documents. `tools/instance.sh` writes it, and the studio opens it instead of `models/`. Nothing else in such a fork differs from here.
+- `tools/`: `check.sh`, `generated.sh`, `smoke.py`, `instance.sh`, and `site.sh`, which `action.yml` runs. `.github/workflows/architecture.yml` publishes the site here and is called by other repositories.
 
 ## Conventions
 

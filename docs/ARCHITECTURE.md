@@ -209,6 +209,7 @@ flowchart TB
   n_archstudio_publish --> n_archstudio_checks
   n_archstudio_publish --> n_archstudio_drift
   n_archstudio_publish --> n_archstudio_extract
+  n_archstudio_publish --> n_archstudio_landscape
   n_archstudio_publish --> n_archstudio_generate
   n_archstudio_publish --> n_archstudio_graph
   n_archstudio_publish --> n_archstudio_model
@@ -427,6 +428,7 @@ _Set `runs_on` on the containers to show where they run._
 | [Write the public site as static files from the core](adr/0010-static-public-site.md) | proposed | 2026-12-26 |
 | [Ask for a decision when a change of the design is hard to undo](adr/0011-designs-under-change-control.md) | proposed | 2026-12-26 |
 | [Make a repository's brief the first thing an agent reads](adr/0012-one-entry-for-agents.md) | proposed | 2026-12-26 |
+| [Keep everything of another owner in one folder of a fork](adr/0013-a-fork-only-adds.md) | proposed | 2026-12-26 |
 
 ## 10. Quality
 

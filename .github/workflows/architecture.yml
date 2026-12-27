@@ -12,6 +12,9 @@ name: Architecture
 #       permissions: {contents: read, pages: write, id-token: write}
 #
 # One that has a GitHub Pages site already adds the action (action.yml) to that site's build instead.
+#
+# The arch that does the work is always the one this file comes from, at the same commit. So the ref in `uses:`
+# is the version, a fork uses itself, and a change to arch is tried out on its own pull request.
 
 on:
   push:
@@ -29,16 +32,9 @@ on:
       require-decisions:
         description: Fail a pull request with a change that is hard to undo and that no decision explains.
         type: boolean
-      version:
-        description: Branch, tag or commit of bamr87/arch to use.
-        type: string
 
 permissions:
   contents: read
-
-env:
-  # In this repository itself, the version that is being changed.
-  STUDIO: ${{ github.repository == 'bamr87/arch' && github.sha || inputs.version || 'main' }}
 
 defaults:
   run:
@@ -57,13 +53,13 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@v7
         with:
-          repository: bamr87/arch
-          ref: ${{ env.STUDIO }}
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
           path: .archstudio
           persist-credentials: false
       - name: What this changes in the architecture
         env:
-          STRICT: ${{ github.repository == 'bamr87/arch' || inputs.require-decisions }}
+          STRICT: ${{ github.repository == job.workflow_repository || inputs.require-decisions }}
         run: |
           python3 -m venv "$RUNNER_TEMP/archstudio"
           "$RUNNER_TEMP/archstudio/bin/pip" install --quiet ./.archstudio/backend
@@ -99,8 +95,8 @@ jobs:
       - uses: actions/checkout@v7
         if: steps.pages.outcome == 'success'
         with:
-          repository: bamr87/arch
-          ref: ${{ env.STUDIO }}
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
           path: .archstudio
           persist-credentials: false
       - uses: ./.archstudio

@@ -69,7 +69,7 @@ With two folders instead of two files it compares every design in them. `--requi
 
 **What it is made from.** The design is the `*.arch.yml` file with the repository's name, or the only one there is. Without a file it is read from the code, and the site says so. Everything else comes from files the repository has anyway.
 
-**On its own.** The [README](../README.md#a-public-site-for-a-repository) has the workflow. It takes four inputs: `design` for a design it can't find by itself, `documents: links` to list documents and lead to GitHub, `require-decisions`, and `version` for another branch or tag of this repository. Until GitHub Pages is on, it says so and publishes nothing.
+**On its own.** The [README](../README.md#a-public-site-for-a-repository) has the workflow. It takes three inputs: `design` for a design it can't find by itself, `documents: links` to list documents and lead to GitHub, and `require-decisions`. The version of arch that does the work is the one after the `@`. Until GitHub Pages is on, it says so and publishes nothing.
 
 **As a part of a site you have.** A repository has one GitHub Pages site. When it is taken, let the action write a folder of that site before the build is uploaded:
 
@@ -102,6 +102,33 @@ It makes a design for each system that has none, with the name, description and 
 In the studio, the landscape's **Systems** page does the same. It lists each system with what its design holds: elements, data, endpoints, flows, decisions, and what waits for an answer. Choose the folder of repositories under **Compared with** and it says which designs still match their code. A number of differences opens that design's own **Drift** page with the comparison made, so you can look before you take anything.
 
 The code can't say who uses a system, what must be kept private, or what should change. Add that by hand or [with an agent](#work-with-an-agent). Something you would change goes in as a decision with the status `proposed`: the list of models counts them, and `archstudio proposals models/*.arch.yml` prints all of them.
+
+## Set it up for another owner
+
+An organization, or another person, gets their own arch from a fork. Everything of theirs is in one folder, `instance/`, which this repository doesn't have. The rest of the fork stays as it is here, so an update is GitHub's **Sync fork** and never a conflict.
+
+1. Fork this repository, and switch on Actions in the fork.
+2. On a branch of the fork, run `tools/check.sh setup` and then `tools/instance.sh new OWNER`. It reads the registry in `OWNER/.github`, brings the code of the repositories that it lists into `instance/code/`, which git ignores, and writes a landscape, a design for each repository, and their documents.
+3. Read what it made, because the fork is as public as the repositories are. Add what the code can't say, and run `tools/instance.sh docs`.
+4. Merge it, and choose GitHub Actions as the source under Settings, Pages. The fork's site is then a site about all the repositories, with the site of each one inside.
+
+| In `instance/` | |
+| --- | --- |
+| `models/fleet.arch.yml` | The landscape. The studio, the command line and agents in this checkout open this folder instead of `models/` |
+| `models/*.arch.yml` | A design for each repository |
+| `docs/` | The landscape as a document, with its decisions and diagrams, and a folder with the same for each repository |
+
+The registry is `_data/projects.yml`: a list with a `name` and a `repo_url` for each repository, and if you like a `description`, `stack`, `category`, `status` and `live_url`. Beside it, `_data/fleet.yml` says whose repositories they are:
+
+```yaml
+hub:
+  repo: shop-org/.github
+  owners: [shop-org]
+```
+
+A repository that the registry doesn't list can be added to the landscape by hand. Its property `repo`, as `owner/name`, is where its code comes from. The code is read without your credentials, so a private repository is never in it.
+
+`tools/instance.sh refresh` later reads everything again: it says where a design and the code differ, and makes the designs that are missing. `ARCH_CODE_DIR=~/code tools/instance.sh refresh` reads clones that you have already, and changes nothing in them. A repository of the owner calls the fork's workflow, `OWNER/arch/.github/workflows/architecture.yml@main`, and its site then knows the systems around it.
 
 ## Rules of your own
 

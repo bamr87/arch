@@ -1,7 +1,8 @@
 # The studio: `docker compose up -d --build`, then http://127.0.0.1:8121
 #
 # It has no sign-in, so it is published on loopback only. Models are the files
-# in ./models: what you save in the studio is a change you can commit.
+# in ./models, or in ARCH_MODELS_DIR: what you save in the studio is a change you
+# can commit.
 
 services:
   archstudio:
@@ -21,7 +22,7 @@ services:
     ports:
       - "127.0.0.1:${ARCH_PORT:-8121}:8121"
     volumes:
-      - ./models:/models
+      - ${ARCH_MODELS_DIR:-./models}:/models
       # The code that Drift and Import may read. Never written to.
       - ${ARCH_CODE_DIR:-.}:/code:ro
     read_only: true

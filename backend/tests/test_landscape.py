@@ -1,12 +1,19 @@
 """A landscape and the designs of its systems."""
 
+import os
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
 import pytest
 from fastapi.testclient import TestClient
 
 from archstudio.app import create_app
-from archstudio.config import Settings
+from archstudio.config import REPO, Settings
 from archstudio.landscape import populate
 from archstudio.model import Index
+from archstudio.publish import folders_of
 from archstudio.store import Workspace, loads
 
 REGISTRY = """
@@ -104,3 +111,55 @@ def test_the_designs_of_a_landscape_over_the_api(fleet):
     assert ask(path="elsewhere").status_code == 404
     client = TestClient(create_app(Settings(**settings, read_only=True)))
     assert ask().status_code == 403 and ask(dry_run=True).status_code == 200
+
+
+def test_a_system_that_no_registry_lists_is_in_the_folder_of_its_repository(tmp_path):
+    root = tmp_path / "code"
+    for name in ("shop", "theirs"):
+        (root / name).mkdir(parents=True)
+        (root / name / "go.mod").write_text(f"module github.com/o/{name}\n")
+    space = Workspace(tmp_path / "models")
+    system = "{id: %s, kind: system, type: system, name: %s, properties: {repo: %s}%s}"
+    rows = [
+        system % ("store", "Store", "o/shop", ""),
+        system % ("theirs", "Theirs", "x/theirs", ", external: true"),
+        system % ("up", "Up", "o/..", ""),
+        system % ("away", "Away", "o/away", ""),
+    ]
+    text = "schema: arch-model/v1\nname: All\nelements:\n" + "".join(f"  - {r}\n" for r in rows)
+    space.create("all", loads(text))
+    assert states(populate(space, "all", root)) == {"store": "made", "up": "no code"}
+    assert folders_of(space.read("all")[0], root) == {"store": root / "shop"}
+
+
+def test_a_fork_is_set_up_for_another_owner(tmp_path):
+    """The whole script, on clones that are there already, so without a network."""
+    code, fork = tmp_path / "code", tmp_path / "fork"
+    for path, text in {
+        ".github/_data/projects.yml": '- {name: shop, repo_url: "https://github.com/org/shop"}\n',
+        ".github/_data/fleet.yml": "hub: {repo: org/.github, owners: [org]}\n",
+        "shop/go.mod": "module github.com/org/shop\n",
+        "shop/main.go": "// Command shop sells.\npackage main\n",
+    }.items():
+        (code / path).parent.mkdir(parents=True, exist_ok=True)
+        (code / path).write_text(text)
+    (fork / "tools").mkdir(parents=True)
+    shutil.copy(REPO / "tools" / "instance.sh", fork / "tools")
+    env = {"PATH": f"{Path(sys.executable).parent}:{os.environ['PATH']}", "ARCH_CODE_DIR": str(code)}
+
+    def run(*args):
+        return subprocess.run([fork / "tools" / "instance.sh", *args], env=env, capture_output=True, text=True)
+
+    assert run("check").returncode == 1  # nothing to check yet
+    made = run("new", "org")
+    assert made.returncode == 0, made.stderr
+    space = Workspace(fork / "instance" / "models")
+    assert space.ids() == ["fleet", "hub", "shop"]
+    assert {e.id: e.design for e in space.read("fleet")[0].elements} == {"hub": "hub", "shop": "shop"}
+    assert (fork / "instance" / "docs" / "ARCHITECTURE.md").read_text().startswith("# org fleet")
+    assert run("check").returncode == 0
+    assert run("new", "org").returncode == 1  # it never replaces what is there
+
+    (fork / "instance" / "docs" / "shop" / "ARCHITECTURE.md").write_text("by hand")
+    assert "shop/ARCHITECTURE.md is out of date" in run("check").stdout
+    assert run("docs").returncode == 0 and run("check").returncode == 0

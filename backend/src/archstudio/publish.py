@@ -19,6 +19,7 @@ from .brief import Brief, brief
 from .drift import drift
 from .extract import EXTRACTORS, SourceTree, extract
 from .generate.site import Files, Setting, public, site
+from .landscape import places
 from .model import Element, Index, Model
 from .repository import Repository, design_in, designs_in, origin, read_repository
 from .store import SUFFIX, Workspace, dumps, loads
@@ -319,18 +320,10 @@ def _state(s: Subject) -> str:
 
 
 def folders_of(landscape: Model, root: Path) -> dict[str, Path]:
-    """Where the code of each system is, below a folder with the registry that lists them."""
-    from .drift import matches
-
+    """Where the code of each system is, below a folder of repositories."""
     found = extract(SourceTree(root=root), "", None)
-    same = matches(landscape, found.model)
-    by_id: dict[str, Element] = {e.id: e for e in landscape.elements}
-    out: dict[str, Path] = {}
-    for place, key in found.folders.items():
-        system, folder = same.get(key) or "", (root / place).resolve()
-        if system in by_id and folder.is_relative_to(root.resolve()) and folder.is_dir() and any(folder.iterdir()):
-            out[system] = folder
-    return out
+    at = {id: (root / place).resolve() for id, place in places(landscape, found, root).items()}
+    return {id: x for id, x in at.items() if x.is_relative_to(root.resolve()) and x.is_dir() and any(x.iterdir())}
 
 
 __all__ = [

@@ -19,7 +19,7 @@ inputs:
     description: The design, when it is not found by itself. Without any, the site is read from the code.
     default: ""
   landscape:
-    description: A model of the systems around this one. Without it, the fleet's, which only a repository of the fleet is found in.
+    description: A model of the systems around this one. Without it, that of the fleet this copy of arch is for, which only a repository of the fleet is found in.
     default: ""
   documents:
     description: "`pages` shows every document on the site. `links` lists them and leads to GitHub."

@@ -39,7 +39,7 @@ A model is one YAML file, `<name>.arch.yml`, that starts with `schema: arch-mode
 | `workflows` | .github/workflows/ | pipelines and the shared workflows they call |
 | `records` | numbered Markdown files in adr/ or decisions/, or one DECISIONS.md | decisions, their status, and the parts they name |
 | `mermaid` | *.mmd flowcharts | boxes, groups and arrows |
-| `fleet` | _data/projects.yml and each repo's manifests | every repo, and what it takes from the others |
+| `fleet` | _data/projects.yml and _data/fleet.yml of a hub, and each repo's manifests | every repo, and what it takes from the others |
 
 ## Generators: model to files
 
