@@ -2,6 +2,7 @@
 
 import json
 import re
+import textwrap
 from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
@@ -12,7 +13,7 @@ from conftest import REPO
 from archstudio.brief import text
 from archstudio.changes import changes, report
 from archstudio.extract.common import SourceTree
-from archstudio.generate.site import Setting
+from archstudio.generate.site import Setting, site
 from archstudio.graph import build, export
 from archstudio.model import Decision, Element, Model, Operation, Relation
 from archstudio.publish import brief_of, look_up, portfolio, publish, subject
@@ -367,3 +368,16 @@ def test_a_portfolio_holds_a_site_for_every_system_with_a_design(repo, tmp_path,
     assert '<a class="up" href="../index.html">' in pages["shop/index.html"]
     assert '<a class="up" href="../../index.html">' in pages["shop/parts/api.html"]
     assert "../till/index.html" in "".join(v for k, v in pages.items() if k.startswith("shop/"))
+
+
+def test_code_in_the_texts_of_a_model_is_code_on_its_pages():
+    text = """
+        schema: arch-model/v1
+        name: Shop
+        elements: [{id: api, kind: system, type: system, name: API, description: "Reads `A < B` first."}]
+        qualities: [{id: q, attribute: reliability, scenario: "`make` fails.", measure: "``ci`` says so."}]
+    """
+    files = site(loads(textwrap.dedent(text)), None, Setting())
+    page = str(files["architecture.html"])
+    assert "Reads <code>A &lt; B</code> first." in page
+    assert "<code>make</code> fails." in page and "<code>ci</code> says so." in page

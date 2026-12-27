@@ -418,7 +418,7 @@ class _Site:
         self.page(here, "Overview", "\n".join(x for x in body if x), data=data, kind="overview")
 
     def standing(self, here: str, p) -> str:
-        return f"<li>{self.anywhere(here, p.links[0], p.title)}<span>{h(p.says)}</span></li>"
+        return f"<li>{self.anywhere(here, p.links[0], p.title)}<span>{_ticks(p.says)}</span></li>"
 
     def anywhere(self, here: str, target: str, name: str = "") -> str:
         """A link to a path of the repository, or to an address: the site's own page if it has one."""
@@ -443,7 +443,7 @@ class _Site:
                 e = by_id[id]
                 to = self.set.neighbour(e)
                 name = f'<a href="{h(to)}">{h(e.name)}</a>' if to else h(e.name)
-                out.append(f"<li>{name}<span>{h(label or e.description)}</span></li>")
+                out.append(f"<li>{name}<span>{_ticks(label or e.description)}</span></li>")
             return "".join(out)
 
         takes = [(r.to, r.label) for r in land.relations if r.from_ == self.set.system]
@@ -652,19 +652,19 @@ class _Site:
             self.view(v)
         body.append("</ul></section>")
         if m.qualities:
-            rows = [[h(q.attribute.capitalize()), h(q.scenario), h(q.measure)] for q in m.qualities]
+            rows = [[h(q.attribute.capitalize()), _ticks(q.scenario), _ticks(q.measure)] for q in m.qualities]
             body.append(
                 f'<section><h2 id="goals">Goals</h2>{_table(["What for", "Situation", "Measure"], rows)}</section>'
             )
         if m.constraints:
-            rows = "".join(f"<li>{h(c.description)}</li>" for c in m.constraints)
+            rows = "".join(f"<li>{_ticks(c.description)}</li>" for c in m.constraints)
             body.append(f'<section><h2 id="rules">Rules of this design</h2><ul class="plain">{rows}</ul></section>')
         found = [f for f in checks.run(m) if f.accepted is None and f.severity != "info"]
         shown = [f for f in found if f.rule not in checks.SECURITY]
         if len(shown) < len(found):
             self.set.left_out.append(f"{len(found) - len(shown)} findings about security")
         if shown:
-            rows = "".join(f"<li>{h(f.message)}<span>{h(f.fix)}</span></li>" for f in shown)
+            rows = "".join(f"<li>{_ticks(f.message)}<span>{_ticks(f.fix)}</span></li>" for f in shown)
             body.append(f'<section><h2 id="open">Open points</h2><ul class="inside">{rows}</ul></section>')
         body.append('<section><h2 id="parts">Parts</h2>')
         for top in self.index.children.get(None, []):
@@ -681,7 +681,7 @@ class _Site:
 
     def tree(self, here: str, e: Element) -> str:
         inside = "".join(f"<li>{self.tree(here, c)}</li>" for c in self.index.children.get(e.id, []))
-        line = f'<span class="part">{self.link(here, f"part:{e.id}")}<span>{h(e.description or e.technology)}</span></span>'
+        line = f'<span class="part">{self.link(here, f"part:{e.id}")}<span>{_ticks(e.description or e.technology)}</span></span>'
         return line + (f'<ul class="tree">{inside}</ul>' if inside else "")
 
     def view(self, v) -> None:
@@ -692,7 +692,7 @@ class _Site:
         )
         shown = list(dict.fromkeys(b.element for b in diagrams.picture(self.model, v).boxes))
         rows = [
-            [self.link(here, f"part:{id}"), h(LEVELS[e.kind]), h(e.technology), h(e.description)]
+            [self.link(here, f"part:{id}"), h(LEVELS[e.kind]), h(e.technology), _ticks(e.description)]
             for id in shown
             if (e := self.index.by_id[id])
         ]
@@ -722,7 +722,7 @@ class _Site:
         block = "".join(f"<div><dt>{k}</dt><dd>{v}</dd></div>" for k, v in facts if v)
         body = [
             f'<nav class="trail" aria-label="Where this is"><ol>{trail}</ol></nav>',
-            f'<header class="lead"><h1>{h(e.name)}</h1><p>{h(e.description)}</p></header><dl class="block">{block}</dl>',
+            f'<header class="lead"><h1>{h(e.name)}</h1><p>{_ticks(e.description)}</p></header><dl class="block">{block}</dl>',
         ]
         view = next((v for v in self.views if v.scope == e.id), None)
         if view:
@@ -764,8 +764,8 @@ class _Site:
                     k for k, on in (("key", f.pk), ("unique", f.unique and not f.pk), ("optional", f.nullable)) if on
                 ]
                 to = f'<a href="#{h(ref)}">{h(self.index.entities[ref].name)}</a>' if ref in self.index.entities else ""
-                rows.append([f"<code>{h(f.name)}</code>", h(f.type), h(", ".join(marks)), to, h(f.description)])
-            words = f"<p>{h(e.description)}</p>" if e.description else ""
+                rows.append([f"<code>{h(f.name)}</code>", h(f.type), h(", ".join(marks)), to, _ticks(f.description)])
+            words = f"<p>{_ticks(e.description)}</p>" if e.description else ""
             line = " ".join(
                 x
                 for x in (
@@ -811,7 +811,7 @@ class _Site:
     def flow_pages(self) -> None:
         here = "flows/index.html"
         rows = "".join(
-            f'<li><a href="{f.id}.html">{h(f.name)}</a><span>{h(f.description)}</span></li>' for f in self.flows
+            f'<li><a href="{f.id}.html">{h(f.name)}</a><span>{_ticks(f.description)}</span></li>' for f in self.flows
         )
         self.page(
             here,
@@ -822,13 +822,13 @@ class _Site:
         for f in self.flows:
             at = f"flows/{f.id}.html"
             steps = "".join(
-                f"<li>{self.link(at, f'part:{s.from_}')} to {self.link(at, f'part:{s.to}')}: {h(s.message)}</li>"
+                f"<li>{self.link(at, f'part:{s.from_}')} to {self.link(at, f'part:{s.to}')}: {_ticks(s.message)}</li>"
                 for s in f.steps
             )
             svg = diagrams.svg_flow(self.model, f, lambda e, at=at: self.to(at, self.address[f"part:{e.id}"]))
             body = (
                 f'<nav class="trail" aria-label="Where this is"><ol><li><a href="index.html">Flows</a></li></ol></nav>'
-                f'<header class="lead"><h1>{h(f.name)}</h1><p>{h(f.description)}</p></header>'
+                f'<header class="lead"><h1>{h(f.name)}</h1><p>{_ticks(f.description)}</p></header>'
                 f'{self.drawing(svg)}<section><h2 id="steps">The steps in words</h2><ol class="steps">{steps}</ol></section>'
                 f"{self.connected(at, f'flow:{f.id}')}"
             )
@@ -928,7 +928,7 @@ class _Site:
                 rows.append(
                     [
                         f'<span id="{h(anchor(f.id))}">{h(f.title)}</span>',
-                        h(f.says) if f.says != f.title else "",
+                        _ticks(f.says) if f.says != f.title else "",
                         _some(ties, 6),
                     ]
                 )
@@ -960,14 +960,14 @@ class _Site:
             rows = [
                 [
                     f'<span class="status s-{"accepted" if r.kept else "rejected"}">{"Kept" if r.kept else "Broken"}</span>',
-                    h(r.says),
+                    _ticks(r.says),
                 ]
                 for r in g.rules
             ]
             body.append(f'<section><h2 id="rules">Rules a program checks</h2>{_table(["", "Rule"], rows)}</section>')
         if g.documents:
             rows = "".join(
-                f"<li>{self.anywhere(here, x.path, x.title)}<span>{h(x.says)}</span></li>" for x in g.documents
+                f"<li>{self.anywhere(here, x.path, x.title)}<span>{_ticks(x.says)}</span></li>" for x in g.documents
             )
             body.append(f'<section><h2 id="records">What it goes by</h2><ul class="inside">{rows}</ul></section>')
         if g.reviewers:
@@ -1136,7 +1136,7 @@ class _Site:
                     h(p.title),
                     "<br>".join(self.anywhere(here, x) for x in p.links)
                     or f'<span class="none">{"Missing" if p.required else "None"}</span>',
-                    h(p.says),
+                    _ticks(p.says),
                 ]
                 for p in repo.pages
             ]
