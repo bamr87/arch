@@ -16,6 +16,48 @@ test('a model starts from a reference design', async ({ page, request }) => {
   expect((await request.get('/api/v1/models/from-a-reference')).status()).toBe(404);
 });
 
+test('a system opens the design that shows its inside', async ({ page, id, request }) => {
+  const { model, revision } = await (await request.get(`/api/v1/models/${id}`)).json();
+  model.elements.push({ id: 'supplier', kind: 'system', type: 'system', name: 'Supplier', external: true });
+  await request.put(`/api/v1/models/${id}`, { data: model, headers: { 'If-Match': revision } });
+  await page.goto(`/m/${id}?select=supplier`);
+  await properties(page).getByText('Links', { exact: true }).click();
+  await properties(page).getByLabel('Design', { exact: true }).selectOption(id);
+  await properties(page).getByRole('link', { name: 'Open its design' }).click();
+  await expect(page).toHaveURL(new RegExp(`/m/${id}$`));
+});
+
+test('the designs of a landscape are compared, made and brought up to date', async ({ page, request }) => {
+  await page.goto('/m/estate');
+  await page.getByRole('link', { name: 'Systems' }).click();
+  await page.getByRole('button', { name: 'code', exact: true }).click();
+  await page.getByRole('button', { name: 'Compare', exact: true }).click();
+  await expect(page.getByText('has none of these systems')).toBeVisible();
+  await page.getByText('Compared with').click();
+  await page.getByRole('button', { name: 'estate', exact: true }).click();
+  await page.getByRole('button', { name: 'Compare', exact: true }).click();
+  await expect(page.getByText('0 of 2 designs match their code, 2 to bring up to date')).toBeVisible();
+  const row = (name: string) => page.getByRole('row').filter({ has: page.getByRole('rowheader', { name }) });
+
+  // Each difference can be seen on its own before anything is taken.
+  await row('till').getByRole('link', { name: '1 difference' }).click();
+  await expect(page.getByText('db (container) is not in the model')).toBeVisible();
+  await page.goBack();
+
+  await row('till').getByRole('button', { name: 'Take the code’s side of till' }).click();
+  await expect(row('till').getByText('Updated')).toBeVisible();
+  const till = await (await request.get('/api/v1/models/till')).json();
+  expect(till.model.elements.map((e: { id: string }) => e.id)).toEqual(['till', 'web', 'db']);
+
+  await row('stock').getByRole('button', { name: 'Make it of stock' }).click();
+  await expect(row('stock').getByText('Made')).toBeVisible();
+  await page.reload();
+  await expect(page.getByText('2 of 2 designs match their code')).toBeVisible();
+  await row('stock').getByRole('link', { name: '1', exact: true }).click();
+  await expect(page.getByLabel('Title')).toHaveValue('Count every night');
+  await expect(page.getByText('docs/adr/0001-count-every-night.md')).toBeVisible();
+});
+
 test('code from this computer becomes a model', async ({ page, request }) => {
   await page.goto('/?import');
   await page.getByLabel('Files of code').setInputFiles([
@@ -109,6 +151,31 @@ test('data, operations and flows feed what is generated', async ({ page, id }) =
   const file = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Download all' }).click();
   expect((await file).suggestedFilename()).toBe('openapi.zip');
+});
+
+test('a public site is made from a design and its repository, and can be walked through', async ({
+  page,
+  id,
+}) => {
+  await page.goto(`/m/${id}/generate`);
+  await page.getByRole('button', { name: 'Public site' }).click();
+  const preview = page.frameLocator('iframe[title^="Preview of"]');
+  await page.getByRole('button', { name: 'index.html', exact: true }).click();
+  await expect(preview.getByRole('heading', { level: 1, name: `Shop ${id}` })).toBeVisible();
+  await expect(page.getByRole('button', { name: /^documents\// })).toHaveCount(0);
+
+  await page.getByRole('button', { name: 'Add its repository' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'code', exact: true }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'shop', exact: true }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Done' }).click();
+  await expect(page.getByRole('button', { name: 'documents/README.html' })).toBeVisible();
+  await preview.getByRole('link', { name: 'Governance' }).first().click();
+  await expect(page.getByRole('region', { name: 'governance.html' })).toBeVisible();
+  await expect(preview.getByRole('heading', { level: 1, name: 'Governance' })).toBeVisible();
+
+  await page.getByLabel('Address it will have').fill('https://acme.test/shop/');
+  await page.getByLabel('Address it will have').press('Enter');
+  await expect(page.getByRole('button', { name: 'sitemap.xml' })).toBeVisible();
 });
 
 test('a finding is shown, accepted with a reason, and reopened', async ({ page, id }) => {

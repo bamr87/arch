@@ -1,0 +1,1939 @@
+schema: arch-model/v1
+name: gitorio
+description: 'Factorio-style factory builder for GitHub automation: blueprints compile to Actions workflows running
+  Claude Code.'
+owner: Amr
+elements:
+  - id: gitorio
+    kind: system
+    type: system
+    name: gitorio
+    description: 'Factorio-style factory builder for GitHub automation: blueprints compile to Actions workflows
+      running Claude Code.'
+    url: https://bamr87.github.io/gitorio/
+  - id: app-builder-workspace
+    kind: container
+    type: webapp
+    name: Nexus Forge
+    description: A workbench that shows the plan for rebuilding GitNexus. It is a static page and keeps its 
+      state in the browser.
+    technology: TypeScript, React
+    parent: gitorio
+    source: packages/gitnexus/package.json
+  - id: app-builder-workspace-components
+    kind: component
+    type: module
+    name: components
+    technology: TypeScript
+    parent: app-builder-workspace
+    source: packages/gitnexus/src/components
+  - id: app-builder-workspace-data
+    kind: component
+    type: module
+    name: data
+    technology: TypeScript
+    parent: app-builder-workspace
+    source: packages/gitnexus/src/data
+  - id: app-builder-workspace-lib
+    kind: component
+    type: module
+    name: lib
+    technology: TypeScript
+    parent: app-builder-workspace
+    source: packages/gitnexus/src/lib
+  - id: app-builder-workspace-router
+    kind: component
+    type: module
+    name: router
+    technology: TypeScript
+    parent: app-builder-workspace
+    source: packages/gitnexus/src/router.tsx
+  - id: app-builder-workspace-routes
+    kind: component
+    type: module
+    name: routes
+    technology: TypeScript
+    parent: app-builder-workspace
+    source: packages/gitnexus/src/routes
+  - id: app-builder-workspace-routetree-gen
+    kind: component
+    type: module
+    name: routeTree.gen
+    technology: TypeScript
+    parent: app-builder-workspace
+    source: packages/gitnexus/src/routeTree.gen.ts
+  - id: bamr87-bamr87
+    kind: system
+    type: system
+    name: bamr87/bamr87
+    external: true
+    design: hub
+    description: The fleet hub. Its reusable workflows run this repository's checks, reviews and releases.
+  - id: ci
+    kind: container
+    type: pipeline
+    name: CI
+    description: Automation on GitHub, started by workflow dispatch, pull request, push, issues.
+    technology: GitHub Actions
+    parent: gitorio
+  - id: wf-ci
+    kind: component
+    type: pipeline
+    name: CI
+    description: Runs on push, pull_request.
+    parent: ci
+    source: .github/workflows/ci.yml
+  - id: wf-claude
+    kind: component
+    type: pipeline
+    name: Claude
+    description: Runs on issue_comment, pull_request_review_comment, pull_request_review, issues.
+    parent: ci
+    source: .github/workflows/claude.yml
+  - id: wf-conformance
+    kind: component
+    type: pipeline
+    name: Conformance
+    description: Runs on pull_request, push.
+    parent: ci
+    source: .github/workflows/conformance.yml
+  - id: wf-deploy-pages
+    kind: component
+    type: pipeline
+    name: Deploy to GitHub Pages
+    description: Runs on workflow_run, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/deploy-pages.yml
+  - id: wf-evolve
+    kind: component
+    type: pipeline
+    name: Evolve (weekly autopilot)
+    description: Runs on workflow_dispatch.
+    parent: ci
+    source: .github/workflows/evolve.yml
+  - id: wf-factory-docs-gardener
+    kind: component
+    type: pipeline
+    name: 'Factory: Docs Gardener'
+    description: Runs on workflow_dispatch.
+    parent: ci
+    source: .github/workflows/factory--docs-gardener.yml
+  - id: wf-factory-gitorio-factory-1
+    kind: component
+    type: pipeline
+    name: 'Factory: Gitorio Factory 1'
+    description: Runs on issues.
+    parent: ci
+    source: .github/workflows/factory--gitorio-factory-1.yml
+  - id: wf-factory-gitorio-factory-2
+    kind: component
+    type: pipeline
+    name: 'Factory: Gitorio Factory 2'
+    description: Runs on workflow_dispatch.
+    parent: ci
+    source: .github/workflows/factory--gitorio-factory-2.yml
+  - id: wf-factory-gitorio-factory-3
+    kind: component
+    type: pipeline
+    name: 'Factory: Gitorio Factory 3'
+    description: Runs on workflow_dispatch.
+    parent: ci
+    source: .github/workflows/factory--gitorio-factory-3.yml
+  - id: wf-factory-gitorio-factory-4
+    kind: component
+    type: pipeline
+    name: 'Factory: Gitorio Factory 4'
+    description: Runs on pull_request.
+    parent: ci
+    source: .github/workflows/factory--gitorio-factory-4.yml
+  - id: wf-markdown-oneline
+    kind: component
+    type: pipeline
+    name: markdown-oneline
+    description: Runs on pull_request, push.
+    parent: ci
+    source: .github/workflows/markdown-oneline.yml
+  - id: wf-pr-review
+    kind: component
+    type: pipeline
+    name: PR review
+    description: Runs on workflow_run.
+    parent: ci
+    source: .github/workflows/pr-review.yml
+  - id: wf-release
+    kind: component
+    type: pipeline
+    name: Release
+    description: Runs on push, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/release.yml
+  - id: wf-verify
+    kind: component
+    type: pipeline
+    name: Verify
+    description: Runs on pull_request, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/verify.yml
+  - id: dev
+    kind: container
+    type: webapp
+    name: GitFactory app
+    description: The factory editor. It turns a drawn blueprint into GitHub workflows and shows the health of 
+      repositories. It runs in the browser and has no server.
+    technology: TypeScript, React
+    parent: gitorio
+    zone: public
+    port: 5173
+    env:
+      VITE_USE_POLLING: 'true'
+    source: docker-compose.yml
+  - id: dev-app
+    kind: component
+    type: module
+    name: App
+    technology: TypeScript
+    parent: dev
+    source: app/src/App.tsx
+  - id: dev-archify
+    kind: component
+    type: module
+    name: archify
+    technology: TypeScript
+    parent: dev
+    source: app/src/archify
+  - id: dev-blueprint
+    kind: component
+    type: module
+    name: blueprint
+    technology: TypeScript
+    parent: dev
+    source: app/src/blueprint
+    tags:
+      - pure
+  - id: dev-canvas
+    kind: component
+    type: module
+    name: canvas
+    technology: TypeScript
+    parent: dev
+    source: app/src/canvas
+  - id: dev-compiler
+    kind: component
+    type: module
+    name: compiler
+    technology: TypeScript
+    parent: dev
+    source: app/src/compiler
+  - id: dev-content
+    kind: component
+    type: module
+    name: content
+    technology: TypeScript
+    parent: dev
+    source: app/src/content/model.ts
+  - id: dev-demo
+    kind: component
+    type: module
+    name: demo
+    technology: TypeScript
+    parent: dev
+    source: app/src/demo
+  - id: dev-docs
+    kind: component
+    type: module
+    name: docs
+    technology: TypeScript
+    parent: dev
+    source: app/src/docs
+  - id: dev-errorboundary
+    kind: component
+    type: module
+    name: ErrorBoundary
+    technology: TypeScript
+    parent: dev
+    source: app/src/ErrorBoundary.tsx
+  - id: dev-fleet
+    kind: component
+    type: module
+    name: fleet
+    technology: TypeScript
+    parent: dev
+    source: app/src/fleet
+  - id: dev-github
+    kind: component
+    type: module
+    name: github
+    technology: TypeScript
+    parent: dev
+    source: app/src/github
+  - id: dev-harness
+    kind: component
+    type: module
+    name: harness
+    technology: TypeScript
+    parent: dev
+    source: app/src/harness
+  - id: dev-machines
+    kind: component
+    type: module
+    name: machines
+    technology: TypeScript
+    parent: dev
+    source: app/src/machines
+  - id: dev-main
+    kind: component
+    type: module
+    name: main
+    technology: TypeScript
+    parent: dev
+    source: app/src/main.tsx
+  - id: dev-map
+    kind: component
+    type: module
+    name: map
+    technology: TypeScript
+    parent: dev
+    source: app/src/map
+  - id: dev-models
+    kind: component
+    type: module
+    name: models
+    technology: TypeScript
+    parent: dev
+    source: app/src/models.ts
+    tags:
+      - pure
+  - id: dev-panels
+    kind: component
+    type: module
+    name: panels
+    technology: TypeScript
+    parent: dev
+    source: app/src/panels
+  - id: dev-prompts
+    kind: component
+    type: module
+    name: prompts
+    technology: TypeScript
+    parent: dev
+    source: app/src/prompts
+  - id: dev-state
+    kind: component
+    type: module
+    name: state
+    technology: TypeScript
+    parent: dev
+    source: app/src/state
+  - id: dev-templates
+    kind: component
+    type: module
+    name: templates
+    technology: TypeScript
+    parent: dev
+    source: app/src/templates/catalog.ts
+  - id: dev-ui
+    kind: component
+    type: module
+    name: ui
+    technology: TypeScript
+    parent: dev
+    source: app/src/ui/primitives.tsx
+  - id: dev-utils
+    kind: component
+    type: module
+    name: utils
+    technology: TypeScript
+    parent: dev
+    source: app/src/utils/cron.ts
+  - id: git-with-the-program
+    kind: container
+    type: cli
+    name: git-with-the-program
+    description: Git with the Program (GWTP) — agentic repo-governance engine
+    technology: TypeScript
+    parent: gitorio
+    source: packages/git-with-the-program/package.json
+  - id: git-with-the-program-adapters
+    kind: component
+    type: module
+    name: adapters
+    technology: TypeScript
+    parent: git-with-the-program
+    source: packages/git-with-the-program/src/adapters
+  - id: git-with-the-program-cli
+    kind: component
+    type: module
+    name: cli
+    technology: TypeScript
+    parent: git-with-the-program
+    source: packages/git-with-the-program/src/cli
+  - id: git-with-the-program-core
+    kind: component
+    type: module
+    name: core
+    technology: TypeScript
+    parent: git-with-the-program
+    source: packages/git-with-the-program/src/core
+  - id: git-with-the-program-distill
+    kind: component
+    type: module
+    name: distill
+    technology: TypeScript
+    parent: git-with-the-program
+    source: packages/git-with-the-program/src/distill
+  - id: git-with-the-program-judge
+    kind: component
+    type: module
+    name: judge
+    technology: TypeScript
+    parent: git-with-the-program
+    source: packages/git-with-the-program/src/judge
+  - id: git-with-the-program-ledger
+    kind: component
+    type: module
+    name: ledger
+    technology: TypeScript
+    parent: git-with-the-program
+    source: packages/git-with-the-program/src/ledger
+  - id: git-with-the-program-nexus
+    kind: component
+    type: module
+    name: nexus
+    technology: TypeScript
+    parent: git-with-the-program
+    source: packages/git-with-the-program/src/nexus
+  - id: git-with-the-program-reporting
+    kind: component
+    type: module
+    name: reporting
+    technology: TypeScript
+    parent: git-with-the-program
+    source: packages/git-with-the-program/src/reporting
+  - id: git-with-the-program-upkeep
+    kind: component
+    type: module
+    name: upkeep
+    technology: TypeScript
+    parent: git-with-the-program
+    source: packages/git-with-the-program/src/upkeep
+  - id: preview
+    kind: container
+    name: preview
+    parent: gitorio
+    port: 80
+    source: docker-compose.yml
+    description: The production build of the app served by nginx, for a check before release. It starts only 
+      with the `preview` profile.
+    tags:
+      - dev
+  - id: wtd
+    kind: container
+    name: wtd
+    description: 'WTD – What To Do: a standalone, autonomous AI agent fleet platform for the whole SDLC'
+    technology: Python, FastAPI
+    parent: gitorio
+    source: packages/wtd/wtd
+  - id: wtd-api
+    kind: component
+    type: module
+    name: api
+    description: WTD API Module - REST API for WTD operations
+    technology: Python
+    parent: wtd
+    source: packages/wtd/wtd/api
+  - id: wtd-cli
+    kind: component
+    type: module
+    name: cli
+    description: WTD CLI - The main command-line interface
+    technology: Python
+    parent: wtd
+    source: packages/wtd/wtd/cli.py
+  - id: wtd-config
+    kind: component
+    type: module
+    name: config
+    description: WTD Configuration Management
+    technology: Python
+    parent: wtd
+    source: packages/wtd/wtd/config.py
+  - id: wtd-core
+    kind: component
+    type: module
+    name: core
+    description: WTD Core Module - The recursive TODO engine
+    technology: Python
+    parent: wtd
+    source: packages/wtd/wtd/core
+  - id: wtd-db
+    kind: component
+    type: module
+    name: db
+    description: WTD Database Module - Persistence layer
+    technology: Python
+    parent: wtd
+    source: packages/wtd/wtd/db
+  - id: wtd-fleet
+    kind: component
+    type: module
+    name: fleet
+    description: wtd.fleet — the autonomous AI agent fleet platform.
+    technology: Python
+    parent: wtd
+    source: packages/wtd/wtd/fleet
+  - id: wtd-providers
+    kind: component
+    type: module
+    name: providers
+    description: WTD LLM providers.
+    technology: Python
+    parent: wtd
+    source: packages/wtd/wtd/providers
+  - id: wtd-ui
+    kind: component
+    type: module
+    name: ui
+    description: WTD UI Module - Terminal dashboard and rich output
+    technology: Python
+    parent: wtd
+    source: packages/wtd/wtd/ui
+  - id: builder
+    kind: person
+    type: user
+    name: Factory builder
+    description: Draws a factory, reviews the pull request it makes and watches the runs.
+  - id: github
+    kind: system
+    type: system
+    name: GitHub
+    description: Holds the target repositories, their secrets and their workflow runs.
+    external: true
+    zone: public
+  - id: claude
+    kind: system
+    type: system
+    name: Claude
+    description: Runs inside the generated workflows, and answers wtd and Git with the Program.
+    external: true
+    zone: public
+  - id: wtd-state
+    kind: container
+    type: storage
+    name: wtd state
+    description: The tasks, queue and ledger of wtd, below `~/.wtd` on the user's machine.
+    technology: SQLite, JSON files
+    parent: gitorio
+    zone: private
+relations:
+  - from: app-builder-workspace-components
+    to: app-builder-workspace-data
+    kind: depends
+    source: packages/gitnexus/src/components/command-palette.tsx
+  - from: app-builder-workspace-components
+    to: app-builder-workspace-lib
+    kind: depends
+    source: packages/gitnexus/src/components/command-palette.tsx
+  - from: app-builder-workspace-router
+    to: app-builder-workspace-lib
+    kind: depends
+    source: packages/gitnexus/src/router.tsx
+  - from: app-builder-workspace-routes
+    to: app-builder-workspace-components
+    kind: depends
+    source: packages/gitnexus/src/routes/__root.tsx
+  - from: app-builder-workspace-routes
+    to: app-builder-workspace-data
+    kind: depends
+    source: packages/gitnexus/src/routes/architecture.tsx
+  - from: app-builder-workspace-routes
+    to: app-builder-workspace-lib
+    kind: depends
+    source: packages/gitnexus/src/routes/__root.tsx
+  - from: app-builder-workspace-routetree-gen
+    to: app-builder-workspace-routes
+    kind: depends
+    source: packages/gitnexus/src/routeTree.gen.ts
+  - from: dev-app
+    to: dev-blueprint
+    kind: depends
+    source: app/src/App.tsx
+  - from: dev-app
+    to: dev-canvas
+    kind: depends
+    source: app/src/App.tsx
+  - from: dev-app
+    to: dev-demo
+    kind: depends
+    source: app/src/App.tsx
+  - from: dev-app
+    to: dev-github
+    kind: depends
+    source: app/src/App.tsx
+  - from: dev-app
+    to: dev-panels
+    kind: depends
+    source: app/src/App.tsx
+  - from: dev-app
+    to: dev-state
+    kind: depends
+    source: app/src/App.tsx
+  - from: dev-app
+    to: dev-ui
+    kind: depends
+    source: app/src/App.tsx
+  - from: dev-archify
+    to: dev-github
+    kind: depends
+    source: app/src/archify/ir.ts
+  - from: dev-archify
+    to: dev-machines
+    kind: depends
+    source: app/src/archify/vocabulary.ts
+  - from: dev-blueprint
+    to: dev-models
+    kind: depends
+    source: app/src/blueprint/example.ts
+  - from: dev-canvas
+    to: dev-archify
+    kind: depends
+    source: app/src/canvas/MachineNode.tsx
+  - from: dev-canvas
+    to: dev-github
+    kind: depends
+    source: app/src/canvas/FleetView.tsx
+  - from: dev-canvas
+    to: dev-harness
+    kind: depends
+    source: app/src/canvas/ObserveMap.tsx
+  - from: dev-canvas
+    to: dev-machines
+    kind: depends
+    source: app/src/canvas/MachineNode.tsx
+  - from: dev-canvas
+    to: dev-map
+    kind: depends
+    source: app/src/canvas/ObserveMap.tsx
+  - from: dev-canvas
+    to: dev-panels
+    kind: depends
+    source: app/src/canvas/FleetView.tsx
+  - from: dev-canvas
+    to: dev-state
+    kind: depends
+    source: app/src/canvas/FactoryCanvas.tsx
+  - from: dev-canvas
+    to: dev-ui
+    kind: depends
+    source: app/src/canvas/FleetView.tsx
+  - from: dev-compiler
+    to: dev-blueprint
+    kind: depends
+    source: app/src/compiler/compile.ts
+  - from: dev-compiler
+    to: dev-models
+    kind: depends
+    source: app/src/compiler/compile.ts
+  - from: dev-content
+    to: dev-models
+    kind: depends
+    source: app/src/content/model.ts
+  - from: dev-demo
+    to: dev-compiler
+    kind: depends
+    source: app/src/demo/client.ts
+  - from: dev-demo
+    to: dev-github
+    kind: depends
+    source: app/src/demo/client.ts
+  - from: dev-demo
+    to: dev-harness
+    kind: depends
+    source: app/src/demo/client.ts
+  - from: dev-demo
+    to: dev-models
+    kind: depends
+    source: app/src/demo/client.ts
+  - from: dev-demo
+    to: dev-state
+    kind: depends
+    source: app/src/demo/seed.ts
+  - from: dev-fleet
+    to: dev-github
+    kind: depends
+    source: app/src/fleet/import.ts
+  - from: dev-fleet
+    to: dev-harness
+    kind: depends
+    source: app/src/fleet/import.ts
+  - from: dev-github
+    to: dev-blueprint
+    kind: depends
+    source: app/src/github/deploy.ts
+  - from: dev-github
+    to: dev-compiler
+    kind: depends
+    source: app/src/github/deploy.ts
+  - from: dev-harness
+    to: dev-archify
+    kind: depends
+    source: app/src/harness/readiness.ts
+  - from: dev-harness
+    to: dev-compiler
+    kind: depends
+    source: app/src/harness/lanes.ts
+  - from: dev-harness
+    to: dev-github
+    kind: depends
+    source: app/src/harness/hubread.ts
+  - from: dev-harness
+    to: dev-state
+    kind: depends
+    source: app/src/harness/hubread.ts
+  - from: dev-harness
+    to: dev-ui
+    kind: depends
+    source: app/src/harness/HarnessCard.tsx
+  - from: dev-machines
+    to: dev-models
+    kind: depends
+    source: app/src/machines/registry.ts
+  - from: dev-main
+    to: dev-app
+    kind: depends
+    source: app/src/main.tsx
+  - from: dev-main
+    to: dev-errorboundary
+    kind: depends
+    source: app/src/main.tsx
+  - from: dev-map
+    to: dev-state
+    kind: depends
+    source: app/src/map/DiagramFrame.tsx
+  - from: dev-panels
+    to: dev-archify
+    kind: depends
+    source: app/src/panels/Inspector.tsx
+  - from: dev-panels
+    to: dev-blueprint
+    kind: depends
+    source: app/src/panels/BlueprintLanes.tsx
+  - from: dev-panels
+    to: dev-canvas
+    kind: depends
+    source: app/src/panels/MachineFinder.tsx
+  - from: dev-panels
+    to: dev-compiler
+    kind: depends
+    source: app/src/panels/CompileDrawer.tsx
+  - from: dev-panels
+    to: dev-content
+    kind: depends
+    source: app/src/panels/ContentPanel.tsx
+  - from: dev-panels
+    to: dev-demo
+    kind: depends
+    source: app/src/panels/DemoBanner.tsx
+  - from: dev-panels
+    to: dev-docs
+    kind: depends
+    source: app/src/panels/DocsView.tsx
+  - from: dev-panels
+    to: dev-fleet
+    kind: depends
+    source: app/src/panels/FleetOpsPanel.tsx
+  - from: dev-panels
+    to: dev-github
+    kind: depends
+    source: app/src/panels/ConnectDialog.tsx
+  - from: dev-panels
+    to: dev-harness
+    kind: depends
+    source: app/src/panels/BlueprintLanes.tsx
+  - from: dev-panels
+    to: dev-machines
+    kind: depends
+    source: app/src/panels/Inspector.tsx
+  - from: dev-panels
+    to: dev-map
+    kind: depends
+    source: app/src/panels/DocsView.tsx
+  - from: dev-panels
+    to: dev-models
+    kind: depends
+    source: app/src/panels/ContentPanel.tsx
+  - from: dev-panels
+    to: dev-prompts
+    kind: depends
+    source: app/src/panels/PromptStudio.tsx
+  - from: dev-panels
+    to: dev-state
+    kind: depends
+    source: app/src/panels/BuildToolbar.tsx
+  - from: dev-panels
+    to: dev-templates
+    kind: depends
+    source: app/src/panels/TemplateGallery.tsx
+  - from: dev-panels
+    to: dev-ui
+    kind: depends
+    source: app/src/panels/ContentPanel.tsx
+  - from: dev-panels
+    to: dev-utils
+    kind: depends
+    source: app/src/panels/FleetOpsPanel.tsx
+  - from: dev-state
+    to: dev-blueprint
+    kind: depends
+    source: app/src/state/diagnostics.ts
+  - from: dev-state
+    to: dev-compiler
+    kind: depends
+    source: app/src/state/diagnostics.ts
+  - from: dev-state
+    to: dev-content
+    kind: depends
+    source: app/src/state/content.ts
+  - from: dev-state
+    to: dev-fleet
+    kind: depends
+    source: app/src/state/deeplink.ts
+  - from: dev-state
+    to: dev-github
+    kind: depends
+    source: app/src/state/fleet.ts
+  - from: dev-state
+    to: dev-harness
+    kind: depends
+    source: app/src/state/hub.ts
+  - from: dev-state
+    to: dev-machines
+    kind: depends
+    source: app/src/state/store.ts
+  - from: dev-state
+    to: dev-models
+    kind: depends
+    source: app/src/state/settings.ts
+  - from: dev-state
+    to: dev-prompts
+    kind: depends
+    source: app/src/state/prompts.ts
+  - from: dev-templates
+    to: dev-models
+    kind: depends
+    source: app/src/templates/catalog.ts
+  - from: git-with-the-program-adapters
+    to: git-with-the-program-core
+    kind: depends
+    source: packages/git-with-the-program/src/adapters/anthropic/client.ts
+  - from: git-with-the-program-cli
+    to: git-with-the-program-adapters
+    kind: depends
+    source: packages/git-with-the-program/src/cli/commands/upkeep.ts
+  - from: git-with-the-program-cli
+    to: git-with-the-program-core
+    kind: depends
+    source: packages/git-with-the-program/src/cli/commands/distill.ts
+  - from: git-with-the-program-cli
+    to: git-with-the-program-distill
+    kind: depends
+    source: packages/git-with-the-program/src/cli/commands/distill.ts
+  - from: git-with-the-program-cli
+    to: git-with-the-program-judge
+    kind: depends
+    source: packages/git-with-the-program/src/cli/commands/distill.ts
+  - from: git-with-the-program-cli
+    to: git-with-the-program-ledger
+    kind: depends
+    source: packages/git-with-the-program/src/cli/commands/distill.ts
+  - from: git-with-the-program-cli
+    to: git-with-the-program-nexus
+    kind: depends
+    source: packages/git-with-the-program/src/cli/commands/judge.ts
+  - from: git-with-the-program-cli
+    to: git-with-the-program-reporting
+    kind: depends
+    source: packages/git-with-the-program/src/cli/commands/report.ts
+  - from: git-with-the-program-cli
+    to: git-with-the-program-upkeep
+    kind: depends
+    source: packages/git-with-the-program/src/cli/commands/upkeep.ts
+  - from: git-with-the-program-distill
+    to: git-with-the-program-adapters
+    kind: depends
+    source: packages/git-with-the-program/src/distill/ratify.ts
+  - from: git-with-the-program-distill
+    to: git-with-the-program-core
+    kind: depends
+    source: packages/git-with-the-program/src/distill/backfill.ts
+  - from: git-with-the-program-distill
+    to: git-with-the-program-judge
+    kind: depends
+    source: packages/git-with-the-program/src/distill/miner.ts
+  - from: git-with-the-program-distill
+    to: git-with-the-program-ledger
+    kind: depends
+    source: packages/git-with-the-program/src/distill/backfill.ts
+  - from: git-with-the-program-judge
+    to: git-with-the-program-core
+    kind: depends
+    source: packages/git-with-the-program/src/judge/bar_exam.ts
+  - from: git-with-the-program-ledger
+    to: git-with-the-program-core
+    kind: depends
+    source: packages/git-with-the-program/src/ledger/cache.ts
+  - from: git-with-the-program-nexus
+    to: git-with-the-program-core
+    kind: depends
+    source: packages/git-with-the-program/src/nexus/build.ts
+  - from: git-with-the-program-upkeep
+    to: git-with-the-program-core
+    kind: depends
+    source: packages/git-with-the-program/src/upkeep/config.ts
+  - from: wf-ci
+    to: bamr87-bamr87
+    label: standard-ci.yml
+    source: .github/workflows/ci.yml
+  - from: wf-conformance
+    to: bamr87-bamr87
+    label: fleet-conformance.yml
+    source: .github/workflows/conformance.yml
+  - from: wf-pr-review
+    to: bamr87-bamr87
+    label: pr-review.yml
+    source: .github/workflows/pr-review.yml
+  - from: wf-release
+    to: bamr87-bamr87
+    label: release-please.yml
+    source: .github/workflows/release.yml
+  - from: wf-verify
+    to: bamr87-bamr87
+    label: fleet-verify.yml
+    source: .github/workflows/verify.yml
+  - from: wtd-api
+    to: wtd-config
+    kind: depends
+    source: packages/wtd/wtd/api/app.py
+  - from: wtd-api
+    to: wtd-core
+    kind: depends
+    source: packages/wtd/wtd/api/app.py
+  - from: wtd-api
+    to: wtd-fleet
+    kind: depends
+    source: packages/wtd/wtd/api/app.py
+  - from: wtd-cli
+    to: wtd-api
+    kind: depends
+    source: packages/wtd/wtd/cli.py
+  - from: wtd-cli
+    to: wtd-config
+    kind: depends
+    source: packages/wtd/wtd/cli.py
+  - from: wtd-cli
+    to: wtd-core
+    kind: depends
+    source: packages/wtd/wtd/cli.py
+  - from: wtd-cli
+    to: wtd-fleet
+    kind: depends
+    source: packages/wtd/wtd/cli.py
+  - from: wtd-cli
+    to: wtd-ui
+    kind: depends
+    source: packages/wtd/wtd/cli.py
+  - from: wtd-core
+    to: wtd-config
+    kind: depends
+    source: packages/wtd/wtd/core/agent.py
+  - from: wtd-core
+    to: wtd-providers
+    kind: depends
+    source: packages/wtd/wtd/core/agent.py
+  - from: wtd-db
+    to: wtd-core
+    kind: depends
+    source: packages/wtd/wtd/db/repository.py
+  - from: wtd-fleet
+    to: wtd-config
+    kind: depends
+    source: packages/wtd/wtd/fleet/dispatcher.py
+  - from: wtd-fleet
+    to: wtd-core
+    kind: depends
+    source: packages/wtd/wtd/fleet/daily.py
+  - from: wtd-fleet
+    to: wtd-providers
+    kind: depends
+    source: packages/wtd/wtd/fleet/dispatcher.py
+  - from: wtd-providers
+    to: wtd-config
+    kind: depends
+    source: packages/wtd/wtd/providers/anthropic_api.py
+  - from: wtd-ui
+    to: wtd-core
+    kind: depends
+    source: packages/wtd/wtd/ui/dashboard.py
+  - from: wtd-ui
+    to: wtd-fleet
+    kind: depends
+    source: packages/wtd/wtd/ui/fleet_output.py
+  - from: builder
+    to: dev
+    label: draws and applies factories
+    technology: HTTPS
+  - from: builder
+    to: wtd
+    label: starts and watches agent fleets
+    technology: CLI
+  - from: builder
+    to: git-with-the-program
+    label: checks repository rules
+    technology: CLI
+  - from: dev
+    to: github
+    kind: calls
+    label: reads repositories, writes workflows
+    technology: REST
+    encrypted: true
+    authenticated: true
+  - from: dev
+    to: bamr87-bamr87
+    kind: reads
+    label: reads the fleet data
+    technology: REST
+  - from: git-with-the-program
+    to: github
+    kind: calls
+    label: reads and files issues
+    technology: REST
+    encrypted: true
+    authenticated: true
+  - from: git-with-the-program
+    to: claude
+    kind: calls
+    label: judges rules
+    technology: Anthropic SDK
+    encrypted: true
+    authenticated: true
+  - from: wtd
+    to: github
+    kind: calls
+    label: finds work, opens pull requests
+    technology: REST
+    encrypted: true
+    authenticated: true
+  - from: wtd
+    to: claude
+    kind: calls
+    label: runs agents
+    technology: Claude Code or API
+  - from: github
+    to: claude
+    kind: calls
+    label: runs the generated workflows
+    technology: GitHub Action
+  - from: wtd
+    to: wtd-state
+    label: keeps tasks and the queue
+  - from: preview
+    to: dev
+    kind: depends
+    label: serves its production build
+  - from: builder
+    to: github
+    label: reviews and merges the pull request
+    technology: HTTPS
+    encrypted: true
+    authenticated: true
+entities:
+  - id: session_model
+    name: SessionModel
+    description: WTD Session model.
+    fields:
+      - name: id
+        pk: true
+      - name: created_at
+        type: datetime
+      - name: updated_at
+        type: datetime
+      - name: root_path
+        nullable: true
+      - name: context
+        nullable: true
+      - name: is_active
+        type: boolean
+    source: packages/wtd/wtd/db/models.py:39
+  - id: todo_model
+    name: TodoModel
+    description: TODO item model.
+    fields:
+      - name: id
+        pk: true
+      - name: session_id
+      - name: parent_id
+        nullable: true
+      - name: title
+      - name: description
+        type: text
+        nullable: true
+      - name: status
+      - name: context
+      - name: priority
+      - name: depth
+        type: integer
+      - name: fitness_score
+        type: float
+      - name: source_file
+        nullable: true
+      - name: source_line
+        type: integer
+        nullable: true
+      - name: source_type
+        nullable: true
+      - name: raw_text
+        type: text
+        nullable: true
+      - name: result
+        type: text
+        nullable: true
+      - name: error
+        type: text
+        nullable: true
+      - name: created_at
+        type: datetime
+      - name: started_at
+        type: datetime
+        nullable: true
+      - name: completed_at
+        type: datetime
+        nullable: true
+    source: packages/wtd/wtd/db/models.py:61
+operations:
+  - element: wtd
+    method: GET
+    path: /
+    summary: API root - health check.
+    source: packages/wtd/wtd/api/app.py:104
+  - element: wtd
+    method: POST
+    path: /v1/fleet/daily
+    summary: 'Run the daily pass: docs drift → PR review → merge gate.'
+    source: packages/wtd/wtd/api/app.py:473
+  - element: wtd
+    method: POST
+    path: /v1/fleet/discover
+    summary: Run work discovery across the roster and enqueue new items.
+    source: packages/wtd/wtd/api/app.py:420
+  - element: wtd
+    method: GET
+    path: /v1/fleet/queue
+    summary: The cross-repo work queue.
+    source: packages/wtd/wtd/api/app.py:384
+  - element: wtd
+    method: POST
+    path: /v1/fleet/run
+    summary: Run one fleet cycle.
+    source: packages/wtd/wtd/api/app.py:435
+  - element: wtd
+    method: GET
+    path: /v1/fleet/runs
+    summary: Recent agent runs from the ledger.
+    source: packages/wtd/wtd/api/app.py:406
+  - element: wtd
+    method: GET
+    path: /v1/fleet/status
+    summary: 'Fleet health: providers, roster, queue, budgets, recent runs.'
+    source: packages/wtd/wtd/api/app.py:377
+  - element: wtd
+    method: GET
+    path: /v1/health
+    summary: Health check endpoint.
+    source: packages/wtd/wtd/api/app.py:113
+  - element: wtd
+    method: POST
+    path: /v1/wtd/complete/{session_id}/{todo_id}
+    summary: Mark a TODO as complete.
+    source: packages/wtd/wtd/api/app.py:315
+  - element: wtd
+    method: GET
+    path: /v1/wtd/dashboard/{session_id}
+    summary: Get workspace dashboard configuration.
+    source: packages/wtd/wtd/api/app.py:223
+  - element: wtd
+    method: POST
+    path: /v1/wtd/execute
+    summary: Execute a TODO or the next actionable one.
+    source: packages/wtd/wtd/api/app.py:177
+  - element: wtd
+    method: POST
+    path: /v1/wtd/scan
+    summary: Scan a directory for TODOs.
+    source: packages/wtd/wtd/api/app.py:118
+  - element: wtd
+    method: DELETE
+    path: /v1/wtd/session/{session_id}
+    summary: Delete a session.
+    source: packages/wtd/wtd/api/app.py:335
+  - element: wtd
+    method: POST
+    path: /v1/wtd/spawn
+    summary: Spawn subtasks for a TODO.
+    source: packages/wtd/wtd/api/app.py:279
+  - element: wtd
+    method: GET
+    path: /v1/wtd/tree/{session_id}
+    summary: Get the current TODO tree state.
+    source: packages/wtd/wtd/api/app.py:253
+views:
+  - id: landscape
+    name: Landscape
+    kind: landscape
+  - id: containers
+    name: Containers
+  - id: app-builder-workspace-components
+    name: app-builder-workspace components
+    kind: component
+    scope: app-builder-workspace
+  - id: ci-components
+    name: CI components
+    kind: component
+    scope: ci
+  - id: dev-components
+    name: dev components
+    kind: component
+    scope: dev
+  - id: git-with-the-program-components
+    name: git-with-the-program components
+    kind: component
+    scope: git-with-the-program
+  - id: wtd-components
+    name: wtd components
+    kind: component
+    scope: wtd
+decisions:
+  - id: one-copy-of-the-fleet-engines
+    title: Use the hub package for the fleet rules and delete the copy here
+    date: '2026-12-26'
+    context: The hub package `@bamr87/fleet-engines` was lifted from `app/src/{fleet,harness,github}`, so that
+      GitFactory and zer0-CMS run one implementation. zer0-CMS uses it 
+      (`projects/zer0-cms/package.json:1182`). GitFactory still has its own copy, and both have changed since.
+      The rule `vendored-runner` exists only here (`app/src/fleet/audit.ts:203`). The finding for an API-key 
+      fallback exists only in the hub (`templates/fleet-engines/src/fleet/audit.ts:199`). This copy looks for 
+      the key name anywhere in the text (`app/src/fleet/facts.ts:380`). The hub copy looks for a real use of 
+      the secret (`templates/fleet-engines/src/fleet/facts.ts:72`). So one repository can get two different 
+      grades. The switch is open since September as BL-20260908-02 (`BACKLOG.md:57`).
+    options:
+      - Move `vendored-runner` and the runner facts into the package, then switch GitFactory to it and delete 
+        the copy.
+      - Move the rules back here and let zer0-CMS depend on GitFactory.
+      - Keep both copies and compare them in a test.
+    decision: Take the first option, before the planned workflow studio adds more rules. The two differences 
+      are known and small now. `docs/ROADMAP.md:115` already names this as groundwork for that studio.
+    consequences: Both consoles give the same grade, and a rule is changed once. A new rule then needs a 
+      release of the hub package before GitFactory shows it. The compiler parts that need a blueprint stay 
+      here.
+    elements:
+      - dev-fleet
+      - dev-harness
+      - dev-github
+      - bamr87-bamr87
+  - id: record-architecture-decisions
+    title: Record architecture decisions
+    status: accepted
+    context: Decisions that are hard to reverse (stack, data model, security model, public interfaces) get 
+      made in issues, PR threads and chat, and the reasoning is lost. New contributors, human or agent, then 
+      re-open settled questions or undo them by accident.
+    options:
+      - '**A single `DECISIONS.md` log** — harder to link, review and supersede one decision at a time.'
+      - '**Decisions in issues only** — not versioned with the code, and lost when the tracker changes.'
+    decision: Record every such decision as an Architecture Decision Record in `docs/adr/NNNN-slug.md`, in the
+      fleet format (decision D2 of the bamr87 SDLC harmonization), indexed in `docs/adr/README.md`, and merged
+      in or before the PR that implements it. `AGENTS.md § Conventions` points here.
+    consequences: "- The reason behind each lasting choice is one link away.\n- Agents can check a proposed change
+      against accepted ADRs before making it.\n\n- A small writing cost on the PRs that need an ADR."
+    source: docs/adr/0001-record-architecture-decisions.md
+  - id: two-store-split
+    title: Split core memory into normative program and observational ledger
+    status: accepted
+    date: '2026-07-23'
+    context: The framework needs both low-churn, human-ratified law and high-churn, machine-written evidence. 
+      A single store forces one write policy onto both.
+    options:
+      - '**Single in-tree store** — rejected: bots committing to governance files; review noise; write-policy conflict.'
+      - '**External DB for evidence** — rejected: breaks repo self-containment; clone no longer carries full state.'
+      - '**Two-store split (chosen)** — clean write paths; fork semantics fall out of git (program travels, ledger
+        is opt-in fetch).'
+    decision: Two stores with different politics. `.program/` is in-tree, normative, human-ratified via 
+      reviewed PRs. The ledger is an out-of-tree ref (`refs/program/ledger`), observational, 
+      machine-append-only. Sensitivity knobs (precision/budget/half-life) are program; accumulator state is 
+      ledger.
+    consequences: "- Easier: auditability, fork hygiene, CI write access without touching branches.\n- Harder: tooling
+      must manage a non-default ref (fetch config, push retries).\n- Revisit: ledger hosting for very large monorepos."
+    source: packages/git-with-the-program/docs/adr/0001-two-store-split.md
+  - id: event-sourced-ledger
+    title: Event-sourced, content-addressed ledger with derived accumulators
+    status: accepted
+    date: '2026-07-23'
+    context: Concurrent CI runs write observations simultaneously; LLM judges are non-deterministic; 
+      sensitivity knobs will be retuned after deployment.
+    decision: 'One file per observation under `events/`, filename = content hash of the canonical body. Accumulators
+      are a deterministic fold over the event set, cached under `accumulators/`, never authoritative. Re-judging
+      supersedes (`supersedes:` chain); nothing is edited or deleted. Git notes rejected: keyed per-commit, but
+      surprise is keyed per-assertion — wrong index.'
+    consequences: "- Easier: conflict-free merges (set union), idempotent writes, retroactive knob retuning, counterfactual
+      replay, tamper-evident history.\n- Harder: event volume management → epoch compaction snapshots; fold performance
+      needs caching.\n- Rule downstream: verdicts are recorded facts; the fold folds verdicts, not judgments."
+    source: packages/git-with-the-program/docs/adr/0002-event-sourced-ledger.md
+  - id: judge-blindness
+    title: Judges are author-blind and accumulator-blind
+    status: accepted
+    date: '2026-07-23'
+    context: Evidence accumulation assumes conditionally independent samples. Judges with access to authorship
+      or running totals produce biased, autocorrelated verdicts.
+    decision: The evidence assembler structurally cannot pass author identity or accumulator state to any 
+      judge. Authorship is used only downstream, in dispersion statistics at firing time. Verdict and 
+      sentencing are separate branches.
+    consequences: "- Easier: accumulated surprise remains valid evidence; verdicts attach to conduct, not identity.\n\
+      - Harder: some genuinely useful context (e.g., \"this author owns this module\") is unavailable to judges
+      by design; route such cases to human review instead.\n- Invariant: any code path leaking author or accumulator
+      data to a judge is a framework bug of the highest class."
+    source: packages/git-with-the-program/docs/adr/0003-judge-blindness.md
+  - id: committer-time-decay
+    title: Accumulator decay runs on committer time
+    status: accepted
+    date: '2026-07-23'
+    context: Decay needs a time basis. Observation time breaks backfill (history judged today would arrive at 
+      full strength). Author time is distorted by rebases.
+    decision: Decay on committer time. Events referencing rebased-away SHAs are retained and marked orphaned —
+      a rewritten commit is itself information.
+    consequences: "- Easier: distillation backfill is safe by construction — old events arrive pre-decayed; accumulators
+      start warm, not blind, and never fire on stale news.\n- Harder: none material; committer time is the physically
+      meaningful clock for the process being modeled."
+    source: packages/git-with-the-program/docs/adr/0004-committer-time-decay.md
+  - id: anchored-severity
+    title: Severity is an anchored ordinal; citations are mandatory
+    status: accepted
+    date: '2026-07-23'
+    context: LLMs cannot calibrate continuous 0-1 severity floats, and unverifiable verdicts invite 
+      hallucinated violations.
+    decision: Four anchored severity rungs — grazes | bends | breach | entrenches — mapped to fixed numerics 
+      0.25/0.5/0.75/1.0. Violation verdicts must cite evidence spans (file:lines); no citation, no verdict. 
+      `abstain` is a first-class ruling that never accumulates and always escalates. Aligned verdicts are 
+      terse.
+    consequences: "- Easier: cross-judge consistency, verifiable rulings, structural defense against hallucination,
+      cheap compliance certification.\n- Harder: anchor definitions must be maintained per assertion class; coarse
+      granularity is accepted deliberately."
+    source: packages/git-with-the-program/docs/adr/0005-anchored-severity.md
+  - id: reference-stack
+    title: Reference implementation stack
+    status: accepted
+    date: '2026-07-23'
+    context: Schemas and specs are language-agnostic; the engine needs a reference implementation. Delivery 
+      target is a GitHub Action wrapping a CLI, consistent with prior art (AI Evolution Engine composite 
+      Action; GitFactory compiles to Actions running Claude Code agents).
+    decision: '**Option A: a TypeScript engine on Node.** One toolchain is worth more to v0 than the best tool per
+      pass, because the shortest path to a repo that can see itself is a single `npm ci && npm run ci` that a human
+      and an agent can both run without thinking about it; a split stack (Option C) buys `networkx` and `ruptures`
+      for a distillation miner that does not exist yet, at the cost of two dependency trees, two lockfiles and two
+      CI installs on every PR from today onward.'
+    consequences: "- Schemas in `schemas/` are the contract either way; all seeds validate against them.\n- Distillation
+      maths (spec 04) is written by hand in TS for v0. If change-point detection or graph analysis becomes the bottleneck,
+      that is the signal to revisit Option C — as a new ADR superseding this one, not as a quiet second toolchain.\n\
+      - The engine shells out to the `git` CLI for history (no `libgit2`, no `nodegit`), which keeps `src/core`
+      free of native modules and keeps INV-005's forge-agnosticism cheap to hold."
+    source: packages/git-with-the-program/docs/adr/0006-reference-stack.md
+  - id: nexus-code-knowledge-graph
+    title: The nexus — a code knowledge graph as the perception layer
+    status: accepted
+    date: '2026-08-28'
+    context: "Three places in the ratified design name machinery that does not exist:\n\n1. **The context ring is
+      specified and unimplementable.** Spec 03 §3 grants an abstaining judge \"an expanding context ring … (function
+      bodies → file → nearest callers)\", and `src/core/change.ts` carries the four-rung `ContextRing` type — but
+      every `ChangeSource` in the tree returns the same hunks at every ring, because nothing in the engine knows
+      where a function body ends or who a caller is. The widest ring requires a **call graph**; none exists."
+    decision: "**Option B.** The engine grows a third store with a fourth politics — the **nexus**, named in homage
+      to its conceptual source: a code knowledge graph derived from the tree, cached under `.gwtp/nexus/`, rebuildable
+      at will, and authoritative for nothing.\n\n> The program prescribes. The ledger remembers. The nexus perceives.\n\
+      \nWhat is adopted from GitNexus, concept for concept:\n\n- **The phased pipeline.** Structure → definition
+      parse → import/call resolution, as ordered passes over one immutable file snapshot (spec 05 §3)."
+    consequences: "- `docs/spec/05-nexus.md` binds the subsystem; `schemas/nexus.schema.json` is the interchange
+      contract; `gwtp nexus` is the CLI surface; `gwtp judge --ring` makes spec 03 §3's escalation real.\n- Language
+      coverage grows extractor by extractor. If lexical extraction hits its ceiling, tree-sitter re-enters as a
+      superseding ADR that owns its dependency cost — the same clause ADR-0006 reserved for the distillation miner.\n\
+      - `src/distill`'s epoch-boundary import graphs and the nexus are two readers of one concept; converging them
+      (the nexus built *at a boundary commit* becoming pass-one's import snapshot) is recorded in `docs/spec/OPEN-QUESTIONS.md`
+      rather than forced now."
+    source: packages/git-with-the-program/docs/adr/0007-nexus-code-knowledge-graph.md
+  - id: repository-upkeep
+    title: 'Repository upkeep: a deterministic plan with authored content slots'
+    date: '2026-10-03'
+    context: 'The request: *a feature that reviews, analyzes and reports all of the GitHub-based components, variables
+      and data sets, and performs updates automatically to keep everything from drifting (releases, tags, descriptions
+      and other repository information, noted and updated from the git history and contents), loopable on demand
+      or weekly, using schema files and programmatically extractable references, with an AI agent providing the
+      context and content.*'
+    decision: "Option C. It is the same split the judge bench already makes (spec 03): stochastic authors, deterministic
+      contracts, and a fold that consumes only what validated. It takes three positions:\n\n- **The plan is the
+      interface between engine and agent** (`schemas/upkeep-plan.schema.json`). An agent's whole job description
+      is \"set `status`, `value`, `provider` on requested slots, then make `gwtp upkeep check` pass\".\n- **Apply
+      writes the forge, never the tree.** Tags are created through the refs API, not `git push`. Version bumps,
+      doc fixes and LICENSE files are PRs (the opt-in `tend` job), reviewed like any change, judged by CI's INV-001
+      check like any change."
+    consequences: "- Three new artifacts (two schemas, one config) and a new CLI command; no `.program/` change,
+      no change to any existing spec or schema.\n- `GITHUB_TOKEN` cannot set a repository's description or topics.
+      Full automation needs an admin-scoped `UPKEEP_TOKEN`. Without it, the weekly run reports those two actions
+      as `blocked` (exit 1), loudly, every week, until either the secret is set or the config stops managing them.
+      That is deliberate: a silent partial success would read as \"no drift\".\n- Whether upkeep's artifacts fall
+      under INV-006, and whether `src/upkeep/**` should join INV-005's scope, are ratification questions (OPEN-QUESTIONS
+      Q-71, Q-72)."
+    source: packages/git-with-the-program/docs/adr/0008-repository-upkeep.md
+  - id: adr-42-dispatch-payloads-are-checked-at-the-receiver-only-the-number-crosses-and
+    title: Dispatch payloads are checked at the receiver — only the number crosses, and the sender says who it
+      is
+    status: accepted
+    date: '2026-10-27'
+    decision: "ADR-005 and ADR-029 kept the payload's free text out of prompts, but the one value that did cross,
+      `client_payload.number`, reached the prompt unvalidated (`PAYLOAD_NUMBER: ${{ github.event.client_payload.number
+      }}` interpolated whatever a sender put there), and nothing in the payload said which repo sent it — \"only
+      the number crosses\" was prompt prose, not a check. Surfaced by the outbox platform e2e proof (2026-10-27),
+      which drives scout → drafter lines across repos on exactly this belt."
+    source: docs/DECISIONS.md:10
+  - id: adr-1-blueprint-lives-in-the-target-repo
+    title: Blueprint lives in the target repo
+    status: accepted
+    date: '2026-07-03'
+    decision: '`.factory/blueprint.json` in the repo it automates. Why: versioning, review, portability, shareability
+      for free; the UI stays stateless. Alt: app-side storage (rejected: needs a backend, splits truth from the
+      repo).'
+    source: docs/DECISIONS.md:101
+  - id: adr-2-github-actions-is-the-runtime
+    title: GitHub Actions is the runtime
+    status: accepted
+    date: '2026-07-03'
+    decision: 'Compile to workflows using anthropics/claude-code-action@v1 rather than running agents in a service.
+      Why: zero infrastructure, secrets stay in GitHub, output is auditable YAML that works without GitFactory.
+      Alt: hosted orchestrator (rejected for v1: cost, trust surface, defeats the static-site premise).'
+    source: docs/DECISIONS.md:104
+  - id: adr-3-integrated-mode-first-belt-mode-later
+    title: Integrated mode first, belt mode later
+    status: accepted
+    date: '2026-07-03'
+    decision: 'Sinks downstream of an agent become prompt obligations + scoped tool grants, not deterministic steps.
+      Why: fewer moving parts; the action already excels at gh operations. Belt mode (typed JSON handoff) is Phase
+      6 once ergonomics are proven.'
+    source: docs/DECISIONS.md:107
+  - id: adr-4-static-fine-grained-pat-first-app-device-flow-second
+    title: Static + fine-grained PAT first, App device flow second
+    status: accepted
+    date: '2026-07-03'
+    decision: PAT in sessionStorage unblocks everything with zero backend; device flow (no client secret 
+      needed) upgrades UX in Phase 7. Web-flow OAuth requires a token exchange secret → optional worker, never
+      a core dependency.
+    source: docs/DECISIONS.md:110
+  - id: adr-5-pass-entity-numbers-not-bodies-into-prompts
+    title: Pass entity numbers, not bodies, into prompts
+    status: accepted
+    date: '2026-07-03'
+    decision: Generated workflow prompts reference issue/PR numbers; the agent fetches content via gh. Keeps 
+      attacker-controlled text out of workflow files; injection is then mitigated by capability containment 
+      (--allowedTools), not content trust.
+    source: docs/DECISIONS.md:113
+  - id: adr-6-toolchain-pinned-at-vite-8-plugin-react-6
+    title: Toolchain pinned at Vite 8 / plugin-react 6
+    status: accepted
+    date: '2026-07-03'
+    decision: '@vitejs/plugin-react@6 peer-requires vite@^8, so the pair is vite ^8.1 + plugin-react ^6 (TS ~5.9,
+      vitest ^4, React 19). Verified: install, 13/13 tests, typecheck, prod build, dev-server smoke all green on
+      Node 22.'
+    source: docs/DECISIONS.md:116
+  - id: adr-19-frontend-framework-refactor-global-chrome-vs-per-view-toolbar-token-unifi
+    title: Frontend framework refactor — global chrome vs. per-view toolbar, token unification, capability 
+      drill-down
+    status: accepted
+    date: '2026-07-05'
+    decision: "The top bar had grown to ~16 controls (7 nav tabs + 6 Build-only actions + Connect + Deploy + power)
+      and newer panels had drifted off-palette. Refactored for a flexible, consistent shell: (1) **Global chrome
+      vs. per-view actions.** The top bar is now *only* global chrome — logo · nav · connection · power. Build-context
+      actions moved into a dedicated **`BuildToolbar`** (a per-view action bar): factory name + counts · undo/redo
+      (now visible, not just ⌘Z) · Templates · a **`Blueprint ▾` dropdown** collapsing the four import/export actions
+      · LEDs · Deploy. Rationale: a view's actions belong to the view, so the global bar can't get crowded as tabs/actions
+      grow."
+    source: docs/DECISIONS.md:119
+  - id: adr-18-the-docs-gardener-a-demonstrable-daily-content-factory-a-docs-view-on-pag
+    title: The Docs Gardener — a demonstrable daily content factory + a Docs view on Pages
+    status: accepted
+    date: '2026-07-05'
+    decision: 'Made the headless-CMS concrete on gitorio itself: a daily factory that reviews + improves the `_docs`
+      collection, those docs rendered in the frontend (which Pages serves), and skill/config options. Decisions:
+      (1) **Docs Gardener factory** — a template (cron `0 8 * * *` + plan-first manual → `gate.enablement` `DOCS_GARDENER_ENABLED`
+      → `rate.limiter` 2/day → `agent.claude` → `sink.open_pr`). A Claude agent scans `config.docsDir`, picks the
+      `config.itemsPerRun` most-improvable docs, applies the configured review criteria + the matching skill specialization,
+      edits them, and opens ONE PR (never merges; default-OFF).'
+    source: docs/DECISIONS.md:124
+  - id: adr-17-headless-cms-primitives-from-lifehacker-dev-on-the-claude-code-action-cor
+    title: Headless-CMS primitives from lifehacker.dev, on the claude-code-action core
+    status: accepted
+    date: '2026-07-05'
+    decision: "Studied the real `bamr87/lifehacker.dev` fleet (16 workflows, a `claude-run` composite action, a
+      Ruby OODA dispatcher, a `loop-tuner` feedback controller, default-OFF `*_ENABLED` repo-variable gates) to
+      make GitFactory configure \"an autonomous, configurable, headless CMS with feedback loops.\" **Decision: adopt
+      its governance/feedback/queue *patterns* as new machines + app concepts, but keep `anthropics/claude-code-action@v1`
+      as the runtime** (rejected: refactoring the compiler to emit lifehacker's CLI-runner + `ai.yml` + raw-API
+      fallback — a big rewrite of a tested core for no capability GitFactory lacks; and a per-blueprint runner toggle
+      — 2× the emit paths/tests)."
+    source: docs/DECISIONS.md:127
+  - id: adr-41-rate-limiter-and-fixer-budget-fixes-from-the-first-live-issue-factory-run
+    title: rate.limiter` and fixer-budget fixes from the first live Issue Factory run (lifehacker.dev)
+    status: accepted
+    date: '2026-10-27'
+    decision: '_Ported to main on 2026-10-27 from `feat/frontend-refactor` (b233ec0), where this was recorded on
+      2026-07-06 as ADR-021. It settles BL-20261003-03: main still emitted `-ge` and no `GH_REPO`._ Deploying ADR-040
+      live surfaced two compiler bugs in `rate.limiter` (both fixed + regression-tested) and one template sizing
+      error: (1) **Off-by-one**: `gh run list` includes the currently executing run, so the N-th run of the day
+      sees COUNT=N and `-ge LIMIT` stopped run N — `maxPerDay: 2` permitted only ONE working run. Guard is now `-gt`
+      (exactly maxPerDay working runs).'
+    source: docs/DECISIONS.md:13
+  - id: adr-16-five-tab-app-shell-device-flow-stays-parked-cors
+    title: Five-tab app shell; device flow stays parked (CORS)
+    status: accepted
+    date: '2026-07-05'
+    decision: The frontend graduated from a single canvas to a **five-tab shell** (Build · Prompts · Monitor ·
+      Fleet · Settings), driven by a tiny `state/ui` store so any panel can deep-link. Each tab is a 
+      self-contained panel over its own store; the compiler/telemetry/deploy cores are untouched.
+    source: docs/DECISIONS.md:134
+  - id: adr-15-merge-policy-lives-in-instructions-and-structure-never-in-agent-discretio
+    title: Merge policy lives in instructions and structure, never in agent discretion
+    status: accepted
+    date: '2026-07-05'
+    decision: "Live incident during the first automerge runs: the Warden merged PR #5 (typescript 5.9→6.0, labelled
+      `dep:needs-review` with two explicit \"hold for a human\" verdicts) and an earlier run double-posted a verdict
+      despite the idempotency marker. Root cause: the compiled merge obligation said \"Only merge when your **assessment**
+      says it is safe\" — inviting the agent's judgment (\"CI is green, typecheck passes — that's exactly what the
+      hold asked a human to check\") to override the label policy in the operating prompt. When a capability grant
+      and a prose guardrail disagree, a plausible-sounding reason wins often enough to be unsafe."
+    source: docs/DECISIONS.md:136
+  - id: adr-14-granular-components-workflow_run-trigger-merge_pr-sink-dependabot_meta-pr
+    title: Granular components — workflow_run trigger, merge_pr sink, dependabot_meta processor
+    status: accepted
+    date: '2026-07-04'
+    decision: "Added three machines so flows like \"auto-merge low-risk Dependabot updates\" and \"act on a workflow's
+      pass/fail\" are expressible. Three decisions, each verified against GitHub's live behaviour (golden rule #4
+      — confirmed via the Dependabot-automation docs before templating): (1) **`trigger.workflow_run`** is the trusted
+      keystone. It runs on the default branch with a write token + secrets and is not attacker-loopy, so it carries
+      no bot-guard — the secure way to act on a PR's CI result (incl. Dependabot/forks). Entity = `github.event.workflow_run.pull_requests[0].number`."
+    source: docs/DECISIONS.md:139
+  - id: adr-13-scheduled-manual-agent-lines-get-survey-mode-pr-discovery-grants
+    title: Scheduled/manual agent lines get "survey mode" PR-discovery grants
+    status: accepted
+    date: '2026-07-04'
+    decision: "A Dependency Warden (review the open Dependabot PRs, comment a verdict, label the safe ones) exposed
+      a real gap: a `pull_request`-triggered line is the wrong tool for Dependabot, because (1) the compiler's mandatory
+      bot loop-guard (`github.event.sender.type != 'Bot'`, ADR-009) correctly refuses to fire for a bot actor, and
+      (2) GitHub gives Dependabot `pull_request` runs a **read-only token with no secrets**, so `CLAUDE_CODE_OAUTH_TOKEN`
+      wouldn't even be present. The right shape is a **cron + manual** line that runs in the base-repo context (full
+      secrets, writable token, no bot-guard) — the same OODA-warden pattern `lifehacker.dev` uses."
+    source: docs/DECISIONS.md:142
+  - id: adr-12-agent-auth-defaults-to-claude-code-oauth-token-anthropic_api_key-fallback
+    title: Agent auth defaults to Claude Code OAuth token, ANTHROPIC_API_KEY fallback
+    status: accepted
+    date: '2026-07-04'
+    decision: "GitFactory's generated workflows (and the power hookup) now default to **`CLAUDE_CODE_OAUTH_TOKEN`**
+      (from `claude setup-token` — a Claude Code subscription token) with **`ANTHROPIC_API_KEY`** as the fallback,
+      matching the `claude-run` convention proven in `lifehacker.dev`. Verified against the live `claude-code-action@v1`
+      `action.yml` (golden rule #4): both `claude_code_oauth_token` and `anthropic_api_key` are optional inputs;
+      the former is \"an alternative to\" the latter."
+    source: docs/DECISIONS.md:145
+  - id: adr-11-observe-mode-reverse-imports-workflows-as-a-fleet-map-not-authoring-machi
+    title: Observe mode reverse-imports workflows as a fleet map, not authoring machines
+    status: accepted
+    date: '2026-07-04'
+    decision: "To make GitFactory plug-and-play against ANY repo (starting with the real, hand-built `lifehacker.dev`),
+      added a read-only **Observe mode** that reverse-imports `.github/workflows/*.yml`. Key decision: do NOT decompose
+      arbitrary workflows into the 13 authoring machine types — they use `workflow_run` chains, matrix fan-out,
+      gate jobs, and a custom `claude-run` runner that don't fit and would misrepresent. Instead render **one node
+      per workflow** with belts for `workflow_run` chains (intra-repo) and `--repo` issue-filing (cross-repo to
+      external-repo \"station\" nodes). Why: faithful to how a real fleet actually works (event-driven between workflows),
+      and it generalizes to any repo."
+    source: docs/DECISIONS.md:150
+  - id: adr-10-telemetry-is-etag-polled-and-follows-the-open-panel-mvp-seed-04
+    title: Telemetry is ETag-polled and follows the open panel (MVP / seed 04)
+    status: accepted
+    date: '2026-07-04'
+    decision: "Built the Phase-4 telemetry MVP. Shape decisions: (1) **Poll, don't push.** No webhook worker — `client.listFactoryRuns`
+      does a conditional GET on `/actions/runs` with `If-None-Match`; a 304 is free, so a 15s interval stays cheap.
+      (2) **Poll only the open factory.** Polling starts when the telemetry panel opens and stops when it closes
+      or the repo disconnects (ARCHITECTURE §6 rate-hygiene) — no background polling. (3) **Pure mapping split from
+      I/O.** `github/telemetry.ts` (LED/stats, 11 tests) is pure; the store just wires runs → `assemblyLines(blueprint)`
+      → per-node LEDs."
+    source: docs/DECISIONS.md:153
+  - id: adr-9-loop-guards-check-the-event-actor-sender-not-the-entity-author
+    title: Loop guards check the event actor (sender), not the entity author
+    status: accepted
+    date: '2026-07-04'
+    decision: "Fixed the flagged `issue_labeled` loop-guard bug by making the compiler's bot guard actor-based:
+      one `github.event.sender.type != 'Bot'` clause per loopy line, replacing the three entity-author checks (`issue.user`
+      / `pull_request.user` / `comment.user`). Why: the author is only incidentally the actor for `issues.opened`;
+      on `issues.labeled` the actor is the labeller and on `pull_request.synchronize` the actor is the pusher, so
+      an agent's own label/push would pass an author check and retrigger the line (golden rule #6)."
+    source: docs/DECISIONS.md:156
+  - id: adr-8-github-i-o-via-a-thin-fetch-client-tweetnacl-sealed-box-mvp-seed-03
+    title: GitHub I/O via a thin fetch client + tweetnacl sealed box (MVP / seed 03)
+    status: accepted
+    date: '2026-07-03'
+    decision: "Implemented the Phase-3 MVP (connect → load/deploy → power). Two shape decisions: (1) **fetch, not
+      Octokit.** The transport client (`app/src/github/client.ts`) is a thin typed wrapper over `fetch` against
+      `api.github.com`, not `@octokit/rest`. Why: keeps the static bundle lean, avoids Octokit's browser/ESM friction,
+      and makes the whole client trivially mockable via an injected `fetchImpl` (17 unit tests, zero network). Cost:
+      we hand-roll pagination/retries if ever needed (backlog)."
+    elements:
+      - dev-github
+    source: docs/DECISIONS.md:159
+  - id: adr-7-repo-root-is-gitorio-scaffold-flattened-up-one-level
+    title: Repo root is `gitorio/`; scaffold flattened up one level
+    status: accepted
+    date: '2026-07-03'
+    decision: 'The starter unpacked into `gitorio/gitfactory/`, leaving a duplicate `CLAUDE.md`, the session-0 blog
+      post, and `gitfactory-starter.zip` stranded in the outer folder. Flattened `gitfactory/*` up so the git root
+      is `gitorio/` with `app/`, `docs/`, `seeds/` as direct children. Why: the CI and Pages workflows hard-assume
+      `working-directory: app` / `cache-dependency-path: app/package-lock.json`, the CLAUDE.md repo map lists everything
+      at root, and "Gitorio" (Git + Factorio) *is* the product name. Removed the duplicate `CLAUDE.md` (byte-identical)
+      and the starter zip; routed the `draft: true` blog post into `blog/drafts/`.'
+    source: docs/DECISIONS.md:162
+  - id: adr-40-issue-processing-the-batcher-fixer-pipeline-the-queue-is-github-itself
+    title: Issue processing — the batcher/fixer pipeline; the queue is GitHub itself
+    status: accepted
+    date: '2026-10-27'
+    decision: _Ported to main on 2026-10-27 from `feat/frontend-refactor` (b233ec0), where this was decided on
+      2026-07-05 as ADR-020 — a number main has since given to Fleet Ops.
+    source: docs/DECISIONS.md:18
+  - id: adr-39-agents-never-merge-the-compiler-refuses-an-agent-merge-obligation-or-gran
+    title: Agents never merge — the compiler refuses an agent merge obligation or grant
+    status: accepted
+    date: '2026-10-03'
+    decision: 'A review of `.factory/blueprint.json` at 6f81800 found Factory 3 (the Dependency Warden) still wired
+      `agent → sink.merge_pr`, so the compiled line handed the agent `Bash(gh pr merge:*)` plus a merge obligation
+      restrained only by prompt prose — on a `main` with no branch protection, where `--auto` has no required checks
+      to wait for. That is exactly the ADR-015 incident shape (a grant and a prose guardrail disagree; a plausible
+      agent reason wins), and the compiler explicitly allowed it ("an agent-obligated merge is fine on any line").
+      The house rule (here and on the bamr87 hub) is that agents never merge: they open draft PRs, comment, and
+      label; a human decides.'
+    source: docs/DECISIONS.md:21
+  - id: adr-38-a-fleet-is-a-link-roster-adds-repos-to-the-fleet-ops-roster-and-that-link
+    title: A fleet is a link — `?roster=` adds repos to the Fleet Ops roster, and that link is the "instance"
+    status: accepted
+    date: '2026-09-09'
+    decision: "The operator asked for a GitFactory instance that manages and orchestrates the loops of irony-works
+      and lifehacker.dev. Surveyed first: everything an operator needs for a loop GitFactory did not compile — the
+      Observe map with run beacons, facts/audit/metrics, ▶ Run now, ↻ Re-run, ✕ Cancel, ⚡ Arm / ○ Disarm any `vars.*_ENABLED`
+      the workflow names, ⏻ enable/disable — already works on any roster repo from Fleet Command's Workflows board
+      and its WorkflowDrawer, behind a confirm naming repo + workflow + consequence."
+    source: docs/DECISIONS.md:24
+  - id: adr-37-the-fleet-ops-facts-read-the-fleet-runner-by-reference-and-vendoring-it-i
+    title: The Fleet Ops facts read the fleet runner BY REFERENCE, and vendoring it is an audit finding
+    status: accepted
+    date: '2026-09-08'
+    decision: "Round 2 of the cross-repo harmonization moved the fleet's AI runner into the hub (bamr87/bamr87#254:
+      `.github/actions/claude-run` + the reusable `ai-lane.yml`, kit `ai-runner`), and lifehacker.dev, it-journey
+      and zer0-mistakes now consume it as `uses: bamr87/bamr87/.github/actions/claude-run@main`. Fleet Ops already
+      matched `actions/claude-run` in a `uses:` line, so those lanes stayed visible — but a caller of the reusable
+      lane names no model, no CLI and no \"claude\" anywhere in its body and read as a non-AI workflow, and nothing
+      distinguished a repo consuming the runner from one still carrying a copy."
+    source: docs/DECISIONS.md:27
+  - id: adr-36-the-hub-s-harness-is-gitfactory-s-design-model-parity-is-a-ported-engine
+    title: The hub's harness is GitFactory's design model; parity is a ported engine and a golden file, not a 
+      copied page
+    status: accepted
+    date: '2026-09-02'
+    decision: The operator asked for GitFactory to have "the same style and features" as the hub's `/harness/`
+      page, for a harness built here to "render the same" there, and for the two to be tightly integrated — 
+      GitFactory as the design/model/deployment tool for GitHub agent harnesses, the bamr87 monorepo 
+      presenting and monitoring them on Jekyll.
+    elements:
+      - dev-harness
+    source: docs/DECISIONS.md:30
+  - id: adr-35-the-in-app-map-is-gitfactory-s-view-of-the-archify-ir-not-a-second-render
+    title: The in-app map is GitFactory's view of the archify IR, not a second renderer of the graph — and the
+      console replaces the columns
+    status: accepted
+    date: '2026-09-02'
+    decision: "The operator asked to rebuild the repo so the GitFactory framework lives inside archify's UI/UX design.
+      After specs/010 (maps) and 011 (tokens), four gaps remained: no delivered map was reachable from the app,
+      Fleet Observe was a second React Flow renderer of the graph the architecture IR already describes, the Build
+      tab was a three-column editor with two permanent side panels (the shape archify's `DESIGN.md` names as the
+      anti-pattern), and the tabs shared colours but not archify's chrome."
+    elements:
+      - dev-map
+    source: docs/DECISIONS.md:33
+  - id: adr-34-archify-is-the-map-renderer-and-the-design-language-not-the-ui-framework
+    title: Archify is the map renderer and the design language, not the UI framework
+    status: accepted
+    date: '2026-08-28'
+    decision: 'The user asked to rebuild the repo around `tt-a1i/archify` as "the main UI/UX library". Verified
+      against its source before planning: archify is a Node CLI + agent skill (24k★, MIT, v2.16-dev, no npm package)
+      that compiles a typed JSON IR — architecture / workflow / sequence / dataflow / lifecycle — into a self-contained
+      interactive HTML/SVG map (search, focus, route tracing, reach, guided views, exports); it ships no components,
+      no editing model ("not a general-purpose drawing editor"), and its renderers execute at module scope over
+      `process.argv` + `node:fs`, so they cannot run in the static frontend.'
+    elements:
+      - dev-archify
+    source: docs/DECISIONS.md:36
+  - id: adr-33-dependabot-bumps-to-generated-workflows-are-compiler-changes-unverified-d
+    title: Dependabot bumps to generated workflows are compiler changes; unverified doc drafts are 
+      consolidated, not merged
+    status: accepted
+    date: '2026-08-28'
+    decision: "A 28-PR sweep found three classes of open work. (1) Dependabot's github-actions ecosystem bumped
+      `actions/checkout` 4→7 by editing the four `factory--*.yml` (#55) — the same bump had already landed once
+      (#3) and was silently reverted by the next regen, because the emitter still said `v4`. Decision: **a version
+      bump to a generated file is a compiler change** — update the emitted ref and the `PINNED_ACTIONS` SHA (upstream-verified
+      per golden rule #4), regenerate every compiled artifact with the app's own `compile()`, and close the Dependabot
+      PR with a pointer."
+    elements:
+      - wtd
+    source: docs/DECISIONS.md:39
+  - id: adr-30-sink-repository_dispatch-the-belt-s-sending-end-with-a-self-dispatch-refu
+    title: sink.repository_dispatch` — the belt's sending end, with a self-dispatch refusal
+    status: accepted
+    date: '2026-08-18'
+    decision: "ADR-029 shipped the socket; this ships the plug (BL-20260818-07): the 23rd machine, `sink.repository_dispatch`,
+      POSTing `gh api repos/<target>/dispatches` with a scoped PAT secret (default `FLEET_TOKEN`, the `sink.cross_repo_issue`
+      precedent), an `event_type`, and `client_payload.number` as the entity pointer — completing the numbers-not-bodies
+      belt protocol end to end. Three points: (1) **the agent grant is the exact endpoint** — `Bash(gh api repos/<target>/dispatches:*)`,
+      added at the obligated-sink loop where the node's config is in scope, because a generic `Bash(gh api:*)` would
+      be an any-endpoint token cannon (golden rule #5); `toolsFor` deliberately returns nothing for this type."
+    source: docs/DECISIONS.md:42
+  - id: adr-29-trigger-repository_dispatch-inter-repo-belts-get-a-receiving-end
+    title: trigger.repository_dispatch` — inter-repo belts get a receiving end
+    status: accepted
+    date: '2026-08-18'
+    decision: "Fleet C's tail (BL-20260816-22): cross-repo automation could *file issues* into another repo (`sink.cross_repo_issue`,
+      ADR-016) but no factory could *receive* a purpose-built signal — inter-repo belts had a sender pattern and
+      no socket. Shipped the 22nd machine type: `trigger.repository_dispatch` with an `eventType` config → `repository_dispatch:
+      {types:[…]}` (empty type = a loud warning, it would fire for every dispatch in the repo)."
+    source: docs/DECISIONS.md:45
+  - id: adr-28-per-line-names-lines-are-named-by-what-they-are-opt-in
+    title: Per-line names — lines are named by what they are, opt-in
+    status: accepted
+    date: '2026-08-18'
+    decision: "Multi-line blueprints named files `<meta.name> <index>` (`factory--gitorio-factory-3.yml`) — meaningless
+      in the Actions UI, unstable under line insertion, and the reason the Docs Gardener had to live in a standalone
+      blueprint (BL-20260816-16, a \"known rough edge\" since ADR-018). Decision: `meta.lineNaming: 'auto'` derives
+      each line's name from its **agent's promptRef basename** (`.factory/prompts/docs-gardener.md` → `factory--docs-gardener.yml`)
+      — the prompt file is the line's identity in practice — falling back to `<first-trigger>-<first-sink>` types
+      for deterministic lines, with deterministic numeric suffixes on collisions."
+    source: docs/DECISIONS.md:48
+  - id: adr-27-label-gated-merge-lines-merge-policy-compiles-to-structure-not-prose
+    title: Label-gated merge lines — merge policy compiles to structure, not prose
+    status: accepted
+    date: '2026-08-18'
+    decision: "ADR-015's live incident proved that when a capability grant and a prose guardrail disagree, a plausible-sounding
+      agent reason wins often enough to be unsafe — and parked the structural fix. Shipped now (BL-20260816-06):
+      `trigger.pr_opened` gains `fireOn: labeled` + an exact-label config, emitting `pull_request: [labeled]` with
+      a job-level `github.event.label.name == '<label>'` guard; paired with the existing **terminal** `sink.merge_pr`,
+      the whole merge policy is YAML — \"merge what carries `dep:safe-to-merge`\" involves zero agent judgment in
+      the merge path."
+    source: docs/DECISIONS.md:51
+  - id: adr-26-sha-pinned-actions-mode-a-curated-pin-table-not-an-api-lookup
+    title: SHA-pinned actions mode — a curated pin table, not an API lookup
+    status: accepted
+    date: '2026-08-18'
+    decision: "The fleet's own audit engine rewards SHA-pinning (`pin-sha`, ADR-021) while GitFactory's compiler
+      could only emit floating tags — the tool preached what it couldn't produce (BL-20260816-03). Decision: `meta.pinActions:
+      true` on a blueprint (or the `pinActions` compile option) pins every emitted `uses:` ref to a commit SHA,
+      with the original tag restored as a trailing YAML comment in a deterministic post-stringify pass (a scalar
+      containing ` # ` would be quoted by the emitter, turning the comment into part of an invalid ref — so the
+      annotation is textual, keyed on the exact SHA at end-of-line)."
+    source: docs/DECISIONS.md:54
+  - id: adr-25-checks-repo-declared-verification-commands-as-first-class-agent-grants
+    title: checks` — repo-declared verification commands as first-class agent grants
+    status: accepted
+    date: '2026-08-18'
+    decision: "ADR-024's honest-grant posture left a real gap both repos filed independently (gitorio BL-20260817-04,
+      law-ai BL-20260817-07): a factory agent that edits `BACKLOG.md`/`specs/` could not run the very validators
+      that gate those files — every check deferred to PR CI, so a broken edit round-tripped through a failed PR
+      instead of being fixed in-run."
+    source: docs/DECISIONS.md:57
+  - id: adr-24-gitfactory-manages-a-sibling-repo-s-orchestration-via-a-target-dir-genera
+    title: GitFactory manages a sibling repo's orchestration via a target-dir generator (law-ai)
+    status: accepted
+    date: '2026-08-17'
+    decision: "First real \"GitFactory as a management tool for another repo's AI orchestration\": law-ai's AO-SDLC
+      had an automated deterministic half (its weekly audit) and a manual agentic half (a tracking issue asking
+      a human to run `/evolve`). Decisions: (1) **a target-dir generator, not cross-repo workflows** — `app/scripts/gen-aosdlc-factory.ts
+      <target>` compiles blueprints with gitorio's own compiler and writes blueprints + `factory--*.yml` into the
+      target checkout; the lines run in law-ai under law-ai's own secrets/token (least privilege — no cross-repo
+      PAT; rejected: gitorio-hosted workflows acting on law-ai)."
+    source: docs/DECISIONS.md:60
+  - id: adr-23-if-the-compiler-tells-an-agent-to-read-its-promptref-it-must-grant-the-re
+    title: 'If the compiler tells an agent to read its promptRef, it must grant the read (adopted from draft PR
+      #37)'
+    status: accepted
+    date: '2026-08-17'
+    decision: "Live incident (2026-08-15, draft PR #37 by the fleet's own agent): **Factory 3 (the dependency warden)
+      starved at its turn cap on every scheduled run and never once posted a verdict** — 26 turns, 12 of them permission
+      denials, `error_max_turns`, zero obligations completed. The compiler emitted a self-contradicting workflow:
+      `intro` orders *every* non-feedback agent to \"Read and follow the operating instructions in `<promptRef>`\"\
+      , while `Read`/`Glob`/`Grep` were granted only inside the `isFeedback` branch and by `toolsFor(sink.open_pr
+      | sink.commit_files)` — so any comment/label/merge line was told to read a file it could not open, and burned
+      its budget retrying."
+    source: docs/DECISIONS.md:63
+  - id: adr-22-adopt-ao-sdlc-merge-law-ai-s-spec-driven-backlog-loop-into-gitorio-s-sess
+    title: Adopt AO-SDLC — merge law-ai's spec-driven backlog loop into gitorio's session framework
+    status: accepted
+    date: '2026-08-16'
+    decision: The seed system stopped being the intake path around seed 07 (Fleet Ops, the CMS, and the 
+      framework refactor all entered via ROADMAP sections + ADRs with no seed), the ROADMAP § Backlog had 
+      grown three tiers of un-IDed prose with an unbacked FF-00NN namespace, and nothing *forced* a session to
+      record what it discovered.
+    source: docs/DECISIONS.md:66
+  - id: adr-32-the-demo-is-one-substitution-a-fixture-githubclient-not-a-mode-threaded-t
+    title: The demo is one substitution — a fixture `GithubClient` — not a mode threaded through the UI
+    status: accepted
+    date: '2026-08-22'
+    decision: 'GitFactory deploys to Pages, so anyone can open it, and five of its seven tabs were dead on arrival:
+      Content, Monitor, Prompt Studio, both Fleet modes and Deploy all rendered "Connect a repo (top bar)" until
+      a fine-grained PAT was pasted in (verified in the running app). The tool whose whole thesis is that a factory
+      should be legible was illegible to every first-time visitor, and the same gap made every screenshot require
+      a live token and a scratch repo. Decision (BL-20260822-02, specs/009-demo-environment): implement the existing
+      `GithubClient` interface — all 22 methods plus `login` — over committed fixtures and **put that object in
+      the store**.'
+    source: docs/DECISIONS.md:69
+  - id: adr-43-compiled-agent-lines-are-oauth-only-for-now-the-anthropic_api_key-fallbac
+    title: Compiled agent lines are OAuth only for now; the ANTHROPIC_API_KEY fallback is disabled
+    status: accepted
+    date: '2026-11-15'
+    decision: "On 2026-11-15 the maintainer switched Claude auth to OAuth only for the time being: the `ANTHROPIC_API_KEY`
+      secret is being rejected (dead or out of credit). PR #177 removed the key from the hand-written workflows
+      and patched the compiled `factory--*.yml` lines, but `compile()` still emitted the fallback, so any recompile
+      (Deploy, `compile-blueprint.ts`, `gen-docs-gardener.ts`, `gen-issue-factory.ts`, `gen-aosdlc-factory.ts`)
+      would have put it back. The compiler now emits only `claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN
+      }}` (no `anthropic_api_key` input), and an agent line's `gate.enablement` job reads only `CLAUDE_CODE_OAUTH_TOKEN`
+      (no `KEY`)."
+    source: docs/DECISIONS.md:7
+  - id: adr-31-the-perfection-loop-is-four-deterministic-machines-around-the-agent-not-a
+    title: The perfection loop is four deterministic machines around the agent, not a smarter agent
+    status: accepted
+    date: '2026-08-22'
+    decision: "Ported the framework behind it-journey's `quest-perfection.yml` into GitFactory as buildable machines:
+      `processor.ledger`, `gate.budget`, `processor.evidence`, `gate.verified_fix`, plus a **Perfection Loop** template
+      wiring them. The insight worth porting is not the agent — it is that every question an autonomous improvement
+      loop could answer *about itself* is answered by a deterministic step instead. **What to work on** comes from
+      a committed ledger (`plan` job, no model). **How much** comes from budget caps sized to human review speed,
+      not machine capacity — measured on it-journey, patches were generated far faster than one reviewer could read
+      them, so throughput pauses at `maxOpenPrs`."
+    source: docs/DECISIONS.md:72
+  - id: adr-21-adapt-fleet-ops-to-the-1-consumer-it-journey-engine-correctness-a-workflo
+    title: 'Adapt Fleet Ops to the #1 consumer (it-journey) — engine correctness + a workflow-management surface'
+    status: accepted
+    date: '2026-07-17'
+    decision: "Fleet Ops (ADR-020) was validated against `zer0-mistakes` and `lifehacker.dev`. Turned it on the
+      fleet's actual heaviest consumer — **`it-journey`, 44% of all fleet Actions minutes, 31 workflows (the most
+      of any repo), home of the worst offender** (Quest Perfection Loop, priority 1455) — and found the cockpit
+      under-reported it. A full survey (every one of it-journey's 31 workflows + `edgar-data-parse` + `law-ai`,
+      traced through the classifier/facts/audit by hand) produced a precise gaps report; this ADR implements it
+      in three tracks (built in parallel, disjoint files, adversarially reviewed). Decisions:\n\n1. **The dominant
+      AI cost center was invisible; make it a first-class runner.** it-journey's biggest compute is the agentic
+      engine `python3 test/quest-validator/agentic_validate.py --mode execute`…"
+    source: docs/DECISIONS.md:75
+  - id: adr-20-fleet-ops-a-game-like-fleet-wide-workflow-cockpit-grounded-in-the-real-fl
+    title: Fleet Ops — a game-like, fleet-wide workflow cockpit grounded in the real fleet's conventions
+    status: accepted
+    date: '2026-07-17'
+    decision: "Observe mode (ADR-011) mapped **one** repo's workflows as a read-only graph. GitFactory needed the
+      operational layer above it — a way to **monitor, review, analyze, maintain, align, and improve** an entire
+      fleet of repos' GitHub Actions the way you would across a whole GitHub org, not one repo at a time. Built
+      **Fleet Ops / Fleet Command**: a Fleet-tab \"Command\" mode (with the old single-repo map now under a \"Observe\"\
+      \ toggle) that scans a roster of repos and renders four game-like boards."
+    elements:
+      - wf-ci
+    source: docs/DECISIONS.md:88
+flows:
+  - id: deploy-a-factory
+    name: A drawing becomes a running factory
+    description: 'A person draws a blueprint. The app compiles it to GitHub workflows and writes them to the target
+      repository. This shows a deploy through a pull request. Files: app/src/compiler/compile.ts, app/src/github/deploy.ts,
+      app/src/github/execute.ts, AGENTS.md (Architecture in ten lines).'
+    steps:
+      - from: builder
+        to: dev
+        message: draws the blueprint and asks to deploy it
+      - from: dev
+        to: github
+        message: reads the blueprint and the workflows that are there
+      - from: dev
+        to: builder
+        message: shows which files change
+        kind: return
+      - from: dev
+        to: github
+        message: writes the blueprint, the prompts and the workflows on a new branch
+      - from: dev
+        to: github
+        message: opens a pull request
+      - from: builder
+        to: github
+        message: reviews and merges it
+      - from: github
+        to: claude
+        message: runs the workflow when its event happens
+        kind: async
+      - from: dev
+        to: github
+        message: polls the runs and colours the machines
+  - id: fleet-cycle
+    name: One cycle of the agent fleet
+    description: 'wtd looks for work in every repository of its list and gives it to agents within fixed limits.
+      Files: packages/wtd/wtd/fleet/orchestrator.py, packages/wtd/wtd/fleet/dispatcher.py, packages/wtd/README.md:36-51.'
+    steps:
+      - from: builder
+        to: wtd
+        message: starts the fleet
+      - from: wtd
+        to: github
+        message: looks for issues, pull requests, failed runs and gaps in the docs
+      - from: wtd
+        to: wtd-state
+        message: adds what it found to the queue, once each
+      - from: wtd
+        to: claude
+        message: gives an item to an agent that has budget left
+      - from: claude
+        to: wtd
+        message: answers with the actions it wants
+        kind: return
+      - from: wtd
+        to: github
+        message: does the actions that the agent's role allows
+      - from: wtd
+        to: wtd-state
+        message: writes the run and its cost to the ledger
+qualities:
+  - id: fleet-budget
+    attribute: cost
+    scenario: The agent fleet of wtd runs all day.
+    measure: At most 8 runs and 5 writes in a cycle, and 10 USD a day on the API 
+      (packages/wtd/README.md:133-138).
+    elements:
+      - wtd
+  - id: fresh-telemetry
+    attribute: performance
+    scenario: Somebody watches a factory run.
+    measure: The runs are polled every 15 s by default (app/src/state/settings.ts:40).
+    elements:
+      - dev
+constraints:
+  - id: compiler-is-pure
+    description: The compiler has no input or output and no global state. It uses only the blueprint and the 
+      shared types (AGENTS.md, golden rule 3).
+    source:
+      id: dev-compiler
+    target:
+      tag: pure
+    allow: true
+  - id: judges-are-blind
+    description: A judge never sees who wrote a change or how much has been counted so far. So it never reads 
+      the ledger (packages/git-with-the-program/docs/adr/0003-judge-blindness.md).
+    source:
+      id: git-with-the-program-judge
+    target:
+      id: git-with-the-program-ledger

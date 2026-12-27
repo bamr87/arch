@@ -67,7 +67,7 @@ export function CommandPalette({
               })}
             </Command.Group>
             <Command.Group heading="This model" className={GROUP}>
-              {SECTIONS.map((s) => (
+              {SECTIONS.filter((s) => !s.fits || (model && s.fits(model))).map((s) => (
                 <Item key={s.path} value={`open ${s.title}`} onSelect={run(() => go(`/m/${id}/${s.path}`))}>
                   <s.icon className="size-4 text-dim" />
                   {s.title}

@@ -1,5 +1,6 @@
 import { useMutation } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router';
 import { toast } from 'sonner';
 import { api, type Code, type Difference, type Drift } from '../lib/api';
 import { explain } from '../lib/http';
@@ -32,7 +33,10 @@ const GROUPS: { change: Difference['change']; title: string; note: string; actio
 export function DriftPage() {
   const model = useModel();
   const { edit } = useStudio();
-  const [code, setCode] = useState<Code | null>(null);
+  // The page of a landscape links here with the folder it compared.
+  const [params] = useSearchParams();
+  const linked = params.get('code');
+  const [code, setCode] = useState<Code | null>(linked ? { path: linked } : null);
   // Kept apart from the request, so the list stays in place while the next comparison runs.
   const [result, setResult] = useState<Drift | null>(null);
   const compare = useMutation({
@@ -40,6 +44,11 @@ export function DriftPage() {
     onSuccess: setResult,
     onError: () => setResult(null),
   });
+
+  const { mutate } = compare;
+  useEffect(() => {
+    if (linked) mutate({ path: linked });
+  }, [linked, mutate]);
 
   const adopt = useMutation({
     mutationFn: ({ found, items }: { found: Drift['found']; items: Difference[] }) =>

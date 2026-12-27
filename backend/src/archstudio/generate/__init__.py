@@ -8,21 +8,28 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
+from .. import graph
 from ..model import Model
+from ..repository import Repository
 from . import diagrams, docs, infra, source
+from . import site as pages
 
 Options = dict[str, str]
 
 
 class File(BaseModel):
     path: str
-    content: str
+    content: str = Field(description="Empty for a picture or a font. An archive has those too.")
+    data: bytes = Field(b"", exclude=True, repr=False)
+
+    def raw(self) -> bytes:
+        return self.data or self.content.encode()
 
 
 class Option(BaseModel):
     id: str
     title: str
-    kind: Literal["choice", "view", "element", "entity"]
+    kind: Literal["choice", "view", "element", "entity", "text"]
     choices: list[str] = Field(default_factory=list)
     default: str = ""
 
@@ -34,16 +41,17 @@ class Generator(BaseModel):
     makes: str
     needs: str = ""
     options: list[Option] = Field(default_factory=list)
+    reads: bool = Field(False, description="Takes the documents and facts of a repository too.")
 
 
 class CannotGenerate(ValueError):
     """The model has nothing for this generator, or an option does not exist."""
 
 
-GENERATORS: dict[str, tuple[Generator, Callable[[Model, Options], dict[str, str]]]] = {}
+GENERATORS: dict[str, tuple[Generator, Callable[..., pages.Files]]] = {}
 
 
-def _add(generator: Generator, run: Callable[[Model, Options], dict[str, str]]) -> None:
+def _add(generator: Generator, run: Callable[..., pages.Files]) -> None:
     GENERATORS[generator.id] = (generator, run)
 
 
@@ -238,7 +246,44 @@ _add(
 )
 
 
-def generate(model: Model, generator_id: str, options: Options | None = None) -> list[File]:
+def _site(model: Model, options: Options, repository: Repository | None) -> pages.Files:
+    if not model.elements and repository is None:
+        return {}
+    address = options.get("url", "")
+    if address and not address.startswith(("https://", "http://")):
+        raise CannotGenerate("the address of a site starts with https://")
+    return pages.site(model, repository, pages.Setting(url=address, documents=options.get("documents") or "pages"))
+
+
+_add(
+    Generator(
+        id="site",
+        title="Public site",
+        group="Documents",
+        makes="A read-only site for GitHub Pages: drawings, documents, decisions, governance, the graph and data for agents",
+        options=[
+            Option(id="url", title="Address it will have", kind="text"),
+            Option(id="documents", title="Documents", kind="choice", choices=["pages", "links"], default="pages"),
+        ],
+        reads=True,
+    ),
+    _site,
+)
+_add(
+    Generator(
+        id="graph",
+        title="Knowledge graph",
+        group="Documents",
+        makes="Parts, data, flows, features, decisions and documents, and what ties them, as JSON",
+        reads=True,
+    ),
+    lambda m, o, r: {"graph.json": graph.export(graph.build(m, r), r)} if m.elements or r else {},
+)
+
+
+def generate(
+    model: Model, generator_id: str, options: Options | None = None, repository: Repository | None = None
+) -> list[File]:
     if generator_id not in GENERATORS:
         raise CannotGenerate(f"no generator has the id '{generator_id}'")
     generator, run = GENERATORS[generator_id]
@@ -250,11 +295,13 @@ def generate(model: Model, generator_id: str, options: Options | None = None) ->
         if known[name].kind == "choice" and value not in known[name].choices:
             raise CannotGenerate(f"{name} is one of {', '.join(known[name].choices)}")
     try:
-        files = run(model, options)
+        files = run(model, options, repository) if generator.reads else run(model, options)
     except CannotGenerate:
         raise
     except ValueError as e:
         raise CannotGenerate(str(e)) from e
     if not files:
         raise CannotGenerate(f"{generator.title} needs {generator.needs or 'elements'}, and this model has none")
-    return [File(path=p, content=c) for p, c in files.items()]
+    return [
+        File(path=p, content="", data=c) if isinstance(c, bytes) else File(path=p, content=c) for p, c in files.items()
+    ]

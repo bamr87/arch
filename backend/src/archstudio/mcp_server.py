@@ -14,22 +14,34 @@ from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import ToolAnnotations
 
 from . import __version__, checks, library
+from .brief import text as brief_text
+from .changes import changes, report
 from .config import NoFolder, Settings, settings
-from .drift import adopt, drift
+from .drift import adopt, compare, drift, settle
 from .edit import Edit, EditError, apply
 from .extract import EXTRACTORS, SourceTree, extract
 from .generate import GENERATORS, CannotGenerate, generate
+from .landscape import populate
 from .model import Model, ModelError, View, json_schema
+from .publish import Subject, brief_of, subject_of
+from .publish import look_up as answers
+from .repository import read_repository
 from .store import Conflict, NotFound, Workspace, dumps, loads, revision
 from .views import default_views, picture
 
 INSTRUCTIONS = """\
 Architecture models of software systems, as YAML (arch-model/v1): read, judged, drawn, changed and turned into code.
 
-Start with list_models, then get_model. Tools that take `model` accept a saved model's id or the YAML itself.
+To learn about a repository or before you change one, call brief_repository first: what it is made of, what it does and
+for whom, what is written about it, and which rules and decisions hold. look_up then answers one question, or gives one
+part, document, feature or decision in full. A decision that is accepted holds until another one replaces it.
+
+To work on designs, start with list_models, then get_model. Tools that take `model` accept a saved model's id or the YAML itself.
 To change a saved model, call edit_model with the revision get_model gave you; it keeps references valid and the
 comments in the file. To design something new, read model_schema and a reference page from the library, then
 create_model. Run check_model afterwards and fix what it finds.
+Before you hand a change over, call review_changes: it says what breaks for others and which change still needs a
+decision. Add that decision with the status proposed, and let a person accept it.
 To describe code, use list_folders and extract_model; to keep a design true, use find_drift and take_from_code.
 studio_link gives the person an address that shows what you mean.
 
@@ -40,7 +52,7 @@ READ = ToolAnnotations(read_only_hint=True, open_world_hint=False)
 ADD = ToolAnnotations(read_only_hint=False, destructive_hint=False, open_world_hint=False)
 CHANGE = ToolAnnotations(read_only_hint=False, destructive_hint=True, open_world_hint=False)
 
-Page = Literal["", "data", "apis", "flows", "decisions", "checks", "drift", "generate", "yaml"]
+Page = Literal["", "systems", "data", "apis", "flows", "decisions", "checks", "drift", "generate", "yaml"]
 
 
 def build(config: Callable[[], Settings] = settings) -> MCPServer:
@@ -101,6 +113,53 @@ def build(config: Callable[[], Settings] = settings) -> MCPServer:
             "findings": [f.model_dump(exclude_none=True) for f in found],
         }
 
+    def about(model: str, path: str, files: dict[str, str] | None) -> Subject:
+        """The repository that is meant: by its model, by its folder, or the only one there is."""
+        c = config()
+        if not (model or path or files) and len(c.source_roots) == 1:
+            path = c.source_roots[0].name
+        if not (model or path or files):
+            raise ToolError("Name a model or a folder of code. list_models and list_folders show what there is.")
+        saved = "" if is_text(model) else model
+        design = load(model) if model else None
+        where = path or (c.find(saved) if saved else "")
+        code = tree(where, files) if where or files else None
+        try:
+            return subject_of(space(), code, design, saved, where.rsplit("/", 1)[-1])
+        except ModelError as e:
+            raise explain(e) from e
+
+    # ---- everything about one repository
+
+    @server.tool(title="Brief on a repository", annotations=READ)
+    def brief_repository(model: str = "", path: str = "", files: dict[str, str] | None = None) -> str:
+        """Start here. What to know before working on a repository, from four sides: technical, functional, contextual
+        and governance. Name its model, the folder of its code as root-name/sub/folder, or both. The code is found by
+        the model's id when it can be, and the design is read from the code when nobody has written one."""
+        s = about(model, path, files)
+        return brief_text(brief_of(s, *space().around(s.design)))
+
+    @server.tool(title="Look something up", annotations=READ)
+    def look_up(
+        query: str, model: str = "", path: str = "", files: dict[str, str] | None = None
+    ) -> list[dict[str, Any]]:
+        """Parts, data, flows, features, decisions and documents of a repository that a question is about, best first.
+
+        Each says what it is tied to, and the best comes with its full text. Ask with an id from an answer
+        (`doc:docs/guide.md`, `part:api`, `decision:files-in-git`) to get that one thing."""
+        s = about(model, path, files)
+        found = answers(s.model, s.repository, query)
+        if not found:
+            raise ToolError(f"Nothing here is about '{query}'. Try other words, or brief_repository for the whole.")
+        return [x.model_dump(exclude_defaults=True) for x in found]
+
+    @server.tool(title="Review a change to a design", annotations=READ)
+    def review_changes(before: str, after: str) -> dict[str, Any]:
+        """What changed between two versions of a design, each a saved model's id or YAML (the one before often comes
+        from `git show main:path`). Says what breaks for others, and what still needs a decision that says why."""
+        found = changes(load(before), load(after))
+        return {"report": report(found), "unexplained": found.unexplained}
+
     # ---- the studio
 
     @server.tool(title="About this studio", annotations=READ)
@@ -139,7 +198,7 @@ def build(config: Callable[[], Settings] = settings) -> MCPServer:
 
     @server.tool(title="List models", annotations=READ)
     def list_models() -> list[dict[str, Any]]:
-        """Every saved architecture model: id, name, description, size and open findings."""
+        """Every saved architecture model: id, name, description, size, open findings and proposed decisions."""
         return [
             {"id": id, "error": str(m)}
             if isinstance(m, ModelError)
@@ -149,7 +208,12 @@ def build(config: Callable[[], Settings] = settings) -> MCPServer:
                 "description": m.description,
                 "elements": len(m.elements),
                 "relations": len(m.relations),
+                "entities": len(m.entities),
+                "operations": len(m.operations),
+                "flows": len(m.flows),
+                "decisions": len(m.decisions),
                 "findings": checks.open_counts(m),
+                "proposed": {d.id: d.title for d in m.proposals()},
             }
             for id, m in space().each(space().ids())
         ]
@@ -260,15 +324,23 @@ def build(config: Callable[[], Settings] = settings) -> MCPServer:
         return generate(m, form, {"view": chosen.id})[0].content
 
     @server.tool(title="Generate from a model", annotations=READ)
-    def generate_files(model: str, generator: str, options: dict[str, str] | None = None) -> dict[str, str]:
-        """Diagrams, code, infrastructure or documents, as path to content. An unknown generator lists the known ones."""
+    def generate_files(
+        model: str, generator: str, options: dict[str, str] | None = None, path: str = "", only: list[str] | None = None
+    ) -> dict[str, str]:
+        """Diagrams, code, infrastructure, documents or a public site, as path to content. An unknown generator lists
+        the known ones. `path` is the folder of the repository, for `site` and `graph`, which read its documents too.
+        `only` names the files you want when there are many. Pictures and fonts come as empty text."""
         if generator not in GENERATORS:
             names = "\n".join(f"- {g.id}: {g.makes}" for g, _ in GENERATORS.values())
             raise ToolError(f"No generator is called '{generator}'. There are:\n{names}")
         try:
-            return {f.path: f.content for f in generate(load(model), generator, options)}
+            repository = read_repository(tree(path, None)) if path else None
+            made = {f.path: f.content for f in generate(load(model), generator, options, repository)}
         except CannotGenerate as e:
             raise ToolError(str(e)) from e
+        if only and (missing := set(only) - set(made)):
+            raise ToolError(f"It makes no {', '.join(sorted(missing))}. It makes: {', '.join(made)}")
+        return {k: v for k, v in made.items() if not only or k in only}
 
     # ---- code
 
@@ -307,17 +379,44 @@ def build(config: Callable[[], Settings] = settings) -> MCPServer:
     ) -> dict[str, Any]:
         """Bring differences that find_drift reported into a saved design: all of them, or those with these `ids`.
 
-        Says what still differs. Relations of an element that was just added show up in the next round.
+        Says what still differs. With `ids`, the relations of an element that was just added can show up there.
         """
         code, m = tree(path, files), load(model)
         d = drift(m, code, known(only))
         chosen = [x for x in d.differences if ids is None or x.id in ids]
         if missing := set(ids or ()) - {x.id for x in chosen}:
             raise ToolError(f"There is no difference called {', '.join(sorted(missing))}. find_drift lists them.")
-        m = adopt(m, d.found, chosen)
-        left = drift(m, code, only or None).differences
+        if ids is None:
+            m, d = settle(m, d)
+            left = d.differences
+        else:
+            m = adopt(m, d.found, chosen)
+            left = compare(m, d.found, d.unread)
         out = write(model, lambda s: s.save(model, m, revision))
         return {**out, "taken": len(chosen), "left": [x.model_dump(exclude_defaults=True) for x in left]}
+
+    @server.tool(title="Fill a landscape with designs", annotations=CHANGE)
+    def populate_landscape(
+        model: str, path: str = "", systems: list[str] | None = None, take: bool = False, dry_run: bool = False
+    ) -> list[dict[str, Any]]:
+        """Make the design that each system of a saved landscape lacks, link it, and compare the others with their code.
+
+        `path` is the folder with the registry and the systems' code. `take` writes the code's side of every
+        difference into the designs that were there. Try `dry_run` first, or name a few `systems`: a large
+        landscape takes a while.
+        """
+        code = tree(path, None)
+        if config().read_only and not dry_run:
+            raise ToolError("This studio is read-only. Use dry_run to see what would change.")
+        try:
+            rows = populate(space(), model, code.root, systems=systems or (), take=take, dry_run=dry_run)
+        except NotFound as e:
+            raise unknown(e) from e
+        except ModelError as e:
+            raise explain(e) from e
+        except (Conflict, ValueError) as e:
+            raise ToolError(str(e)) from e
+        return [r.model_dump(exclude_defaults=True) for r in rows]
 
     # ---- the library
 

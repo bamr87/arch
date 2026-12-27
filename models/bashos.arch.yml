@@ -1,0 +1,1096 @@
+schema: arch-model/v1
+name: bashos
+description: Terminal-first AI runtime that routes Claude slash commands through a LangGraph kernel onto the 
+  OpenCode engine.
+owner: Amr
+elements:
+  - id: bashos-system
+    kind: system
+    type: system
+    name: bashos
+    description: Terminal-first AI runtime that routes Claude slash commands through a LangGraph kernel onto 
+      the OpenCode engine.
+    url: https://github.com/bash-365/bashos
+  - id: bamr87-bamr87
+    kind: system
+    type: system
+    name: bamr87/bamr87
+    external: true
+    design: hub
+    description: The fleet hub. Its reusable workflows run this repository's checks, reviews and releases.
+  - id: bashos
+    kind: container
+    type: cli
+    name: bashos
+    description: 'Terminal-first AI runtime: Claude slash commands routed through a LangGraph kernel onto the OpenCode
+      engine, on Claude Code OAuth'
+    technology: Python, Typer
+    parent: bashos-system
+    env:
+      CLAUDE_CODE_OAUTH_TOKEN: ${CLAUDE_CODE_OAUTH_TOKEN}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY}
+      BASHOS_MODEL: ${BASHOS_MODEL}
+      BASHOS_BACKEND: ${BASHOS_BACKEND}
+      BASHOS_OPENCODE_AUTH: ${BASHOS_OPENCODE_AUTH}
+      BASHOS_FALLBACK_MODEL: ${BASHOS_FALLBACK_MODEL}
+      BASHOS_OLLAMA_URL: ${BASHOS_OLLAMA_URL}
+      PHOENIX_COLLECTOR_ENDPOINT: http://phoenix:6006
+      PHOENIX_API_KEY: ${PHOENIX_API_KEY}
+    source: docker-compose.yml
+    zone: private
+  - id: bashos-boot
+    kind: component
+    type: module
+    name: boot
+    description: bashos boot — what happened at boot, and the machine's own screen after it (docs/BOOT.md).
+    technology: Python
+    parent: bashos
+    source: src/bashos/boot
+  - id: bashos-config
+    kind: component
+    type: module
+    name: config
+    description: Kernel configuration, resolved from environment with per-invocation overrides.
+    technology: Python
+    parent: bashos
+    source: src/bashos/config.py
+  - id: bashos-desktop
+    kind: component
+    type: module
+    name: desktop
+    description: The bashOS desktop — a windowed terminal environment on Textual.
+    technology: Python
+    parent: bashos
+    source: src/bashos/desktop
+    tags:
+      - surface
+  - id: bashos-events
+    kind: component
+    type: module
+    name: events
+    description: Typed engine events — the structured channel between the engine and a UI.
+    technology: Python
+    parent: bashos
+    source: src/bashos/events.py
+    tags:
+      - core
+  - id: bashos-gui
+    kind: component
+    type: module
+    name: gui
+    description: The bashOS desktop — a GUI front end over the same kernel the terminal runs.
+    technology: Python
+    parent: bashos
+    source: src/bashos/gui
+    tags:
+      - surface
+  - id: bashos-kernel
+    kind: component
+    type: module
+    name: kernel
+    description: 'The bashOS kernel: a LangGraph state machine that routes terminal input.'
+    technology: Python
+    parent: bashos
+    source: src/bashos/kernel
+    tags:
+      - core
+  - id: bashos-loops
+    kind: component
+    type: module
+    name: loops
+    description: Orchestration loops — the AI harness at the core of bashOS.
+    technology: Python
+    parent: bashos
+    source: src/bashos/loops
+    tags:
+      - core
+  - id: bashos-opencode
+    kind: component
+    type: module
+    name: opencode
+    description: The OpenCode engine — the reasoning core bashOS is built on.
+    technology: Python
+    parent: bashos
+    source: src/bashos/opencode
+    tags:
+      - core
+  - id: bashos-registry
+    kind: component
+    type: module
+    name: registry
+    description: Command registry — the userland of bashOS.
+    technology: Python
+    parent: bashos
+    source: src/bashos/registry.py
+  - id: bashos-remote
+    kind: component
+    type: module
+    name: remote
+    description: Remote dev-box integration — ssh probe surface + physical-monitor mirror.
+    technology: Python
+    parent: bashos
+    source: src/bashos/remote.py
+  - id: bashos-runtime
+    kind: component
+    type: module
+    name: runtime
+    description: 'Model runtime: backend resolution, message flattening, and auth checks.'
+    technology: Python
+    parent: bashos
+    source: src/bashos/runtime
+    tags:
+      - core
+  - id: bashos-shell
+    kind: component
+    type: module
+    name: shell
+    description: The terminal layer — bashOS's single access point (CLI + REPL + rendering).
+    technology: Python
+    parent: bashos
+    source: src/bashos/shell
+    tags:
+      - surface
+  - id: ci
+    kind: container
+    type: pipeline
+    name: CI
+    description: Automation on GitHub, started by pull request, push, workflow dispatch, issue comment.
+    technology: GitHub Actions
+    parent: bashos-system
+  - id: wf-bashos-checks
+    kind: component
+    type: pipeline
+    name: bashOS checks
+    description: Runs on push, pull_request.
+    parent: ci
+    source: .github/workflows/bashos-checks.yml
+  - id: wf-chui
+    kind: component
+    type: pipeline
+    name: chui (macOS)
+    description: Runs on push, pull_request.
+    parent: ci
+    source: .github/workflows/chui.yml
+  - id: wf-ci
+    kind: component
+    type: pipeline
+    name: CI
+    description: Runs on push, pull_request.
+    parent: ci
+    source: .github/workflows/ci.yml
+  - id: wf-claude
+    kind: component
+    type: pipeline
+    name: Claude
+    description: Runs on issue_comment, pull_request_review_comment, pull_request_review, issues.
+    parent: ci
+    source: .github/workflows/claude.yml
+  - id: wf-conformance
+    kind: component
+    type: pipeline
+    name: Conformance
+    description: Runs on pull_request, push.
+    parent: ci
+    source: .github/workflows/conformance.yml
+  - id: wf-engine-canary
+    kind: component
+    type: pipeline
+    name: engine canary
+    description: Runs on schedule, workflow_dispatch, pull_request.
+    parent: ci
+    source: .github/workflows/engine-canary.yml
+  - id: wf-markdown-oneline
+    kind: component
+    type: pipeline
+    name: markdown-oneline
+    description: Runs on pull_request, push.
+    parent: ci
+    source: .github/workflows/markdown-oneline.yml
+  - id: wf-one-os
+    kind: component
+    type: pipeline
+    name: one-os
+    description: Runs on pull_request, push, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/one-os.yml
+  - id: wf-os-image
+    kind: component
+    type: pipeline
+    name: os image
+    description: Runs on pull_request, push, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/os-image.yml
+  - id: wf-os-iso
+    kind: component
+    type: pipeline
+    name: os iso
+    description: Runs on pull_request, push, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/os-iso.yml
+  - id: wf-pr-review
+    kind: component
+    type: pipeline
+    name: PR review
+    description: Runs on workflow_run.
+    parent: ci
+    source: .github/workflows/pr-review.yml
+  - id: wf-release
+    kind: component
+    type: pipeline
+    name: Release
+    description: Runs on push, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/release.yml
+  - id: wf-verify
+    kind: component
+    type: pipeline
+    name: Verify
+    description: Runs on pull_request, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/verify.yml
+  - id: langgraph-dev
+    kind: container
+    name: langgraph-dev
+    parent: bashos-system
+    port: 2024
+    env:
+      CLAUDE_CODE_OAUTH_TOKEN: ${CLAUDE_CODE_OAUTH_TOKEN}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY}
+      BASHOS_MODEL: ${BASHOS_MODEL}
+      BASHOS_BACKEND: ${BASHOS_BACKEND}
+      BASHOS_OPENCODE_AUTH: ${BASHOS_OPENCODE_AUTH}
+      BASHOS_FALLBACK_MODEL: ${BASHOS_FALLBACK_MODEL}
+      BASHOS_OLLAMA_URL: ${BASHOS_OLLAMA_URL}
+      PHOENIX_COLLECTOR_ENDPOINT: http://phoenix:6006
+      PHOENIX_API_KEY: ${PHOENIX_API_KEY}
+      BASHOS_TRACE: '1'
+    source: docker-compose.yml
+    description: Serves the same kernel graph over HTTP for LangGraph Studio. It is optional and starts with 
+      `docker compose up`.
+    tags:
+      - dev
+  - id: oneos_harness
+    kind: container
+    type: library
+    name: oneos_harness
+    description: QEMU test harness for the one-os stick
+    technology: Python
+    parent: bashos-system
+    source: one-os/harness/oneos_harness
+  - id: oneos_harness-cli
+    kind: component
+    type: module
+    name: cli
+    description: oneos-vm — start, drive, inspect and debug one-os VMs by name.
+    technology: Python
+    parent: oneos_harness
+    source: one-os/harness/oneos_harness/cli.py
+  - id: oneos_harness-config
+    kind: component
+    type: module
+    name: config
+    description: Paths, firmware locations and acceleration, discovered once per session.
+    technology: Python
+    parent: oneos_harness
+    source: one-os/harness/oneos_harness/config.py
+  - id: oneos_harness-netcap
+    kind: component
+    type: module
+    name: netcap
+    description: 'pcap assertions without third-party deps: DNS queries/answers and TCP SYNs.'
+    technology: Python
+    parent: oneos_harness
+    source: one-os/harness/oneos_harness/netcap.py
+  - id: oneos_harness-overlay
+    kind: component
+    type: module
+    name: overlay
+    description: Per-test copy-on-write view of the stick, with P1 editing (PLAN §7.2).
+    technology: Python
+    parent: oneos_harness
+    source: one-os/harness/oneos_harness/overlay.py
+  - id: oneos_harness-qemu
+    kind: component
+    type: module
+    name: qemu
+    description: 'VM launcher: firmware profiles, USB-on-xHCI stick, target disk, pcap, QMP, guest agent (PLAN §7.1).'
+    technology: Python
+    parent: oneos_harness
+    source: one-os/harness/oneos_harness/qemu.py
+  - id: oneos_harness-qga
+    kind: component
+    type: module
+    name: qga
+    description: 'QEMU guest agent client: run commands and move files inside a running VM (ADR-0004).'
+    technology: Python
+    parent: oneos_harness
+    source: one-os/harness/oneos_harness/qga.py
+  - id: oneos_harness-screen
+    kind: component
+    type: module
+    name: screen
+    description: 'Screen assertions: QMP screendump + optional OCR (tesseract).'
+    technology: Python
+    parent: oneos_harness
+    source: one-os/harness/oneos_harness/screen.py
+  - id: oneos_harness-serial
+    kind: component
+    type: module
+    name: serial
+    description: 'Serial console as test oracle: wait for a regex in the log QEMU writes.'
+    technology: Python
+    parent: oneos_harness
+    source: one-os/harness/oneos_harness/serial.py
+  - id: phoenix
+    kind: container
+    name: phoenix
+    parent: bashos-system
+    image: arizephoenix/phoenix:latest
+    port: 6006
+    env:
+      PHOENIX_WORKING_DIR: /mnt/data
+    source: docker-compose.yml
+    description: Collects a trace of every kernel loop and shows it in a browser, behind a sign-in. It is 
+      optional.
+    tags:
+      - dev
+  - id: engine
+    kind: container
+    name: OpenCode engine
+    description: Runs the model and its tools. bashOS starts it on a loopback port with a random password, and
+      the Claude credential stays in its environment.
+    technology: OpenCode
+    parent: bashos-system
+    zone: restricted
+  - id: os
+    kind: container
+    type: cli
+    name: bashOS layer
+    description: Installs bashOS as an operating system on Amrchy or Debian 13, or builds a bootable image of 
+      it.
+    technology: Shell, systemd
+    parent: bashos-system
+  - id: amrchy
+    kind: container
+    type: library
+    name: Amrchy
+    description: The Arch-based system that the bashOS layer builds on. It is a fork of Omarchy, kept here as 
+      a subtree.
+    technology: Shell, Arch Linux
+    parent: bashos-system
+  - id: one-os
+    kind: container
+    type: cli
+    name: one-os
+    description: Builds a USB stick, a network boot or an image, and uses it to install or rescue machines.
+    technology: Shell, Ventoy
+    parent: bashos-system
+  - id: chui
+    kind: container
+    type: cli
+    name: chui
+    description: Sets up the optional terminal environment on macOS and can roll it back.
+    technology: Shell, Homebrew
+    parent: bashos-system
+  - id: operator
+    kind: person
+    type: user
+    name: Operator
+    description: Types commands in the terminal, the desktop or the local page, and builds machines with it.
+    zone: private
+  - id: claude
+    kind: system
+    type: system
+    name: Claude
+    description: The model behind the engine, reached with the user's Claude Code sign-in or an API key.
+    external: true
+    zone: public
+  - id: ollama
+    kind: system
+    type: system
+    name: Ollama on the host
+    description: A local model that repeats a failed call once. It is used only when `BASHOS_FALLBACK_MODEL` 
+      is set.
+    external: true
+    zone: private
+  - id: dev-box
+    kind: system
+    type: system
+    name: Development machine
+    description: A machine that `bashos remote` looks at through fixed, read-only commands.
+    external: true
+    zone: private
+relations:
+  - from: bashos
+    to: phoenix
+    kind: calls
+    technology: HTTP
+  - from: bashos-desktop
+    to: bashos-config
+    kind: depends
+    source: src/bashos/desktop/services.py
+  - from: bashos-desktop
+    to: bashos-events
+    kind: depends
+    source: src/bashos/desktop/app.py
+  - from: bashos-desktop
+    to: bashos-kernel
+    kind: depends
+    source: src/bashos/desktop/services.py
+  - from: bashos-desktop
+    to: bashos-loops
+    kind: depends
+    source: src/bashos/desktop/apps/command.py
+  - from: bashos-desktop
+    to: bashos-opencode
+    kind: depends
+    source: src/bashos/desktop/launcher.py
+  - from: bashos-desktop
+    to: bashos-registry
+    kind: depends
+    source: src/bashos/desktop/launcher.py
+  - from: bashos-desktop
+    to: bashos-runtime
+    kind: depends
+    source: src/bashos/desktop/services.py
+  - from: bashos-desktop
+    to: bashos-shell
+    kind: depends
+    source: src/bashos/desktop/apps/__init__.py
+  - from: bashos-gui
+    to: bashos-config
+    kind: depends
+    source: src/bashos/gui/server.py
+  - from: bashos-gui
+    to: bashos-kernel
+    kind: depends
+    source: src/bashos/gui/server.py
+  - from: bashos-gui
+    to: bashos-opencode
+    kind: depends
+    source: src/bashos/gui/server.py
+  - from: bashos-gui
+    to: bashos-registry
+    kind: depends
+    source: src/bashos/gui/server.py
+  - from: bashos-gui
+    to: bashos-runtime
+    kind: depends
+    source: src/bashos/gui/server.py
+  - from: bashos-kernel
+    to: bashos-config
+    kind: depends
+    source: src/bashos/kernel/graph.py
+  - from: bashos-kernel
+    to: bashos-events
+    kind: depends
+    source: src/bashos/kernel/graph.py
+  - from: bashos-kernel
+    to: bashos-loops
+    kind: depends
+    source: src/bashos/kernel/graph.py
+  - from: bashos-kernel
+    to: bashos-registry
+    kind: depends
+    source: src/bashos/kernel/graph.py
+  - from: bashos-kernel
+    to: bashos-runtime
+    kind: depends
+    source: src/bashos/kernel/graph.py
+  - from: bashos-loops
+    to: bashos-config
+    kind: depends
+    source: src/bashos/loops/prompt.py
+  - from: bashos-loops
+    to: bashos-events
+    kind: depends
+    source: src/bashos/loops/react.py
+  - from: bashos-loops
+    to: bashos-kernel
+    kind: depends
+    source: src/bashos/loops/prompt.py
+  - from: bashos-loops
+    to: bashos-opencode
+    kind: depends
+    source: src/bashos/loops/react.py
+  - from: bashos-loops
+    to: bashos-registry
+    kind: depends
+    source: src/bashos/loops/common.py
+  - from: bashos-loops
+    to: bashos-runtime
+    kind: depends
+    source: src/bashos/loops/prompt.py
+  - from: bashos-opencode
+    to: bashos-config
+    kind: depends
+    source: src/bashos/opencode/engine.py
+  - from: bashos-opencode
+    to: bashos-events
+    kind: depends
+    source: src/bashos/opencode/bus.py
+  - from: bashos-opencode
+    to: bashos-kernel
+    kind: depends
+    source: src/bashos/opencode/project.py
+  - from: bashos-opencode
+    to: bashos-registry
+    kind: depends
+    source: src/bashos/opencode/engine.py
+  - from: bashos-opencode
+    to: bashos-runtime
+    kind: depends
+    source: src/bashos/opencode/model.py
+  - from: bashos-remote
+    to: bashos-kernel
+    kind: depends
+    source: src/bashos/remote.py
+  - from: bashos-remote
+    to: bashos-runtime
+    kind: depends
+    source: src/bashos/remote.py
+  - from: bashos-runtime
+    to: bashos-config
+    kind: depends
+    source: src/bashos/runtime/auth.py
+  - from: bashos-runtime
+    to: bashos-opencode
+    kind: depends
+    source: src/bashos/runtime/auth.py
+  - from: bashos-runtime
+    to: bashos-registry
+    kind: depends
+    source: src/bashos/runtime/auth.py
+  - from: bashos-shell
+    to: bashos-boot
+    kind: depends
+    source: src/bashos/shell/cli.py
+  - from: bashos-shell
+    to: bashos-config
+    kind: depends
+    source: src/bashos/shell/cli.py
+  - from: bashos-shell
+    to: bashos-desktop
+    kind: depends
+    source: src/bashos/shell/cli.py
+  - from: bashos-shell
+    to: bashos-gui
+    kind: depends
+    source: src/bashos/shell/cli.py
+  - from: bashos-shell
+    to: bashos-kernel
+    kind: depends
+    source: src/bashos/shell/cli.py
+  - from: bashos-shell
+    to: bashos-loops
+    kind: depends
+    source: src/bashos/shell/execute.py
+  - from: bashos-shell
+    to: bashos-opencode
+    kind: depends
+    source: src/bashos/shell/cli.py
+  - from: bashos-shell
+    to: bashos-registry
+    kind: depends
+    source: src/bashos/shell/cli.py
+  - from: bashos-shell
+    to: bashos-remote
+    kind: depends
+    source: src/bashos/shell/cli.py
+  - from: bashos-shell
+    to: bashos-runtime
+    kind: depends
+    source: src/bashos/shell/cli.py
+  - from: langgraph-dev
+    to: phoenix
+    kind: calls
+    source: docker-compose.yml
+  - from: oneos_harness-cli
+    to: oneos_harness-config
+    kind: depends
+    source: one-os/harness/oneos_harness/cli.py
+  - from: oneos_harness-cli
+    to: oneos_harness-qemu
+    kind: depends
+    source: one-os/harness/oneos_harness/cli.py
+  - from: oneos_harness-cli
+    to: oneos_harness-qga
+    kind: depends
+    source: one-os/harness/oneos_harness/cli.py
+  - from: oneos_harness-cli
+    to: oneos_harness-screen
+    kind: depends
+    source: one-os/harness/oneos_harness/cli.py
+  - from: oneos_harness-cli
+    to: oneos_harness-serial
+    kind: depends
+    source: one-os/harness/oneos_harness/cli.py
+  - from: oneos_harness-qemu
+    to: oneos_harness-config
+    kind: depends
+    source: one-os/harness/oneos_harness/qemu.py
+  - from: oneos_harness-qemu
+    to: oneos_harness-qga
+    kind: depends
+    source: one-os/harness/oneos_harness/qemu.py
+  - from: oneos_harness-qemu
+    to: oneos_harness-serial
+    kind: depends
+    source: one-os/harness/oneos_harness/qemu.py
+  - from: oneos_harness-screen
+    to: oneos_harness-qemu
+    kind: depends
+    source: one-os/harness/oneos_harness/screen.py
+  - from: wf-ci
+    to: bamr87-bamr87
+    label: standard-ci.yml
+    source: .github/workflows/ci.yml
+  - from: wf-conformance
+    to: bamr87-bamr87
+    label: fleet-conformance.yml
+    source: .github/workflows/conformance.yml
+  - from: wf-pr-review
+    to: bamr87-bamr87
+    label: pr-review.yml
+    source: .github/workflows/pr-review.yml
+  - from: wf-release
+    to: bamr87-bamr87
+    label: release-please.yml
+    source: .github/workflows/release.yml
+  - from: wf-verify
+    to: bamr87-bamr87
+    label: fleet-verify.yml
+    source: .github/workflows/verify.yml
+  - from: operator
+    to: bashos
+    label: runs commands
+  - from: operator
+    to: one-os
+    label: builds and installs machines
+  - from: operator
+    to: chui
+    label: sets up a Mac
+  - from: bashos
+    to: engine
+    kind: calls
+    label: runs a prompt with tools
+    technology: HTTP, SSE
+    authenticated: true
+  - from: engine
+    to: claude
+    kind: calls
+    label: asks the model
+    technology: HTTPS
+    authenticated: true
+    encrypted: true
+  - from: engine
+    to: ollama
+    kind: calls
+    label: repeats a failed call
+    technology: HTTP
+  - from: bashos
+    to: claude
+    kind: calls
+    label: asks without the engine, as a fallback
+    technology: Agent SDK or API
+    authenticated: true
+    encrypted: true
+  - from: langgraph-dev
+    to: claude
+    kind: calls
+    label: asks the model
+    technology: HTTPS
+    authenticated: true
+  - from: bashos
+    to: dev-box
+    kind: calls
+    label: runs read-only checks
+    technology: SSH
+    encrypted: true
+    authenticated: true
+  - from: os
+    to: amrchy
+    kind: depends
+    label: adds a layer to it
+  - from: os
+    to: bashos
+    kind: depends
+    label: opens it as the console
+  - from: oneos_harness
+    to: one-os
+    kind: calls
+    label: tests its images
+    technology: QEMU
+  - from: bashos-opencode
+    to: engine
+    kind: calls
+    label: runs a prompt with tools
+    technology: HTTP on loopback
+    authenticated: true
+  - from: bashos-remote
+    to: dev-box
+    kind: calls
+    label: runs read-only checks
+    technology: SSH
+    encrypted: true
+    authenticated: true
+views:
+  - id: landscape
+    name: Landscape
+    kind: landscape
+  - id: containers
+    name: Containers
+  - id: bashos-components
+    name: bashos components
+    kind: component
+    scope: bashos
+  - id: ci-components
+    name: CI components
+    kind: component
+    scope: ci
+  - id: oneos_harness-components
+    name: oneos_harness components
+    kind: component
+    scope: oneos_harness
+decisions:
+  - id: record-architecture-decisions
+    title: Record architecture decisions
+    status: accepted
+    context: Decisions that are hard to reverse (stack, data model, security model, public interfaces) get 
+      made in issues, PR threads and chat, and the reasoning is lost. New contributors, human or agent, then 
+      re-open settled questions or undo them by accident.
+    options:
+      - '**A single `DECISIONS.md` log** — harder to link, review and supersede one decision at a time.'
+      - '**Decisions in issues only** — not versioned with the code, and lost when the tracker changes.'
+    decision: Record every such decision as an Architecture Decision Record in `docs/adr/NNNN-slug.md`, in the
+      fleet format (decision D2 of the bamr87 SDLC harmonization), indexed in `docs/adr/README.md`, and merged
+      in or before the PR that implements it. `AGENTS.md § Conventions` points here.
+    consequences: "- The reason behind each lasting choice is one link away.\n- Agents can check a proposed change
+      against accepted ADRs before making it.\n\n- A small writing cost on the PRs that need an ADR."
+    source: docs/adr/0001-record-architecture-decisions.md
+  - id: bashos-os-debian-mkosi
+    title: bashOS the OS is an Omarchy-style layer on Debian 13, imaged with mkosi
+    status: superseded
+    date: '2026-10-30'
+    context: "bashOS should become the machine forge boots into, and serve the bamr87 hub's Harness Console from
+      it, with Omarchy as the model: a layer installable on top of a base system, plus a bootable image with that
+      layer pre-applied, unattended first-boot provisioning, and git-plus-migrations updates.\n\nThree forces pull
+      on the base:\n\n- **forge runs Debian 13** and every rule in FORGE.md (absolute pane paths, `window-size latest`,
+      `sudo -n` probes, never-sleep, the WoL broadcast) was learned on it, along with its `~/setup/01…06` scripts,
+      restic backups, Docker stack and LVM layout.\n- **Omarchy is Arch**: archiso, pacman, limine, btrfs + snapper."
+    options:
+      - "**Arch + archiso, like Omarchy** — closest to the model, but it moves forge to a different distribution,
+        package names and release cadence, discards the Debian setup it already runs, and its value for bashOS is
+        Omarchy's *shape*, which carries over to Debian intact."
+      - "**bootc (Fedora/CentOS lineage), as ARCHITECTURE.md L0 proposes** — the cleanest immutable story (\"the
+        OS is a container image\"), but it means leaving Debian, and the architecture's own MVP puts the appliance
+        image after the layer on an existing host; mkosi keeps that path open on Debian."
+      - "**Debian live-build ISO + a scripted installer** — a familiar ISO, but an installer to maintain and no
+        first-class path to image-based updates; mkosi's disk image is written and booted directly and grows itself."
+      - '**Provisioning with cloud-init or Ignition** — powerful, but a second configuration language for one user,
+        a hostname and some keys; a `KEY=value` seed read as data covers it, and systemd credentials remain available
+        later.'
+    decision: "1. **The base is Debian 13 (trixie).** The OS layer (`os/`) installs with apt and systemd on Debian
+      13 and refuses other distributions outside a dry run.\n2. **The layer follows Omarchy's structure**: `os/boot.sh`
+      (the one-liner), `os/install.sh` with ordered phases (`os/install/*.sh`, system phases through sudo, user
+      phases as the user), package lists (`os/packages/*.list`), a command namespace (`bashos os …`, `bashos-console`,
+      `bashos-harness`, `bashos-provision`), managed blocks in dotfiles instead of overwriting them, timestamped
+      migrations (`os/migrations/`), and `bashos os update` = fetch + re-apply + migrate. It installs to `/opt/bashos`,
+      root-owned."
+    consequences: "- forge keeps its distribution, packages and every hard-won rule; the in-place install is additive
+      and has an uninstall, so the move is incremental and reversible.\n- forge can build its own image (`apt install
+      mkosi`), and CI builds and boots it under KVM on every change to `os/`.\n- mkosi is systemd's own image tool,
+      so the reference architecture's L0 properties — read-only `/usr`, dm-verity, A/B updates with systemd-sysupdate,
+      a signed UKI — are reachable later without changing the base or the build tool.\n- No kernel, loop or policy
+      code changes: the hard rules in AGENTS.md hold untouched."
+    source: docs/adr/0002-bashos-os-debian-mkosi.md
+  - id: bashos-on-omarchy
+    title: bashOS by BASH Consulting is a fork of Omarchy, kept current by an AI-assisted upstream sync
+    date: '2026-11-01'
+    context: "ADR 0002 built bashOS as an Omarchy-*style* layer on Debian 13 with its own mkosi image. That layer
+      works: forge ran it in place, then booted its image from USB on real hardware. The first run as an everyday
+      machine showed where the effort was going, though. The human side (a desktop worth sitting at, settings reachable
+      everywhere, monitor rotation, remote keyboard and mouse) was all being rebuilt from parts (`cage`, `foot`,
+      `wlr-randr`, `wayvnc`), and every one of those parts already exists, finished, in Omarchy.\n\nWhat Omarchy
+      is today (4.0.6, MIT):"
+    options:
+      - "**Extension layer on unmodified Omarchy** (this ADR's first draft, the same day): least upkeep, but bashOS
+        could only change what Omarchy's themes, hooks and plugins expose. The maintainer chose to diverge technically.
+        Rejected."
+      - '**A fork synced by hand:** the same freedom, but nobody can read 100+ upstream commits a fortnight per
+        repo. Rejected in favour of the AI layer.'
+      - '**Keep Debian, borrow the UX:** most work, least reuse. Rejected.'
+      - '**Keep both** (Omarchy desktop, Debian server edition): double the OS maintenance. Rejected in favour of
+        retiring Debian now.'
+    decision: "1. **bashOS forks Omarchy.** The fork is the maintainer's existing `bamr87/amrchy`, extended for
+      bashOS. It may diverge technically anywhere bashOS needs it to: the runtime, the managed OpenCode engine and
+      its policy contract, the Harness Console service, the shared tmux console, the desktop's menus and settings.\n\
+      2. **An AI layer keeps it current with upstream** (amrchy#1). Sync is *merge, then diverge*: upstream is merged
+      onto a sync branch, so git keeps it as an ancestor and each sync brings only what's new.\n  - `bin/upstream-sync`
+      does the mechanical half (`status`, `plan`, `merge`, `decline`, `check`, `finish`)."
+    consequences: "**Negative / risks**\n- **Hardware:** Omarchy targets modern laptops and desktops. forge's GTX
+      660 runs Hyprland on nouveau, which can't reclock that card. The spike (#74) is the gate.\n- **Rolling release:**
+      Arch updates can break things on a dev box that also serves the harness. Omarchy's btrfs + snapper snapshots
+      are the rollback; `omarchy update` is the controlled path.\n- **Full-disk install:** encrypted by default
+      and takes the disk (or its free space). Moving forge's internal disk to Omarchy needs an off-box backup first,
+      as ADR 0002 already required."
+    source: docs/adr/0003-bashos-on-omarchy.md
+  - id: one-os
+    title: 'one-os lives in bashos: one tool to build, boot, manage and deploy machines'
+    date: '2026-11-13'
+    context: 'bashOS has two operating systems of its own: the Debian 13 mkosi image in `os/image/` (ADR 0002) and
+      the Omarchy fork `bamr87/amrchy` (ADR 0003). Each has its own way onto a disk: `dd` by hand for the first,
+      an ISO not yet built for the second.'
+    options:
+      - '**Keep it a separate repository:** two places to change for every OS bashOS ships, and the image builders
+        here could not use its harness without a submodule. Rejected.'
+      - '**Merge it into `os/`:** `os/` is one specific OS layer that ADR 0003 retires; one-os is the delivery method
+        for any OS. Rejected.'
+      - '**Keep the `oneusb` identifiers and rename only the directory:** cheaper today, a permanent mismatch between
+        the name people say and the commands they type. Rejected while the only media in existence are two cards.'
+    decision: "1. **`one-usb` moves into this repo as `one-os/`.** It is copied as it stood on 2026-11-13 (the one
+      commit plus the uncommitted SteamOS, netboot and field-report work). There was no history worth a subtree
+      merge.\n2. **The name is one-os, everywhere.** Tools are `oneos-*` (`oneos-vm`, `oneos-install`, `oneos-restock`,
+      `oneos-steamos`, …), the Python package is `oneos_harness`, environment variables are `ONEOS_*`, and the home-base
+      ISO is `oneos-lightos.iso`."
+    consequences: "**Negative / risks**\n- The repo grows by about 130 files and 3 MB (mostly documentation screenshots).\n\
+      - Media made before the rename still carry `oneusb` names: their home base has `oneusb-*` tools, and the SteamOS
+      install of 2026-11-12 has a unit called `oneusb-nm-guard.service`. Sticks are rebuilt from code, so the fix
+      is to reflash.\n- The documentation screenshots under `one-os/docs/images/` still show the old name until
+      `make -C one-os docs-screenshots` is run.\n- one-os's imported documents are hard-wrapped, unlike the rest
+      of this repo (recorded under **Standard deviations** in AGENTS.md)."
+    elements:
+      - oneos_harness
+    source: docs/adr/0004-one-os.md
+  - id: bashos-is-amrchy-plus-a-layer
+    title: The bootable bashOS is Amrchy plus the bashOS layer, and amrchy lives in this repo
+    date: '2026-11-13'
+    context: "ADR 0003 made bashOS a fork of Omarchy (`bamr87/amrchy`) and named its ISO the image, but left two
+      things open. The one-os epic asked the first outright: is bashOS the Debian image of ADR 0002, the branded
+      Amrchy build, or both? The second was how the fork and this repo fit together: until now they were two repositories
+      with no shared build.\n\nWhat was found when the two were put together:\n\n- amrchy's `main` never received
+      its first upstream sync. PR #2 merged the sync (Omarchy quattro@175e63b6, 625 changes) into the `upstream-sync-tool`
+      branch seconds after PR #1 had merged that branch into `main`."
+    options:
+      - '**A submodule** (`amrchy/` as a pinned pointer): no size cost and the sync untouched, but two pull requests
+        for every cross-cutting change, and `--recursive` clones. Offered; the maintainer chose the subtree.'
+      - '**A full history merge:** bashos takes in all 6,640 commits (1.2 GB, which the hub would carry too), `bamr87/amrchy`
+        is archived and the sync moves here. The most complete merge, and rejected as the heaviest.'
+      - '**Fold `main` as it stood:** the September tree, which the November builder rejects. Rejected once the
+        missing sync was found.'
+      - "**bashOS as packages in Omarchy's repository** (a `bashos` PKGBUILD in `omarchy-pkgs`): the stock builder
+        only builds the framework's own three packages from local source. It stays a later option for updates through
+        pacman."
+    decision: "1. **amrchy is folded into this repo as `amrchy/`, a squashed git subtree of `bamr87/amrchy`.** It
+      is one commit, with none of Omarchy's 6,640. `bamr87/amrchy` stays the fork of record, and its daily AI upstream
+      sync keeps running there. `bashos os amrchy pull` brings it in, and `bashos os amrchy push BRANCH` sends changes
+      made here back as a pull request there. The tree folded is amrchy's `main` merged with its sync branch, conflict-free:
+      Omarchy 175e63b6 plus the fork's own files. Landing that same merge on `bamr87/amrchy` is a pull request there."
+    consequences: "**Negative / risks**\n- **Size:** `amrchy/` is 212 MB, 86 MB of it theme intro videos. Every
+      later pull that changes media adds to this repo's history, and to the hub's, which vendors bashos.\n- **Two
+      places to change the framework:** a change made here must go back to `bamr87/amrchy` (`bashos os amrchy push`),
+      or the next pull conflicts with it.\n- **Builder drift:** the ISO builder is pinned to the framework's upstream
+      base. Each amrchy upstream sync must move `os/iso/iso.conf` with it, or the builder rejects the tree."
+    elements:
+      - bashos
+    source: docs/adr/0005-bashos-is-amrchy-plus-a-layer.md
+  - id: boot-review-and-boot-screen
+    title: Boot review and the boot screen are a standard-library bashOS package that runs before the 
+      virtualenv
+    date: '2026-12-13'
+    context: "bashOS's machine, the X870E desktop, runs SteamOS today. A SteamOS update dropped the MT7927's firmware,
+      its Bluetooth retried the missing file about 49,000 times and wedged until a power drain, the kernel phase
+      of every boot grew from 4 to 68 seconds, and SteamOS's 50 MB journal rotated most of it away before anyone
+      looked. Two scripts written on the box (a boot review and a boot screen) found and showed all of it: they
+      captured each boot before rotation, checked it, alerted once, and after each boot opened the machine's monitors
+      and a one-screen report on its display."
+    options:
+      - '**Keep it as scripts on the machine** — what existed; no review, no tests, no other machine benefits, and
+        nothing survives a reinstall.'
+      - "**Plain bash in `os/`** — the layer's own style, but parsing journal JSON, medians and TOML in bash means
+        `jq` and much more code; and it would still need the layer, which SteamOS can't take."
+      - '**A module in the Typer CLI on the full virtualenv** — the natural home for a command, but the timer would
+        then depend on the very environment it should be able to report broken.'
+      - "**A Textual desktop app** — the desktop is a view of the kernel and only runs where bashOS's desktop runs;
+        a \"Boot\" app reading the same captures can come later."
+    decision: "- **A standard-library package.** `src/bashos/boot/` imports nothing outside Python's standard library
+      (dbus-python is an optional extra on KDE, imported where needed). A test enforces it.\n- **It runs before
+      the virtualenv.** `bin/bashos` dispatches `boot` the way it dispatches `chui`, `os` and `one-os`: `python3
+      -m bashos.boot` with the source tree on `PYTHONPATH`. The Typer `bashos boot` command forwards to the same
+      `main()`. Units call `/usr/local/bin/bashos boot …`, which reaches that path."
+    consequences: "- Every bashOS machine gets a record of each boot that survives journal rotation, one alert per
+      bad boot, and a report on its screen; a machine's specifics are a settings file, diffable and portable.\n\
+      - It keeps working when the virtualenv is broken, the network is down, or only the system Python exists.\n\
+      - SteamOS machines get it today, from a checkout, with the same units a bashOS install uses.\n- The startup
+      inventory (`bashos boot doc`) is generated, and every capture keeps a copy, so a startup change shows up as
+      a diff between boots.\n\n- A second Python entry point besides the Typer CLI, with its own argument parsing
+      (argparse), kept in step by the passthrough test."
+    elements:
+      - bashos-boot
+    source: docs/adr/0006-boot-review-and-boot-screen.md
+  - id: ventoy-as-boot-manager
+    title: Ventoy as the boot manager
+    status: accepted
+    date: '2026-11-07'
+    context: One stick must offer a menu of several bootable images, in UEFI and legacy BIOS, with persistence
+      for the home base, and adding an OS should be a file copy.
+    decision: Use **Ventoy** (pinned in `manifest.yaml`, release tarball verified by sha256), installed with 
+      its CLI `Ventoy2Disk.sh -I [-g] [-s]`.
+    consequences: "- ISOs boot in place; `ventoy.json` gives us persistence, menu aliases, a default entry and a
+      timeout — the harness relies on the last two to auto-boot entries.\n- Ventoy ships prebuilt binaries. We trust
+      the upstream release checksum; building Ventoy from source is a possible later hardening step.\n- Secure Boot
+      needs a one-time MOK enrollment of Ventoy's key (T80, docs).\n- Alternatives considered: hand-rolled GRUB
+      loopback config (no persistence plumbing, per-distro quirks), YUMI/MultiBootUSB (less maintained, Windows-centric
+      tooling), one partition per OS (wastes space, no drag-and-drop)."
+    source: one-os/docs/adr/0001-ventoy-as-boot-manager.md
+  - id: payload-not-dd-image
+    title: Build a payload, not a dd image
+    status: accepted
+    date: '2026-11-07'
+    context: A fixed-size `.img` written with `dd` leaves the rest of a larger stick unusable and must be 
+      rebuilt for every size.
+    decision: The build produces `build/payload/` (the P1 file tree). One routine, 
+      `scripts/install-to-device.sh`, runs Ventoy2Disk on a device and copies the payload. Tests call it on a 
+      loop device over a sparse 16 GB file (`make image`); humans call it on a stick through 
+      `scripts/flash.sh` (`make flash DEV=…`).
+    consequences: "- What CI tests is exactly what goes onto the stick.\n- The stick uses its full capacity; ISOs
+      can be added later by copying.\n- Test image builds need loop devices (root/privileged container).\n- `install-to-device.sh`
+      refuses non-loop devices unless invoked via `flash.sh`."
+    source: one-os/docs/adr/0002-payload-not-dd-image.md
+  - id: selftest-hook-mechanism
+    title: File-based self-test hook
+    status: accepted
+    date: '2026-11-07'
+    context: Ventoy boots ISOs unmodified, so tests cannot add kernel parameters per run. We still need to 
+      drive the booted home base (write a canary, run the installer, restock).
+    decision: "The home base ships `oneos-selftest.service`. At boot it mounts P1 (label `Ventoy`, made mountable
+      by `VTOY_LINUX_REMOUNT`) and:\n\n- if `/oneos/selftest/run.sh` is absent → prints `ONEOS-READY` on ttyS0,
+      does nothing else;\n- if present → runs it as root (timeout from `# timeout:`), writes `/oneos/selftest/results/<name>.json`,
+      prints `ONEOS-SELFTEST <name> PASS|FAIL`, powers off.\n\nThe harness writes `run.sh` into a qcow2 overlay
+      of the test image between boots, so the base image is never modified and tests are isolated."
+    consequences: "- Every test is a short shell script plus a serial regex.\n- A user who leaves a `run.sh` on
+      their stick will get a power-off after it runs; `stage-payload.sh` writes a README in that directory explaining
+      this."
+    source: one-os/docs/adr/0003-selftest-hook-mechanism.md
+  - id: guest-agent-control-channel
+    title: qemu-guest-agent as the VM control channel
+    status: accepted
+    date: '2026-11-07'
+    context: Tests and live debugging (by people and by Claude Code) need to run commands and move files 
+      inside a booted home base. ADR-0003's file hook works on unmodified boots but is one-shot (run, write 
+      result, power off) and can't answer follow-up questions. SSH would need a network path and credentials, 
+      and shipping `sshd` with the live default password on a rescue stick is a liability on real networks.
+    decision: Ship `qemu-guest-agent` in the home base. Every harness/CLI VM gets a virtio-serial port named 
+      `org.qemu.guest_agent.0`, exposed on the host as `<name>.qga`. `harness/oneos_harness/qga.py` implements
+      exec (with exit code, stdout, stderr), file read/write and shutdown; `VM.exec()` and `scripts/oneos-vm 
+      exec|cp` use it. Serial (ttyS0) is a socket with a log file, so it is both the boot oracle and an 
+      interactive fallback console.
+    consequences: "- Root command execution in VMs with no network or credentials; works headless in CI.\n- On hardware
+      there is no such virtio port: the agent's systemd unit is bound to that device and never starts. Nothing listens
+      on the network.\n- The self-test hook (ADR-0003) stays for tests that must work on unmodified boots and for
+      flows that power off (install, persistence across reboots).\n- If a future qemu-guest-agent build disables
+      `guest-exec` by default, T22 fails first; re-enable it with a systemd drop-in passing `--allow-rpcs`."
+    source: one-os/docs/adr/0004-guest-agent-control-channel.md
+flows:
+  - id: inspect-the-machine
+    name: A command inspects the machine
+    description: A slash command with the react loop looks around with tools that only read. See 
+      src/bashos/kernel/graph.py, src/bashos/loops/react.py and src/bashos/opencode/engine.py.
+    steps:
+      - from: operator
+        to: bashos-shell
+        message: types a slash command, such as /health
+      - from: bashos-shell
+        to: bashos-kernel
+        message: runs the line through the graph
+      - from: bashos-kernel
+        to: bashos-registry
+        message: which command, and which loop?
+      - from: bashos-kernel
+        to: bashos-loops
+        message: starts the react loop
+      - from: bashos-loops
+        to: bashos-opencode
+        message: act on this task as the read-only agent
+      - from: bashos-opencode
+        to: engine
+        message: opens a session and sends the prompt
+      - from: engine
+        to: claude
+        message: asks the model, and runs the tools that the policy allows
+      - from: bashos-opencode
+        to: bashos-shell
+        message: every tool call, as a typed event
+        kind: async
+      - from: bashos-kernel
+        to: operator
+        message: the answer
+        kind: return
+  - id: look-at-another-machine
+    name: Look at another machine
+    description: Code runs fixed checks over SSH. The model only reads the text they return. See 
+      src/bashos/remote.py.
+    steps:
+      - from: operator
+        to: bashos-shell
+        message: asks a question about another machine
+      - from: bashos-shell
+        to: bashos-remote
+        message: look at the machine
+      - from: bashos-remote
+        to: dev-box
+        message: runs the fixed read-only checks
+      - from: dev-box
+        to: bashos-remote
+        message: their output
+        kind: return
+      - from: bashos-remote
+        to: bashos-runtime
+        message: asks the model about that text
+      - from: bashos-remote
+        to: dev-box
+        message: shows the question and the answer on its console
+      - from: bashos-remote
+        to: bashos-shell
+        message: the answer
+        kind: return
+qualities:
+  - id: bounded-inspection
+    attribute: cost
+    scenario: A command lets the model use tools again and again.
+    measure: At most 12 turns (src/bashos/config.py:24, BASHOS_REACT_MAX_TURNS).
+    elements:
+      - bashos-loops
+      - engine
+  - id: bounded-repair
+    attribute: performance
+    scenario: The refine loop does not accept its own answer.
+    measure: At most 2 repair passes (src/bashos/config.py:25, BASHOS_REFINE_MAX_ITERS).
+    elements:
+      - bashos-loops
+  - id: unreachable-machine
+    attribute: reliability
+    scenario: The other machine does not answer.
+    measure: The SSH connection gives up after 8 s (src/bashos/remote.py:30).
+    elements:
+      - bashos-remote
+      - dev-box
+constraints:
+  - id: core-knows-no-surface
+    description: The kernel, the loops and the engine send typed events and never depend on what draws them.
+    source:
+      tag: core
+    target:
+      tag: surface
+  - id: loops-get-no-network
+    description: A loop never reaches another machine. Only the fixed checks in remote.py do.
+    source:
+      id: bashos-loops
+    target:
+      id: bashos-remote
+  - id: gui-runs-no-loop
+    description: The GUI sends lines to the kernel and never starts a loop itself.
+    source:
+      id: bashos-gui
+    target:
+      id: bashos-loops

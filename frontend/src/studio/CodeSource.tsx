@@ -9,11 +9,14 @@ import { Button } from '../ui/ui';
 export function CodeSource({
   value,
   onChange,
+  onServer = false,
 }: {
   value: Code | null;
   onChange: (code: Code | null) => void;
+  /** Only folders of the server, for work that reads more than one upload can carry. */
+  onServer?: boolean;
 }) {
-  const [at, setAt] = useState('');
+  const [at, setAt] = useState(value?.path ?? '');
   const [picked, setPicked] = useState<Picked | null>(null);
   const [reading, setReading] = useState(false);
   const folderInput = useRef<HTMLInputElement>(null);
@@ -39,34 +42,44 @@ export function CodeSource({
 
   return (
     <div className="grid gap-3">
-      <div className="flex flex-wrap items-center gap-2">
-        <Button onClick={() => folderInput.current?.click()} disabled={reading}>
-          <FolderUp /> Choose a folder
-        </Button>
-        <Button onClick={() => fileInput.current?.click()} disabled={reading}>
-          Choose files
-        </Button>
-        <input
-          ref={folderInput}
-          type="file"
-          className="hidden"
-          aria-label="Folder of code"
-          {...{ webkitdirectory: '' }}
-          onChange={(e) => take(e.target.files)}
-        />
-        <input
-          ref={fileInput}
-          type="file"
-          multiple
-          className="hidden"
-          aria-label="Files of code"
-          onChange={(e) => take(e.target.files)}
-        />
-      </div>
-      <p className="text-xs text-dim">
-        Files go to your own studio server and are not kept. <code className="font-mono">.env</code> files,
-        dependencies and build output are left out.
-      </p>
+      {!onServer && (
+        <>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button onClick={() => folderInput.current?.click()} disabled={reading}>
+              <FolderUp /> Choose a folder
+            </Button>
+            <Button onClick={() => fileInput.current?.click()} disabled={reading}>
+              Choose files
+            </Button>
+            <input
+              ref={folderInput}
+              type="file"
+              className="hidden"
+              aria-label="Folder of code"
+              {...{ webkitdirectory: '' }}
+              onChange={(e) => take(e.target.files)}
+            />
+            <input
+              ref={fileInput}
+              type="file"
+              multiple
+              className="hidden"
+              aria-label="Files of code"
+              onChange={(e) => take(e.target.files)}
+            />
+          </div>
+          <p className="text-xs text-dim">
+            Files go to your own studio server and are not kept. <code className="font-mono">.env</code>{' '}
+            files, dependencies and build output are left out.
+          </p>
+        </>
+      )}
+      {onServer && roots.data?.items.length === 0 && (
+        <p className="text-[13px] text-dim">
+          This server may read no folders. Name some in <code className="font-mono">ARCH_SOURCE_ROOTS</code>{' '}
+          and start it again.
+        </p>
+      )}
       {reading && <p role="status">Reading files…</p>}
       {picked && (
         <p className="text-[13px]" role="status">

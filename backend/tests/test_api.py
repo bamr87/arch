@@ -1,4 +1,6 @@
+import io
 import json
+import zipfile
 
 import pytest
 from conftest import REPO
@@ -34,6 +36,16 @@ def test_a_model_from_birth_to_deletion(client, shop):
     assert (row["id"], row["elements"], row["findings"]) == ("shop", 11, {})
     assert client.delete("/api/v1/models/shop").status_code == 204
     assert client.get("/api/v1/models/shop").json()["error"]["code"] == "model.not_found"
+
+
+def test_the_list_shows_what_was_just_saved_and_what_waits_for_an_answer(client, shop):
+    rev = client.post("/api/v1/models", json={"id": "shop", "model": body(shop)}).json()["revision"]
+    before = client.get("/api/v1/models").json()["items"][0]
+    decision = {"id": "split", "title": "Split it", "status": "proposed"}
+    changed = {**body(shop), "decisions": [decision, {**decision, "id": "done", "status": "accepted"}]}
+    client.put("/api/v1/models/shop", json=changed, headers={"If-Match": rev})
+    after = client.get("/api/v1/models").json()["items"][0]
+    assert (after["proposed"], after["decisions"]) == (1, 2) and before["proposed"] == 0
 
 
 def test_typed_yaml_is_kept_as_typed(client, shop):
@@ -169,3 +181,23 @@ def test_a_relation_found_by_drift_can_be_added(client):
         "/api/v1/adoptions", json={"model": model, "found": d["found"], "differences": d["differences"]}
     ).json()
     assert [(r["from"], r["to"]) for r in after["relations"]] == [("api", "db")]
+
+
+def test_a_repository_is_briefed_searched_and_made_into_a_site(client, shop):
+    model = shop.model_dump(by_alias=True, mode="json")
+    code = {"name": "till", "files": {"README.md": "# Till\n\nTakes money.\n"}}
+    brief = client.post("/api/v1/briefs", json={"model": model, "code": code}).json()
+    assert {"technical", "functional", "contextual", "governance"} <= set(brief)
+    found = client.post("/api/v1/lookups", json={"code": code, "query": "money"}).json()["items"]
+    assert found[0]["id"] == "doc:README.md" and "Takes money" in found[0]["text"]
+    assert client.post("/api/v1/briefs", json={}).status_code == 422
+    assert client.post("/api/v1/briefs", json={"code": {"path": "nope"}}).status_code == 404
+    less = {**model, "operations": model["operations"][1:]}
+    assert client.post("/api/v1/changes", json={"before": model, "after": less}).json()["unexplained"]
+    ask = {"model": model, "generator": "site", "options": {"url": "https://acme.test/"}, "code": code}
+    files = {f["path"]: f["content"] for f in client.post("/api/v1/files", json=ask).json()["files"]}
+    assert "documents/README.html" in files and files["assets/plex-sans.woff2"] == ""
+    with zipfile.ZipFile(io.BytesIO(client.post("/api/v1/archives", json=ask).content)) as z:
+        assert z.read("assets/plex-sans.woff2").startswith(b"wOF2") and set(z.namelist()) == set(files)
+    bad = client.post("/api/v1/files", json={**ask, "options": {"url": "javascript:alert(1)"}})
+    assert bad.status_code == 422

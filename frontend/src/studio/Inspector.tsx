@@ -1,7 +1,8 @@
-import { ArrowLeftRight, Plus, Trash2, X } from 'lucide-react';
+import { useQuery } from '@tanstack/react-query';
+import { ArrowLeftRight, ArrowRight, Plus, Trash2, X } from 'lucide-react';
 import { type ReactNode, useState } from 'react';
 import { Link } from 'react-router';
-import type { Element, Model, Relation, View } from '../lib/api';
+import { api, type Element, type Model, type Relation, type View } from '../lib/api';
 import { KINDS, RELATIONS, TYPES } from '../lib/kinds';
 import {
   connect,
@@ -116,6 +117,14 @@ function ElementPanel({ e }: { e: Element }) {
           <Trash2 />
         </IconButton>
       </header>
+      {e.design && (
+        <Link
+          to={`/m/${e.design}`}
+          className="flex items-center gap-2 border-b px-4 py-2.5 text-[13px] font-medium text-link hover:bg-muted"
+        >
+          Open its design <ArrowRight className="size-4" />
+        </Link>
+      )}
       <Section title="What it is">
         <TextField label="Name" value={e.name} onCommit={(v) => set('name', v.trim())} refuse={required} />
         <TextField
@@ -268,7 +277,8 @@ function ElementPanel({ e }: { e: Element }) {
           <Settings env={e.env} onChange={(v) => set('env', v)} />
         </Section>
       )}
-      <Section title="Links" open={!!(e.url || e.source)}>
+      <Section title="Links" open={!!(e.url || e.source || e.design)}>
+        {e.kind === 'system' && <DesignField e={e} onPick={(v) => set('design', v)} />}
         <TextField label="URL" value={e.url} onCommit={(v) => set('url', v.trim())} />
         {e.source && (
           <p className="text-xs text-dim">
@@ -277,6 +287,22 @@ function ElementPanel({ e }: { e: Element }) {
         )}
       </Section>
     </>
+  );
+}
+
+/** The model that shows what is inside a system. */
+function DesignField({ e, onPick }: { e: Element; onPick: (id: string | null) => void }) {
+  const models = useQuery({ queryKey: ['models'], queryFn: api.models });
+  const choices: Choice[] = (models.data ?? []).map((m) => [m.id, m.name]);
+  // A link to a model that is not in this folder is still shown.
+  if (e.design && !choices.some(([id]) => id === e.design)) choices.push([e.design, e.design]);
+  return (
+    <SelectField
+      label="Design"
+      value={e.design ?? ''}
+      onPick={(v) => onPick(v || null)}
+      choices={[NONE, ...choices]}
+    />
   );
 }
 

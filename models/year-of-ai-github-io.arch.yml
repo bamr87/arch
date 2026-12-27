@@ -1,0 +1,603 @@
+schema: arch-model/v1
+name: year-of-ai.github.io
+description: Year of AI — the organization's root site and content hub, rendering the shared zer0-mistakes 
+  theme via remote_theme; the lineage's year repos hang off it.
+owner: Amr
+elements:
+  - id: year-of-ai-github-io
+    kind: system
+    type: system
+    name: year-of-ai.github.io
+    description: Year of AI — the organization's root site and content hub, rendering the shared zer0-mistakes
+      theme via remote_theme; the lineage's year repos hang off it.
+    url: https://year-of-ai.github.io/
+  - id: bamr87-bamr87
+    kind: system
+    type: system
+    name: bamr87/bamr87
+    external: true
+    design: hub
+    description: "The fleet's hub: shared workflows, standards and the registry of projects."
+  - id: bamr87-zer0-mistakes
+    kind: system
+    type: system
+    name: bamr87/zer0-mistakes
+    external: true
+    design: zer0-mistakes
+    description: The Jekyll theme the site is rendered with.
+  - id: ci
+    kind: container
+    type: pipeline
+    name: CI
+    description: The growth engine. Picks the stalest years each day, writes new articles into their 
+      repositories and watches builds, keys and spend.
+    technology: GitHub Actions
+    parent: year-of-ai-github-io
+    zone: private
+  - id: wf-ai-content-review
+    kind: component
+    type: pipeline
+    name: AI Content Review
+    description: Runs on pull_request, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/ai-content-review.yml
+  - id: wf-build-validation
+    kind: component
+    type: pipeline
+    name: Build Validation
+    description: Runs on pull_request, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/build-validation.yml
+  - id: wf-ci
+    kind: component
+    type: pipeline
+    name: CI
+    description: Runs on pull_request, push.
+    parent: ci
+    source: .github/workflows/ci.yml
+  - id: wf-claude
+    kind: component
+    type: pipeline
+    name: Claude
+    description: Runs on issue_comment, pull_request_review_comment, pull_request_review, issues.
+    parent: ci
+    source: .github/workflows/claude.yml
+  - id: wf-codeql
+    kind: component
+    type: pipeline
+    name: CodeQL
+    description: Runs on push, pull_request, schedule, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/codeql.yml
+  - id: wf-conformance
+    kind: component
+    type: pipeline
+    name: Conformance
+    description: Runs on pull_request, push.
+    parent: ci
+    source: .github/workflows/conformance.yml
+  - id: wf-deploy-chat-proxy
+    kind: component
+    type: pipeline
+    name: Deploy chat proxy
+    description: Runs on push, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/deploy-chat-proxy.yml
+  - id: wf-docs-warden
+    kind: component
+    type: pipeline
+    name: Docs Warden
+    description: Runs on pull_request, schedule, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/docs-warden.yml
+  - id: wf-fleet-health-watch
+    kind: component
+    type: pipeline
+    name: Fleet Health Watch
+    description: Runs on schedule, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/fleet-health-watch.yml
+  - id: wf-framework-pr-reviewer
+    kind: component
+    type: pipeline
+    name: Framework PR Review
+    description: Runs on pull_request, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/framework-pr-reviewer.yml
+  - id: wf-genome-sync
+    kind: component
+    type: pipeline
+    name: Genome Sync
+    description: Runs on push, pull_request, schedule, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/genome-sync.yml
+  - id: wf-grow-lineage
+    kind: component
+    type: pipeline
+    name: Grow Lineage
+    description: Runs on workflow_dispatch.
+    parent: ci
+    source: .github/workflows/grow-lineage.yml
+  - id: wf-hub-sync
+    kind: component
+    type: pipeline
+    name: Hub Metadata Sync
+    description: Runs on schedule, workflow_dispatch, push, pull_request.
+    parent: ci
+    source: .github/workflows/hub-sync.yml
+  - id: wf-orchestrate
+    kind: component
+    type: pipeline
+    name: Lineage Orchestrator
+    description: Runs on schedule, workflow_dispatch, push, pull_request.
+    parent: ci
+    source: .github/workflows/orchestrate.yml
+  - id: wf-pages-deploy-sentinel
+    kind: component
+    type: pipeline
+    name: Pages Deploy Sentinel
+    description: Runs on schedule, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/pages-deploy-sentinel.yml
+  - id: wf-plant-lineage
+    kind: component
+    type: pipeline
+    name: Plant Lineage
+    description: Runs on workflow_dispatch.
+    parent: ci
+    source: .github/workflows/plant-lineage.yml
+  - id: wf-reillustrate
+    kind: component
+    type: pipeline
+    name: Re-illustrate Banners
+    description: Runs on workflow_dispatch.
+    parent: ci
+    source: .github/workflows/reillustrate.yml
+  - id: wf-release
+    kind: component
+    type: pipeline
+    name: Release
+    description: Runs on push, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/release.yml
+  - id: wf-secret-expiry-watch
+    kind: component
+    type: pipeline
+    name: Secret Expiry Watch
+    description: Runs on schedule, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/secret-expiry-watch.yml
+  - id: wf-site-quality-scan
+    kind: component
+    type: pipeline
+    name: Site Quality Scan
+    description: Runs on schedule, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/site-quality-scan.yml
+  - id: wf-telemetry-ledger
+    kind: component
+    type: pipeline
+    name: Telemetry Ledger
+    description: Runs on workflow_run, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/telemetry-ledger.yml
+  - id: wf-verify
+    kind: component
+    type: pipeline
+    name: Verify
+    description: Runs on pull_request, push, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/verify.yml
+  - id: jekyll
+    kind: container
+    type: webapp
+    name: jekyll
+    description: 'Landing page of the network: lists the years, shows the growth ledger and explains the method.
+      The container is for local work.'
+    technology: Jekyll
+    parent: year-of-ai-github-io
+    image: ruby:3.3
+    port: 4000
+    env:
+      JEKYLL_ENV: development
+      JEKYLL_GITHUB_TOKEN: ${JEKYLL_GITHUB_TOKEN}
+      PAGES_REPO_NWO: year-of-ai/year-of-ai.github.io
+    url: https://year-of-ai.github.io
+    source: docker-compose.yml
+    zone: public
+    data: public
+  - id: reader
+    kind: person
+    type: user
+    name: Reader
+    description: Browses the years and how they grow.
+    zone: public
+  - id: github-pages
+    kind: system
+    type: system
+    name: GitHub Pages
+    description: Builds and serves the hub and every year's site.
+    external: true
+  - id: year-repositories
+    kind: system
+    type: system
+    name: year-of-ai year repositories
+    description: One repository per year. They hold only content; this hub writes it.
+    external: true
+  - id: anthropic-api
+    kind: system
+    type: system
+    name: Anthropic API
+    description: Claude models that write the articles in three passes.
+    external: true
+  - id: posthog
+    kind: system
+    type: system
+    name: PostHog Cloud
+    description: Usage analytics for the site.
+    external: true
+  - id: google-analytics
+    kind: system
+    type: system
+    name: Google Analytics
+    description: Page statistics for the site.
+    external: true
+relations:
+  - from: jekyll
+    to: bamr87-zer0-mistakes
+    kind: depends
+    label: theme
+    technology: Jekyll
+    source: _config.yml
+  - from: wf-ci
+    to: bamr87-bamr87
+    label: standard-ci.yml
+    source: .github/workflows/ci.yml
+  - from: wf-conformance
+    to: bamr87-bamr87
+    label: fleet-conformance.yml
+    source: .github/workflows/conformance.yml
+  - from: wf-release
+    to: bamr87-bamr87
+    label: release-please.yml
+    source: .github/workflows/release.yml
+  - from: wf-site-quality-scan
+    to: bamr87-bamr87
+    label: site-quality.yml
+    source: .github/workflows/site-quality-scan.yml
+  - from: wf-verify
+    to: bamr87-bamr87
+    label: fleet-verify.yml
+    source: .github/workflows/verify.yml
+  - from: reader
+    to: jekyll
+    label: browses
+    technology: HTTPS
+    encrypted: true
+  - from: jekyll
+    to: github-pages
+    label: is built and served by
+    technology: Jekyll
+  - from: jekyll
+    to: posthog
+    kind: calls
+    label: sends page events from the browser
+    technology: HTTPS
+    encrypted: true
+  - from: jekyll
+    to: google-analytics
+    kind: calls
+    label: sends page views from the browser
+    technology: HTTPS
+    encrypted: true
+  - from: jekyll
+    to: year-repositories
+    label: links to each year
+    technology: HTTPS
+  - from: ci
+    to: anthropic-api
+    kind: calls
+    label: writes articles
+    technology: HTTPS
+    encrypted: true
+    authenticated: true
+  - from: ci
+    to: year-repositories
+    kind: writes
+    label: adds content and telemetry
+    technology: Git over HTTPS
+    encrypted: true
+    authenticated: true
+  - from: ci
+    to: jekyll
+    kind: writes
+    label: refreshes the ledger pages
+    technology: Git
+  - from: wf-orchestrate
+    to: wf-grow-lineage
+    kind: publishes
+    label: starts it once for each year
+    technology: workflow_dispatch
+  - from: year-repositories
+    to: github-pages
+    label: are built and served by
+    technology: Jekyll
+  - from: ci
+    to: github-pages
+    kind: reads
+    label: checks that every site was built and answers
+    technology: HTTPS
+    encrypted: true
+views:
+  - id: landscape
+    name: Landscape
+    kind: landscape
+  - id: containers
+    name: Containers
+  - id: ci-components
+    name: CI components
+    kind: component
+    scope: ci
+decisions:
+  - id: record-architecture-decisions
+    title: Record architecture decisions
+    status: accepted
+    context: Decisions that are hard to reverse (stack, data model, security model, public interfaces) get 
+      made in issues, PR threads and chat, and the reasoning is lost. New contributors, human or agent, then 
+      re-open settled questions or undo them by accident.
+    options:
+      - '**A single `DECISIONS.md` log** — harder to link, review and supersede one decision at a time.'
+      - '**Decisions in issues only** — not versioned with the code, and lost when the tracker changes.'
+    decision: Record every such decision as an Architecture Decision Record in `docs/adr/NNNN-slug.md`, in the
+      fleet format (decision D2 of the bamr87 SDLC harmonization), indexed in `docs/adr/README.md`, and merged
+      in or before the PR that implements it. `AGENTS.md § Conventions` points here.
+    consequences: "- The reason behind each lasting choice is one link away.\n- Agents can check a proposed change
+      against accepted ADRs before making it.\n\n- A small writing cost on the PRs that need an ADR."
+    source: docs/adr/0001-record-architecture-decisions.md
+  - id: centralized-growth-orchestration
+    title: Centralized growth orchestration in the hub
+    status: accepted
+    date: '2026-06-18'
+    context: "The `year-of-ai` org is a set of **self-growing knowledge bases** — one repo per year (`1776`, `1777`,
+      `1778`, `2005`–`2011`, …). Each researches and writes its own encyclopedic content one daily *tick* at a time,
+      and each publishes its own GitHub Pages site.\n\nThe original model was **per-repo orchestration**: every
+      year repo carried its own copy of the full growth toolkit — `grow.yml` (a daily cron), `lifecycle.yml` (policy
+      + state machine), `seed.md` (concept + Evolution Log), and the complete `.github/` + `.claude/` agent framework
+      (skills, prompts, agents, scripts). A \"driver\" repo forward-pollinated framework changes to the others peer-to-peer
+      via `lineage.sh`.\n\nForces at play:"
+    options:
+      - '**B1 — adapter + staging (chosen):** year `.claude/` = pointers; hub `lineage/framework/` = canonical;
+        staged into `.github/` at tick time. Lean repos, true centralization.'
+      - '**B2 — sync framework INTO each `.claude/` and publish it:** "true sync." Makes the canonical toolkit live
+        in each repo.'
+      - '**B3 — drop staging, year `.claude/` is authoritative; hub copy is reference only:** *Rejected:* the adapters
+        dangle (they point at `.github/` files that would no longer exist at tick time), **breaking growth**, and
+        it abandons the "centralize the framework in the hub" goal.'
+    decision: "**Centralize all growth orchestration in the hub** (`year-of-ai.github.io`). The hub owns *what grows,
+      how, and when*; year repos own *only their content + Pages*.\n\nHub holds:\n- `lineage/seeds/<year>.md` —
+      each year's concept (§1) + Evolution Log (§8, the tick clock).\n- `lineage/policy.yml` — model tiers + cadence
+      + auth contract.\n- `lineage/framework/` — the **canonical** agent toolkit (Copilot layout: `prompts/`, `skills/`,
+      `agents/`, `instructions/`, `scripts/`, `workflows/`).\n- `.github/workflows/orchestrate.yml` — daily scheduler
+      (refresh ledger → dispatch a grow tick per repo).\n- `.github/workflows/grow-lineage.yml` — the growth engine
+      (grows one repo/run)."
+    consequences: "**Harder / watch-outs**\n- The adapter→staging indirection is easy to misread. (During this work
+      it was twice mis-assessed as \"inert dead weight\" before the adapter delegation was traced — hence this ADR.)
+      **Do not** \"sync framework into `.claude/`\" or drop the staging without re-reading this.\n- The hub is a
+      single point of failure for growth, and cross-repo writes depend on `LIFECYCLE_PAT`. If it's unset, the hub
+      tracks but does not grow.\n- Agent-written artifacts can drift in format. The first live tick wrote its §8
+      entry as an `h2` instead of `h3`, which the ledger parser missed (fixed: the parser now tolerates h2/h3 and
+      the enhance prompt pins the exact format)."
+    elements:
+      - wf-grow-lineage
+      - wf-orchestrate
+    source: lineage/decisions/ADR-0001-centralized-growth-orchestration.md
+  - id: tangential-era-spawning
+    title: Tangential new-era spawning
+    status: accepted
+    date: '2026-06-18'
+    context: "Under the perpetual-growth model (ADR-0001), repos are never consolidated, archived, or deleted —
+      the lineage only ever grows. The original intent was that **new eras spawn tangentially from the frontier**:
+      as the newest knowledge base matures, the hub plants a fresh repo whose subject is *related to, but distinct
+      from*, the frontier — so the lineage branches outward into adjacent territory rather than looping or stalling.\n\
+      \nThis is the **one unbuilt capability**. Today all 10 repos (1776–1778, 2005–2011) are growing, but the network
+      can only deepen what exists; it cannot widen.\n\nWhat already exists and can be reused:"
+    decision: 'Add a **`plant-lineage`** capability to the hub: a gated, two-part operation that spawns one new
+      era per invocation.'
+    consequences: "**Harder / watch-outs**\n- Creating public repos is outward-facing and effectively irreversible
+      — hence the dry-run default + two-key confirm + human approval of the subject.\n- `lineage/repo-template/`
+      becomes a third thing to keep current alongside `seeds/` and `framework/`; if the adapter contract changes,
+      update it too.\n- The `decide` pass needs guardrails so \"tangential\" doesn't drift into off-mission or duplicate
+      subjects (validate id uniqueness; show the proposal)."
+    elements:
+      - wf-plant-lineage
+    source: lineage/decisions/ADR-0002-tangential-era-spawning.md
+  - id: self-improving-agent-fleet
+    title: The self-improving agent fleet — models watching models
+    date: '2026-06-18'
+    context: "ADR-0001/0002 made the org self-growing and self-spawning. But today the central engine runs **only**
+      the 3-tier grow tick (plus `plant-lineage` on demand). Two consequences:\n\n- The framework's own self-improvement
+      mechanisms — `learn`, `pollinate`, `distill`, `evolve`, `check-lifecycle` — were authored for the **old per-repo
+      model** and are **dormant**: not wired into `orchestrate.yml` / `grow-lineage.yml`.\n- There is **no routine
+      layer** that reviews what the agents publish, monitors cost / quality / failure, keeps repos aligned to policy,
+      fixes drift, or improves the framework from telemetry. The system can grow, but it cannot yet *watch or improve
+      itself*."
+    decision: "A fleet of **24 routine agents** across the seven functions (**review · update · fix · learn · align
+      · evolve · monitor**), forming a closed self-improvement loop. Each agent is tagged by origin — 🆕 **net-new**,
+      ♻️ **rewire-dormant** (wiring an existing-but-dormant mechanism into the central model), or ⬆️ **upgrade-tool**
+      (making an existing deterministic tool agentic).\n\n**Operating doctrine (non-negotiable):**\n\n- **PR-not-direct**
+      for every mutation. The *only* direct committer is `telemetry-ledger-collector` — append-only, scoped to the
+      data path."
+    consequences: "- **Easier:** the system gains eyes and a memory — it can detect regressions, learn from its
+      own telemetry to get cheaper each cycle, and keep 11+ repos aligned to one canon without a human babysitting
+      each tick.\n- **Harder / watch-outs:** a meta-layer is itself attack/feedback surface — hence the quarantine,
+      the kill-switch, serialized writes, human gates on the riskiest mutations, and `fleet-meta-auditor` (who watches
+      the watchers) with an external heartbeat so its own death isn't silent."
+    source: lineage/decisions/ADR-0003-self-improving-agent-fleet.md
+  - id: organizational-genome
+    title: The organizational genome — replantable model DNA
+    status: accepted
+    date: '2026-06-18'
+    context: "The \"seed\" used to mean two small things: a per-member `lineage/seeds/<id>.md` (one knowledge base's
+      DNA) and the old per-repo `seed-package/`. But the *whole organizational model* — centralized orchestration
+      (ADR-0001), tangential spawning (ADR-0002), the self-improvement fleet (ADR-0003), the framework, the policy,
+      the hub site — was only ever instantiated for one concept (\"years of AI\") in one org. Standing it up for
+      a new concept (e.g. *countries*) meant re-deriving all of it."
+    options:
+      - "**A — keep `seed-package/` as the bootstrap kit.** Rejected: it bootstraps *one repo*, not the org model,
+        and (like all bootstrap kits) silently drifts. It is superseded; its concept-bearing parts now live in the
+        genome's `override` tier."
+      - '**B — a one-shot "fork and find/replace" doc.** Rejected: no contract, no drift protection, and a blind
+        gsub mangles SVG labels and prose (hence the `regenerate` tier + the leak gate).'
+      - "**C — the genome with a manifest + tiered transplant + a CI sync gate (chosen).** Minimal human surface
+        (one manifest), complete (every asset classified), and self-checking (the gate can't let it rot)."
+    decision: "Add `genome/` — the organizational genome — alongside `lineage/`:\n\n- **One concept manifest** (`genome/genome.yml`,
+      contract `schema.json`) isolates the entire concept-delta into ~9 required fields. `genome.example.countries.yml`
+      is a complete worked fill — the proof of abstraction.\n- **A 4-tier transplant inventory** (`manifest.yml`)
+      classifies every concept-bearing asset: `transplant` (agnostic, verbatim), `template` (tokenized via a literal→`{{TOKEN}}`
+      map), `override` (templated overlay), `regenerate` (narrative re-authored by a genesis agent). Everything
+      else is `ignore`d."
+    consequences: "- **Easier:** a new concept is a manifest fill, not a rebuild; the model's improvements (every
+      ADR-0003 agent, every framework edit) propagate to the genome under CI pressure, so a planted org inherits
+      the *current* model.\n- **Harder / watch-outs:** the genome is a third surface to keep current (mitigated
+      by the gate); the executable planter creates public org infrastructure, so — like ADR-0002 — it runs only
+      on an explicit go.\n- **Irreducibly human:** creating the GitHub org and minting the three secrets. Everything
+      else is automatable."
+    elements:
+      - wf-genome-sync
+    source: lineage/decisions/ADR-0004-organizational-genome.md
+  - id: docs-warden
+    title: docs-warden — documentation coverage as a fleet agent
+    status: accepted
+    date: '2026-06-18'
+    context: 'Across this build the hub accumulated workflows, scripts, ADRs, a genome, and a fleet — and documentation
+      drifted: e.g. `plant-lineage.rb` and several new workflows (`codeql`, `framework-pr-reviewer`) shipped without
+      a CLAUDE.md entry, and `.github/config/environment.yml` pins Ruby 3.2 while every workflow inlines 3.3. The
+      existing reviewers cover only slices: `ai-content-review` (pages prose), `framework-pr-reviewer` (framework
+      safety), `genome-sync` (genome drift). Nothing guaranteed that **every change is matched by a doc update**
+      — the goal of complete coverage of all changes/improvements/additions.'
+    decision: "Add **docs-warden**, an ADR-0003 fleet agent (UPDATE/GOVERN stage) for the hub's own doc surface,
+      in four files:\n\n- `.github/config/docs_warden.yml` — the editable **change→doc coverage map**, the doc-exempt
+      predicate, the bot-commit allowlist, and the `enforcement` knob.\n- `scripts/docs-warden.rb` — the deterministic
+      engine: `--base` (PR coverage) + `--census` (drift); `--json`/`--summary`/`--check`.\n- `.github/workflows/docs-warden.yml`
+      — **gate** (PR), **sweep** (weekly + manual drift census → an issue), kill-switch aware.\n- `.github/instructions/docs-warden.instructions.md`
+      — the contract."
+    consequences: "- **Easier:** undocumented changes become visible (the warden caught its own predecessors' gaps
+      — `codeql.yml`, `framework-pr-reviewer.yml` — on first run), and adding a new surface to the map is itself
+      a tracked change, so the map can't silently rot.\n- **Watch-outs:** the map must be extended when a genuinely
+      new surface appears (the UNKNOWN-surface note is the forcing function). An auto-drafting companion-doc-PR
+      mode is deferred (a second mutation surface; doc-only allowlist if ever built)."
+    elements:
+      - wf-docs-warden
+    source: lineage/decisions/ADR-0005-docs-warden.md
+  - id: operational-hardening-and-cadence
+    title: Operational hardening & growth cadence
+    status: accepted
+    date: '2026-07-06'
+    decision: "1. **Publish gate for front matter** — `scripts/normalize-front-matter-dates.rb` deterministically
+      normalizes `date:` values (range → start date, bare year → `YYYY-01-01`, prose → ISO) and the grow tick refuses
+      to publish anything still unparseable. The same script is the one-shot repair tool for existing member content.\n\
+      2. **Sentinel measures builds, not just liveness** — it now uses `LIFECYCLE_PAT` for the cross-repo Pages-builds
+      API, treats `errored`, `stuck-building` (>90 min) and `unreadable` as unhealthy, and auto-closes its sticky
+      issue on recovery (matching its sibling watchers)."
+    consequences: "- Slower per-member growth by design (a policy knob, not a code change, to revert).\n- ~~Theme
+      fixes no longer arrive automatically — bumping the pin is a deliberate, reviewable act.~~ **Superseded 2026-08-18**
+      (see decision 5): theme fixes arrive automatically again, and an upstream regression does too.\n- The old
+      lifecycle surfaces remain on disk but out of ticks; removing them entirely (and pruning the matching member
+      `.claude` adapter commands) is follow-up work."
+    source: lineage/decisions/ADR-0006-operational-hardening-and-cadence.md
+  - id: maturity-gated-auto-spawning
+    title: Maturity-gated automatic spawning
+    status: accepted
+    date: '2026-07-29'
+    context: 'ADR-0002 built tangential spawning as a **manual** two-key operation (a human or model authors the
+      seed, then `plant-lineage.rb --apply --confirm <id>`) and explicitly deferred automation: *"Once proven, a
+      later ADR can gate automatic spawning on a frontier-maturity signal (e.g. the newest repo passing a tick/coverage
+      threshold)."* The manual path is proven (`2012` was spawned this way and is growing), and the owner has asked
+      for the deferred capability: the lineage should **widen on its own** — a new member repo after so many growth
+      cycles — in this hub and in every org planted from this model (the ai-world-view hub adopts it in the same
+      change, spawning new country repos beyond `japan`).'
+    decision: "Automatic spawning is **policy-gated, maturity-gated, and self-regulating**:\n\norchestrate.yml (daily)
+      plant-lineage.yml ────────────────────── ──────────────────────────────── after grow dispatch, compute: →
+      RE-VERIFY the same gate from a spawn.enabled fresh checkout (never trust the AND every member's ticks_logged
+      dispatcher; not-due = clean no-op) >= spawn.frontier_ticks DECIDE (policy `distill` model): AND roster < spawn.max_members
+      author ONE tangential seed if due → dispatch plant-lineage validate: exactly one new seed, -f auto=true valid
+      slug, §8 empty, else abort PLANT: plant-lineage.rb --apply commit seed to hub main (AFTER the repo exists)"
+    consequences: "**Easier** — the lineage widens without operator attention, at a rate the policy controls; planted
+      orgs (ai-world-view) inherit the same behavior with only concept-level prompt differences (tangential *country*,
+      no-web rule).\n\n**Harder / watch-outs** — public repo creation is still effectively irreversible: the cap,
+      the kill-switch, the idempotent planter, and the one-repo-per-run rule are the containment. The DECIDE pass
+      consumes a frontier-model call per spawn (rare by construction). `LIFECYCLE_PAT` must hold org repo-creation
+      scope; `secret-expiry-watch` already probes it daily."
+    source: lineage/decisions/ADR-0007-maturity-gated-auto-spawning.md
+  - id: illustrate-v2-plan
+    title: Illustrate v2 — closing the loop on year-of-ai banner art
+    date: '2026-10-19'
+    source: lineage/decisions/ADR-0008-illustrate-v2-plan.md
+  - id: looped-engine-native-illustration
+    title: Looped, engine-native banner illustration
+    date: '2026-10-19'
+    context: The grow tick's Illustrate step authors SVG banners one-shot with no render, lint, or review, 
+      through a hub-vendored script (`scripts/claude_svg_banner.py` + the `generate-preview-images.sh` ladder)
+      that contradicts the engine's own authoring rules (the hub brief asks for headline `<text>`, the 
+      engine's provider forbids it) and violates the zer0 stack contract ("no copied Python or bash 
+      generators"). The engine, `zer0-image-generator`, has carried a complete authoring loop since 0.6.0 and 
+      a native `claude` provider since 0.8.0, used only interactively.
+    decision: The engine's `claude` provider becomes a **plan → author → shape → look → critique** loop with 
+      policy-controlled rounds and a strict-lint gate; text is authored as `<text>` and converted to paths at 
+      commit; style cards and era palettes replace the prose style string; each banner emits a telemetry 
+      record the self-improvement fleet watches. The hub consumes this through the gem only and deletes its 
+      vendored companion.
+    consequences: "- ~3–4× model calls per banner at `rounds: 1` (plan, author, critique, at most one edit + re-critique),
+      bounded by `preview.cost_cap_usd_per_tick` (the engine's run-wide `claude_budget_usd`, shared across workers).\n\
+      - A rasterizer on the runner (`npm i -g @resvg/resvg-js-cli`), used to LOOK — the hub keeps committing SVG
+      (`rasterizer: none`); the loop's `look_rasterizer` is independent of the output format.\n- Banners that are
+      font-independent, lint-clean, and seen at thumbnail size before they ship; one code path for dev and prod,
+      so the two cannot drift again."
+    source: lineage/decisions/ADR-0008-looped-engine-native-illustration.md
+flows:
+  - id: grow
+    name: A year grows
+    description: 'The hub decides what grows, and the repository of the year only holds content. A switch stops
+      everything. Files: .github/workflows/orchestrate.yml, grow-lineage.yml and pages-deploy-sentinel.yml in the
+      same folder, lineage/policy.yml.'
+    steps:
+      - from: wf-orchestrate
+        to: jekyll
+        message: 'every day: refreshes the ledger and takes the 4 years that waited longest'
+        kind: async
+      - from: wf-orchestrate
+        to: wf-grow-lineage
+        message: one run for each year
+        kind: async
+      - from: wf-grow-lineage
+        to: year-repositories
+        message: takes the content of the year, and adds the rules and the seed
+      - from: wf-grow-lineage
+        to: anthropic-api
+        message: 'asks three models in turn: draft, expand, improve'
+      - from: wf-grow-lineage
+        to: year-repositories
+        message: checks the dates and pushes the articles to main
+      - from: year-repositories
+        to: github-pages
+        message: are built and served
+      - from: wf-pages-deploy-sentinel
+        to: github-pages
+        message: 'every 6 hours: was each site built, and does it answer?'
+        kind: async
+qualities:
+  - id: cost-of-a-run
+    attribute: cost
+    scenario: One year grows once.
+    measure: At most 50 US dollars for the three passes, and 120 minutes 
+      (.github/workflows/grow-lineage.yml:165, 246, 264, 282).
+    elements:
+      - wf-grow-lineage
+      - anthropic-api
+  - id: network-size
+    attribute: cost
+    scenario: The network adds a new year by itself.
+    measure: It stops at 16 members (lineage/policy.yml:53).
+    elements:
+      - wf-plant-lineage
+      - year-repositories

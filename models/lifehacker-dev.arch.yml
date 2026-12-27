@@ -1,0 +1,1379 @@
+schema: arch-model/v1
+name: lifehacker.dev
+description: 'Tech knowledge, tools and comedy at lifehacker.dev: a Jekyll site on the zer0-mistakes theme, run
+  by Claude Code.'
+owner: Amr
+elements:
+  - id: lifehacker-dev
+    kind: system
+    type: system
+    name: lifehacker.dev
+    description: 'Tech knowledge, tools and comedy at lifehacker.dev: a Jekyll site on the zer0-mistakes theme,
+      run by Claude Code.'
+    url: https://lifehacker.dev
+  - id: '1776'
+    kind: container
+    type: webapp
+    name: The Year 1776
+    description: A self-growing knowledge base about the year 1776. Next era of the year-of-ai lineage, 
+      spawned from 2005-2011.
+    technology: Jekyll
+    parent: lifehacker-dev
+    url: https://year-of-ai.github.io/1776
+    source: agencies/year-of-ai/1776/_config.yml
+    tags:
+      - agency
+      - mirror
+  - id: '1777'
+    kind: container
+    type: webapp
+    name: The Year 1777
+    description: A self-growing encyclopedic knowledge base covering the events, people, works, and 
+      discoveries of 1777.
+    technology: Jekyll
+    parent: lifehacker-dev
+    url: https://year-of-ai.github.io/1777
+    source: agencies/year-of-ai/1777/_config.yml
+    tags:
+      - agency
+      - mirror
+  - id: '1778'
+    kind: container
+    type: webapp
+    name: The Year 1778
+    description: 'Self-growing knowledge base: the year 1778'
+    technology: Jekyll
+    parent: lifehacker-dev
+    url: https://year-of-ai.github.io/1778
+    source: agencies/year-of-ai/1778/_config.yml
+    tags:
+      - agency
+      - mirror
+  - id: '2005'
+    kind: container
+    type: webapp
+    name: The Year 2005
+    description: A self-growing knowledge base about the year 2005 — history, science, arts, society, and 
+      people.
+    technology: Jekyll
+    parent: lifehacker-dev
+    url: https://year-of-ai.github.io/2005
+    source: agencies/year-of-ai/2005/_config.yml
+    tags:
+      - agency
+  - id: '2006'
+    kind: container
+    type: webapp
+    name: The Year 2006
+    description: A self-growing knowledge base about the year 2006. Successor in the year-of-ai lineage (2005 
+      → 2006).
+    technology: Jekyll
+    parent: lifehacker-dev
+    url: https://year-of-ai.github.io/2006
+    source: agencies/year-of-ai/2006/_config.yml
+    tags:
+      - agency
+      - mirror
+  - id: '2007'
+    kind: container
+    type: webapp
+    name: The Year 2007
+    description: A self-growing knowledge base about the year 2007.
+    technology: Jekyll
+    parent: lifehacker-dev
+    url: https://year-of-ai.github.io/2007
+    source: agencies/year-of-ai/2007/_config.yml
+    tags:
+      - agency
+      - mirror
+  - id: '2008'
+    kind: container
+    type: webapp
+    name: The Year 2008
+    description: A self-growing knowledge base about the year 2008
+    technology: Jekyll
+    parent: lifehacker-dev
+    url: https://year-of-ai.github.io/2008
+    source: agencies/year-of-ai/2008/_config.yml
+    tags:
+      - agency
+      - mirror
+  - id: '2009'
+    kind: container
+    type: webapp
+    name: The Year 2009
+    description: A self-growing knowledge base about the year 2009
+    technology: Jekyll
+    parent: lifehacker-dev
+    url: https://year-of-ai.github.io/2009
+    source: agencies/year-of-ai/2009/_config.yml
+    tags:
+      - agency
+      - mirror
+  - id: '2010'
+    kind: container
+    type: webapp
+    name: The Year 2010
+    description: A self-growing knowledge base about the year 2010.
+    technology: Jekyll
+    parent: lifehacker-dev
+    url: https://year-of-ai.github.io/2010
+    source: agencies/year-of-ai/2010/_config.yml
+    tags:
+      - agency
+      - mirror
+  - id: '2011'
+    kind: container
+    type: webapp
+    name: The Year 2011
+    description: A self-growing knowledge base about the year 2011
+    technology: Jekyll
+    parent: lifehacker-dev
+    url: https://year-of-ai.github.io/2011
+    source: agencies/year-of-ai/2011/_config.yml
+    tags:
+      - agency
+      - mirror
+  - id: '2012'
+    kind: container
+    type: webapp
+    name: '2012'
+    description: self-growing knowledge base — the year 2012
+    technology: Jekyll
+    parent: lifehacker-dev
+    url: https://year-of-ai.github.io/2012
+    source: agencies/year-of-ai/2012/_config.yml
+    tags:
+      - agency
+      - mirror
+  - id: bamr87-bamr87
+    kind: system
+    type: system
+    name: bamr87/bamr87
+    external: true
+    design: hub
+    description: "The fleet's hub: shared workflows, standards and the registry of projects."
+  - id: bamr87-zer0-mistakes
+    kind: system
+    type: system
+    name: bamr87/zer0-mistakes
+    external: true
+    design: zer0-mistakes
+    description: The Jekyll theme the site is rendered with.
+  - id: ci
+    kind: container
+    type: pipeline
+    name: CI
+    description: 'GitHub Actions: the test gate, and the lanes that scout, draft, triage and fix. Each lane has
+      a switch and ends in a pull request.'
+    technology: GitHub Actions
+    parent: lifehacker-dev
+    zone: private
+  - id: wf-agent-review
+    kind: component
+    type: pipeline
+    name: agent-review
+    description: Runs on workflow_dispatch, schedule.
+    parent: ci
+    source: .github/workflows/agent-review.yml
+  - id: wf-auto-fix
+    kind: component
+    type: pipeline
+    name: auto-fix
+    description: Runs on workflow_run.
+    parent: ci
+    source: .github/workflows/auto-fix.yml
+  - id: wf-auto-merge
+    kind: component
+    type: pipeline
+    name: auto-merge
+    description: Runs on workflow_run, schedule, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/auto-merge.yml
+  - id: wf-auto-update
+    kind: component
+    type: pipeline
+    name: auto-update
+    description: Runs on workflow_run, schedule, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/auto-update.yml
+  - id: wf-ci
+    kind: component
+    type: pipeline
+    name: CI
+    description: Runs on pull_request, push.
+    parent: ci
+    source: .github/workflows/ci.yml
+  - id: wf-conformance
+    kind: component
+    type: pipeline
+    name: Conformance
+    description: Runs on pull_request, push.
+    parent: ci
+    source: .github/workflows/conformance.yml
+  - id: wf-content-factory
+    kind: component
+    type: pipeline
+    name: content-factory
+    description: Runs on schedule, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/content-factory.yml
+  - id: wf-content-scout
+    kind: component
+    type: pipeline
+    name: content-scout
+    description: Runs on workflow_dispatch, schedule.
+    parent: ci
+    source: .github/workflows/content-scout.yml
+  - id: wf-deploy-verify
+    kind: component
+    type: pipeline
+    name: deploy-verify
+    description: Runs on push, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/deploy-verify.yml
+  - id: wf-factory-issue-factory-1
+    kind: component
+    type: pipeline
+    name: 'Factory: Issue Factory 1'
+    description: Runs on workflow_dispatch, schedule.
+    parent: ci
+    source: .github/workflows/factory--issue-factory-1.yml
+  - id: wf-factory-issue-factory-2
+    kind: component
+    type: pipeline
+    name: 'Factory: Issue Factory 2'
+    description: Runs on workflow_dispatch, schedule.
+    parent: ci
+    source: .github/workflows/factory--issue-factory-2.yml
+  - id: wf-loop-tuner
+    kind: component
+    type: pipeline
+    name: loop-tuner
+    description: Runs on workflow_dispatch, schedule.
+    parent: ci
+    source: .github/workflows/loop-tuner.yml
+  - id: wf-markdown-oneline
+    kind: component
+    type: pipeline
+    name: markdown-oneline
+    description: Runs on pull_request, push.
+    parent: ci
+    source: .github/workflows/markdown-oneline.yml
+  - id: wf-mcp-tests
+    kind: component
+    type: pipeline
+    name: mcp-tests
+    description: Runs on pull_request, push, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/mcp-tests.yml
+  - id: wf-pipeline
+    kind: component
+    type: pipeline
+    name: pipeline
+    description: Runs on pull_request, push, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/pipeline.yml
+  - id: wf-quest-forge
+    kind: component
+    type: pipeline
+    name: quest-forge
+    description: Runs on push, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/quest-forge.yml
+  - id: wf-release
+    kind: component
+    type: pipeline
+    name: Release
+    description: Runs on push, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/release.yml
+  - id: wf-site-quality
+    kind: component
+    type: pipeline
+    name: site-quality
+    description: Runs on pull_request, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/site-quality.yml
+  - id: wf-theme-scout
+    kind: component
+    type: pipeline
+    name: theme-scout
+    description: Runs on workflow_dispatch, schedule.
+    parent: ci
+    source: .github/workflows/theme-scout.yml
+  - id: wf-triage
+    kind: component
+    type: pipeline
+    name: triage
+    description: Runs on workflow_dispatch, schedule.
+    parent: ci
+    source: .github/workflows/triage.yml
+  - id: wf-verify
+    kind: component
+    type: pipeline
+    name: Verify
+    description: Runs on pull_request, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/verify.yml
+  - id: wf-weekly-epic
+    kind: component
+    type: pipeline
+    name: weekly-epic
+    description: Runs on schedule, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/weekly-epic.yml
+  - id: wf-wire-scout
+    kind: component
+    type: pipeline
+    name: wire-scout
+    description: Runs on workflow_dispatch, schedule.
+    parent: ci
+    source: .github/workflows/wire-scout.yml
+  - id: drsai
+    kind: container
+    type: webapp
+    name: drsai
+    description: "AI-crafted children's picture books: stories generated with the drsai engine, illustrations rendered
+      with OpenAI image models, published as a living library with the zer0-mistakes theme."
+    technology: Jekyll
+    parent: lifehacker-dev
+    url: https://bamr87.github.io/drsai
+    source: agencies/drsai/_config.yml
+    tags:
+      - agency
+  - id: drsai-cli
+    kind: component
+    type: module
+    name: cli
+    description: DrSAI CLI - Generate Dr. Seuss-style content from the command line.
+    technology: Python
+    parent: drsai
+    source: agencies/drsai/drsai/src/drsai/cli.py
+  - id: drsai-commands
+    kind: component
+    type: module
+    name: commands
+    description: Command handlers for DrSAI CLI.
+    technology: Python
+    parent: drsai
+    source: agencies/drsai/drsai/src/drsai/commands
+  - id: drsai-core
+    kind: component
+    type: module
+    name: core
+    description: Core functionality for DrSAI.
+    technology: Python
+    parent: drsai
+    source: agencies/drsai/drsai/src/drsai/core
+  - id: drsai-models
+    kind: component
+    type: module
+    name: models
+    description: Pydantic models and schemas for DrSAI.
+    technology: Python
+    parent: drsai
+    source: agencies/drsai/drsai/src/drsai/models
+  - id: drsai-utils
+    kind: component
+    type: module
+    name: utils
+    description: Utility functions and classes for DrSAI.
+    technology: Python
+    parent: drsai
+    source: agencies/drsai/drsai/src/drsai/utils
+  - id: drsai-validation
+    kind: component
+    type: module
+    name: validation
+    description: Validation modules for DrSAI.
+    technology: Python
+    parent: drsai
+    source: agencies/drsai/drsai/src/drsai/validation
+  - id: irony-works
+    kind: container
+    type: webapp
+    name: Irony Works
+    description: Expectation, reversed. Recursively. A self-growing catalog of irony — past, present, and 
+      pending — tended by machine, curated by hand.
+    technology: Jekyll
+    parent: lifehacker-dev
+    url: https://bamr87.github.io/irony-works
+    source: agencies/irony-works/_config.yml
+    tags:
+      - agency
+  - id: jekyll
+    kind: container
+    type: webapp
+    name: jekyll
+    description: Local servers of two mirrored hub sites, ai-world-view and year-of-ai. Both compose files 
+      call their service jekyll.
+    technology: Jekyll
+    parent: lifehacker-dev
+    image: ruby:3.3
+    port: 4000
+    env:
+      JEKYLL_ENV: development
+      JEKYLL_GITHUB_TOKEN: ${JEKYLL_GITHUB_TOKEN}
+      PAGES_REPO_NWO: ai-world-view/ai-world-view.github.io
+    url: https://ai-world-view.github.io
+    source: agencies/ai-world-view/hub/docker-compose.yml
+    tags:
+      - agency
+      - mirror
+      - dev
+  - id: lifehacker-read
+    kind: container
+    type: cli
+    name: lifehacker-read
+    description: 'Read-only MCP server over a checkout: content, concepts, backlog and site health. It uses no network
+      and no secrets.'
+    technology: TypeScript
+    parent: lifehacker-dev
+    source: mcp/lifehacker-read/package.json
+    zone: private
+    data: internal
+  - id: lifehacker-read-brand
+    kind: component
+    type: module
+    name: brand
+    technology: TypeScript
+    parent: lifehacker-read
+    source: mcp/lifehacker-read/src/brand.ts
+  - id: lifehacker-read-collections
+    kind: component
+    type: module
+    name: collections
+    technology: TypeScript
+    parent: lifehacker-read
+    source: mcp/lifehacker-read/src/collections.ts
+  - id: lifehacker-read-concepts
+    kind: component
+    type: module
+    name: concepts
+    technology: TypeScript
+    parent: lifehacker-read
+    source: mcp/lifehacker-read/src/concepts.ts
+  - id: lifehacker-read-engine
+    kind: component
+    type: module
+    name: engine
+    technology: TypeScript
+    parent: lifehacker-read
+    source: mcp/lifehacker-read/src/engine.ts
+  - id: lifehacker-read-frontmatter
+    kind: component
+    type: module
+    name: frontmatter
+    technology: TypeScript
+    parent: lifehacker-read
+    source: mcp/lifehacker-read/src/frontmatter.ts
+  - id: lifehacker-read-harness
+    kind: component
+    type: module
+    name: harness
+    technology: TypeScript
+    parent: lifehacker-read
+    source: mcp/lifehacker-read/src/harness.ts
+  - id: lifehacker-read-index
+    kind: component
+    type: module
+    name: index
+    technology: TypeScript
+    parent: lifehacker-read
+    source: mcp/lifehacker-read/src/index.ts
+  - id: lifehacker-read-quarantine
+    kind: component
+    type: module
+    name: quarantine
+    technology: TypeScript
+    parent: lifehacker-read
+    source: mcp/lifehacker-read/src/quarantine.ts
+  - id: lifehacker-read-repo
+    kind: component
+    type: module
+    name: repo
+    technology: TypeScript
+    parent: lifehacker-read
+    source: mcp/lifehacker-read/src/repo.ts
+  - id: lifehacker-read-resources
+    kind: component
+    type: module
+    name: resources
+    technology: TypeScript
+    parent: lifehacker-read
+    source: mcp/lifehacker-read/src/resources.ts
+  - id: lifehacker-read-smoke
+    kind: component
+    type: module
+    name: smoke
+    technology: TypeScript
+    parent: lifehacker-read
+    source: mcp/lifehacker-read/src/smoke.ts
+  - id: lifehacker-read-tools
+    kind: component
+    type: module
+    name: tools
+    technology: TypeScript
+    parent: lifehacker-read
+    source: mcp/lifehacker-read/src/tools.ts
+  - id: site
+    kind: container
+    type: webapp
+    name: Lifehacker.dev
+    description: The published site. Only this one is built and served from here; the trees under agencies/ 
+      are left out of its build.
+    technology: Jekyll
+    parent: lifehacker-dev
+    url: https://lifehacker.dev
+    source: _config.yml
+    zone: public
+    data: public
+  - id: site-about
+    kind: component
+    type: module
+    name: about
+    technology: Jekyll collection
+    parent: site
+    source: pages/_about
+  - id: site-docs
+    kind: component
+    type: module
+    name: docs
+    technology: Jekyll collection
+    parent: site
+    source: pages/_docs
+  - id: site-posts
+    kind: component
+    type: module
+    name: posts
+    technology: Jekyll collection
+    parent: site
+    source: pages/_posts
+  - id: site-wargames
+    kind: component
+    type: module
+    name: wargames
+    technology: Jekyll collection
+    parent: site
+    source: pages/_wargames
+  - id: wargames
+    kind: container
+    type: webapp
+    name: Wargames
+    description: Curated OverTheWire security wargames — learn Linux, CTF, and cybersecurity through hands-on 
+      challenges.
+    technology: Jekyll
+    parent: lifehacker-dev
+    url: https://bamr87.github.io/wargames
+    source: agencies/wargames/_config.yml
+    tags:
+      - agency
+  - id: reader
+    kind: person
+    type: user
+    name: Reader
+    description: Reads hacks, tool reviews, field notes and the news.
+    zone: public
+  - id: maintainer
+    kind: person
+    type: user
+    name: Maintainer
+    description: Reviews and merges what the agents draft. When the switch for it is on, green pull requests 
+      of the bots that change only content or data merge by themselves.
+  - id: ai-client
+    kind: person
+    type: user
+    name: AI client
+    description: An agent that reads the site's content and health through MCP.
+  - id: github-pages
+    kind: system
+    type: system
+    name: GitHub Pages
+    description: Builds and serves the public site.
+    external: true
+  - id: anthropic-api
+    kind: system
+    type: system
+    name: Anthropic API
+    description: Claude models that draft content and fixes in the workflows.
+    external: true
+  - id: news-sources
+    kind: system
+    type: system
+    name: News sources
+    description: Pages and feeds that the Wire reads for stories.
+    external: true
+  - id: year-of-ai-year-of-ai-github-io
+    kind: system
+    type: system
+    name: year-of-ai/year-of-ai.github.io
+    description: The source of the year-of-ai copies here.
+    external: true
+    design: year-of-ai-github-io
+  - id: ai-world-view-ai-world-view-github-io
+    kind: system
+    type: system
+    name: ai-world-view/ai-world-view.github.io
+    description: The source of the ai-world-view copies here.
+    external: true
+    design: ai-world-view-github-io
+  - id: drsai-drsai
+    kind: container
+    type: cli
+    name: drsai
+    description: 'DrSAI – Doctor Seuss Artificial Intelligence: Generate whimsical, rhyming content in the style
+      of Dr. Seuss'
+    technology: Python, Typer
+    parent: lifehacker-dev
+    source: agencies/drsai/drsai/src/drsai
+  - id: hub-jekyll
+    kind: container
+    type: webapp
+    name: hub jekyll
+    description: Year of AI — the organization hub for a federated network of self-growing, year-by-year 
+      knowledge bases. Each year publishes its own site, all rendered with the shared zer0-mistakes Jekyll 
+      theme.
+    technology: Jekyll
+    parent: lifehacker-dev
+    image: ruby:3.3
+    port: 4000
+    env:
+      JEKYLL_ENV: development
+      JEKYLL_GITHUB_TOKEN: ${JEKYLL_GITHUB_TOKEN}
+      PAGES_REPO_NWO: year-of-ai/year-of-ai.github.io
+    url: https://year-of-ai.github.io
+    source: agencies/year-of-ai/hub/docker-compose.yml
+relations:
+  - from: '1776'
+    to: bamr87-zer0-mistakes
+    kind: depends
+    label: theme
+    technology: Jekyll
+    source: agencies/year-of-ai/1776/_config.yml
+  - from: '1777'
+    to: bamr87-zer0-mistakes
+    kind: depends
+    label: theme
+    technology: Jekyll
+    source: agencies/year-of-ai/1777/_config.yml
+  - from: '1778'
+    to: bamr87-zer0-mistakes
+    kind: depends
+    label: theme
+    technology: Jekyll
+    source: agencies/year-of-ai/1778/_config.yml
+  - from: '2005'
+    to: bamr87-zer0-mistakes
+    kind: depends
+    label: theme
+    technology: Jekyll
+    source: agencies/year-of-ai/2005/_config.yml
+  - from: '2006'
+    to: bamr87-zer0-mistakes
+    kind: depends
+    label: theme
+    technology: Jekyll
+    source: agencies/year-of-ai/2006/_config.yml
+  - from: '2007'
+    to: bamr87-zer0-mistakes
+    kind: depends
+    label: theme
+    technology: Jekyll
+    source: agencies/year-of-ai/2007/_config.yml
+  - from: '2008'
+    to: bamr87-zer0-mistakes
+    kind: depends
+    label: theme
+    technology: Jekyll
+    source: agencies/year-of-ai/2008/_config.yml
+  - from: '2009'
+    to: bamr87-zer0-mistakes
+    kind: depends
+    label: theme
+    technology: Jekyll
+    source: agencies/year-of-ai/2009/_config.yml
+  - from: '2010'
+    to: bamr87-zer0-mistakes
+    kind: depends
+    label: theme
+    technology: Jekyll
+    source: agencies/year-of-ai/2010/_config.yml
+  - from: '2011'
+    to: bamr87-zer0-mistakes
+    kind: depends
+    label: theme
+    technology: Jekyll
+    source: agencies/year-of-ai/2011/_config.yml
+  - from: '2012'
+    to: bamr87-zer0-mistakes
+    kind: depends
+    label: theme
+    technology: Jekyll
+    source: agencies/year-of-ai/2012/_config.yml
+  - from: drsai
+    to: bamr87-zer0-mistakes
+    kind: depends
+    label: theme
+    technology: Jekyll
+    source: agencies/drsai/_config.yml
+  - from: drsai-cli
+    to: drsai-commands
+    kind: depends
+    source: agencies/drsai/drsai/src/drsai/cli.py
+  - from: drsai-cli
+    to: drsai-core
+    kind: depends
+    source: agencies/drsai/drsai/src/drsai/cli.py
+  - from: drsai-cli
+    to: drsai-models
+    kind: depends
+    source: agencies/drsai/drsai/src/drsai/cli.py
+  - from: drsai-cli
+    to: drsai-utils
+    kind: depends
+    source: agencies/drsai/drsai/src/drsai/cli.py
+  - from: drsai-cli
+    to: drsai-validation
+    kind: depends
+    source: agencies/drsai/drsai/src/drsai/cli.py
+  - from: drsai-commands
+    to: drsai-core
+    kind: depends
+    source: agencies/drsai/drsai/src/drsai/commands/base.py
+  - from: drsai-commands
+    to: drsai-models
+    kind: depends
+    source: agencies/drsai/drsai/src/drsai/commands/base.py
+  - from: drsai-commands
+    to: drsai-validation
+    kind: depends
+    source: agencies/drsai/drsai/src/drsai/commands/generate.py
+  - from: drsai-core
+    to: drsai-models
+    kind: depends
+    source: agencies/drsai/drsai/src/drsai/core/prompt_builder.py
+  - from: drsai-core
+    to: drsai-utils
+    kind: depends
+    source: agencies/drsai/drsai/src/drsai/core/llm_client.py
+  - from: drsai-utils
+    to: drsai-models
+    kind: depends
+    source: agencies/drsai/drsai/src/drsai/utils/formatting.py
+  - from: drsai-validation
+    to: drsai-models
+    kind: depends
+    source: agencies/drsai/drsai/src/drsai/validation/quality_checker.py
+  - from: irony-works
+    to: bamr87-zer0-mistakes
+    kind: depends
+    label: theme
+    technology: Jekyll
+    source: agencies/irony-works/_config.yml
+  - from: jekyll
+    to: bamr87-zer0-mistakes
+    kind: depends
+    label: theme
+    technology: Jekyll
+    source: agencies/ai-world-view/hub/_config.yml
+  - from: lifehacker-read-collections
+    to: lifehacker-read-frontmatter
+    kind: depends
+    source: mcp/lifehacker-read/src/collections.ts
+  - from: lifehacker-read-engine
+    to: lifehacker-read-collections
+    kind: depends
+    source: mcp/lifehacker-read/src/engine.ts
+  - from: lifehacker-read-engine
+    to: lifehacker-read-concepts
+    kind: depends
+    source: mcp/lifehacker-read/src/engine.ts
+  - from: lifehacker-read-harness
+    to: lifehacker-read-repo
+    kind: depends
+    source: mcp/lifehacker-read/src/harness.ts
+  - from: lifehacker-read-harness
+    to: lifehacker-read-resources
+    kind: depends
+    source: mcp/lifehacker-read/src/harness.ts
+  - from: lifehacker-read-harness
+    to: lifehacker-read-tools
+    kind: depends
+    source: mcp/lifehacker-read/src/harness.ts
+  - from: lifehacker-read-index
+    to: lifehacker-read-repo
+    kind: depends
+    source: mcp/lifehacker-read/src/index.ts
+  - from: lifehacker-read-index
+    to: lifehacker-read-resources
+    kind: depends
+    source: mcp/lifehacker-read/src/index.ts
+  - from: lifehacker-read-index
+    to: lifehacker-read-tools
+    kind: depends
+    source: mcp/lifehacker-read/src/index.ts
+  - from: lifehacker-read-resources
+    to: lifehacker-read-collections
+    kind: depends
+    source: mcp/lifehacker-read/src/resources.ts
+  - from: lifehacker-read-resources
+    to: lifehacker-read-concepts
+    kind: depends
+    source: mcp/lifehacker-read/src/resources.ts
+  - from: lifehacker-read-resources
+    to: lifehacker-read-engine
+    kind: depends
+    source: mcp/lifehacker-read/src/resources.ts
+  - from: lifehacker-read-resources
+    to: lifehacker-read-quarantine
+    kind: depends
+    source: mcp/lifehacker-read/src/resources.ts
+  - from: lifehacker-read-smoke
+    to: lifehacker-read-repo
+    kind: depends
+    source: mcp/lifehacker-read/src/smoke.ts
+  - from: lifehacker-read-tools
+    to: lifehacker-read-brand
+    kind: depends
+    source: mcp/lifehacker-read/src/tools.ts
+  - from: lifehacker-read-tools
+    to: lifehacker-read-collections
+    kind: depends
+    source: mcp/lifehacker-read/src/tools.ts
+  - from: lifehacker-read-tools
+    to: lifehacker-read-concepts
+    kind: depends
+    source: mcp/lifehacker-read/src/tools.ts
+  - from: lifehacker-read-tools
+    to: lifehacker-read-engine
+    kind: depends
+    source: mcp/lifehacker-read/src/tools.ts
+  - from: site
+    to: bamr87-zer0-mistakes
+    kind: depends
+    label: theme
+    technology: Jekyll
+    source: _config.yml
+  - from: wargames
+    to: bamr87-zer0-mistakes
+    kind: depends
+    label: theme
+    technology: Jekyll
+    source: agencies/wargames/_config.yml
+  - from: wf-ci
+    to: bamr87-bamr87
+    label: standard-ci.yml
+    source: .github/workflows/ci.yml
+  - from: wf-conformance
+    to: bamr87-bamr87
+    label: fleet-conformance.yml
+    source: .github/workflows/conformance.yml
+  - from: wf-release
+    to: bamr87-bamr87
+    label: release-please.yml
+    source: .github/workflows/release.yml
+  - from: wf-verify
+    to: bamr87-bamr87
+    label: fleet-verify.yml
+    source: .github/workflows/verify.yml
+  - from: reader
+    to: site
+    label: reads
+    technology: HTTPS
+    encrypted: true
+  - from: maintainer
+    to: ci
+    label: merges its pull requests, sets its switches
+    technology: GitHub
+  - from: ai-client
+    to: lifehacker-read
+    kind: calls
+    label: searches content and health
+    technology: MCP over stdio
+  - from: lifehacker-read
+    to: site
+    kind: reads
+    label: reads the checkout
+    technology: Markdown and YAML files
+  - from: site
+    to: github-pages
+    label: is built and served by
+    technology: Jekyll
+  - from: ci
+    to: anthropic-api
+    kind: calls
+    label: drafts content and fixes
+    technology: HTTPS
+    encrypted: true
+    authenticated: true
+  - from: ci
+    to: news-sources
+    kind: calls
+    label: looks for stories
+    technology: HTTPS
+  - from: ci
+    to: site
+    kind: writes
+    label: opens pull requests with content
+    technology: Git
+  - from: jekyll
+    to: year-of-ai-year-of-ai-github-io
+    kind: depends
+    label: is copied from
+    technology: Git
+  - from: jekyll
+    to: ai-world-view-ai-world-view-github-io
+    kind: depends
+    label: is copied from
+    technology: Git
+  - from: hub-jekyll
+    to: bamr87-zer0-mistakes
+    kind: depends
+    label: theme
+    technology: Jekyll
+    source: agencies/year-of-ai/hub/_config.yml
+  - from: wf-pipeline
+    to: wf-auto-merge
+    kind: publishes
+    label: starts it when the checks have finished
+    technology: workflow_run
+  - from: ci
+    to: github-pages
+    kind: reads
+    label: checks the live pages after a deploy
+    technology: HTTPS
+    encrypted: true
+views:
+  - id: landscape
+    name: Landscape
+    kind: landscape
+  - id: containers
+    name: Containers
+  - id: ci-components
+    name: CI components
+    kind: component
+    scope: ci
+  - id: drsai-components
+    name: drsai components
+    kind: component
+    scope: drsai
+  - id: lifehacker-read-components
+    name: lifehacker-read components
+    kind: component
+    scope: lifehacker-read
+  - id: site-components
+    name: Lifehacker.dev components
+    kind: component
+    scope: site
+  - id: publishing
+    name: How the site is made
+    kind: custom
+    include:
+      - reader
+      - maintainer
+      - ai-client
+      - site
+      - lifehacker-read
+      - ci
+      - github-pages
+      - anthropic-api
+      - news-sources
+      - bamr87-zer0-mistakes
+decisions:
+  - id: record-architecture-decisions
+    title: Record architecture decisions
+    status: accepted
+    context: Decisions that are hard to reverse (stack, data model, security model, public interfaces) get 
+      made in issues, PR threads and chat, and the reasoning is lost. New contributors, human or agent, then 
+      re-open settled questions or undo them by accident.
+    options:
+      - '**A single `DECISIONS.md` log** — harder to link, review and supersede one decision at a time.'
+      - '**Decisions in issues only** — not versioned with the code, and lost when the tracker changes.'
+    decision: Record every such decision as an Architecture Decision Record in `docs/adr/NNNN-slug.md`, in the
+      fleet format (decision D2 of the bamr87 SDLC harmonization), indexed in `docs/adr/README.md`, and merged
+      in or before the PR that implements it. `AGENTS.md § Conventions` points here.
+    consequences: "- The reason behind each lasting choice is one link away.\n- Agents can check a proposed change
+      against accepted ADRs before making it.\n\n- A small writing cost on the PRs that need an ADR."
+    source: agencies/ai-world-view/hub/docs/adr/0001-record-architecture-decisions.md
+  - id: record-architecture-decisions-agencies
+    title: Record architecture decisions
+    status: accepted
+    context: Decisions that are hard to reverse (stack, data model, security model, public interfaces) get 
+      made in issues, PR threads and chat, and the reasoning is lost. New contributors, human or agent, then 
+      re-open settled questions or undo them by accident.
+    options:
+      - '**A single `DECISIONS.md` log** — harder to link, review and supersede one decision at a time.'
+      - '**Decisions in issues only** — not versioned with the code, and lost when the tracker changes.'
+    decision: Record every such decision as an Architecture Decision Record in `docs/adr/NNNN-slug.md`, in the
+      fleet format (decision D2 of the bamr87 SDLC harmonization), indexed in `docs/adr/README.md`, and merged
+      in or before the PR that implements it. `AGENTS.md § Conventions` points here.
+    consequences: "- The reason behind each lasting choice is one link away.\n- Agents can check a proposed change
+      against accepted ADRs before making it.\n\n- A small writing cost on the PRs that need an ADR."
+    source: agencies/year-of-ai/hub/docs/adr/0001-record-architecture-decisions.md
+  - id: centralized-growth-orchestration
+    title: Centralized growth orchestration in the hub
+    status: accepted
+    date: '2026-06-18'
+    context: "The `year-of-ai` org is a set of **self-growing knowledge bases** — one repo per year (`1776`, `1777`,
+      `1778`, `2005`–`2011`, …). Each researches and writes its own encyclopedic content one daily *tick* at a time,
+      and each publishes its own GitHub Pages site.\n\nThe original model was **per-repo orchestration**: every
+      year repo carried its own copy of the full growth toolkit — `grow.yml` (a daily cron), `lifecycle.yml` (policy
+      + state machine), `seed.md` (concept + Evolution Log), and the complete `.github/` + `.claude/` agent framework
+      (skills, prompts, agents, scripts). A \"driver\" repo forward-pollinated framework changes to the others peer-to-peer
+      via `lineage.sh`.\n\nForces at play:"
+    options:
+      - '**B1 — adapter + staging (chosen):** year `.claude/` = pointers; hub `lineage/framework/` = canonical;
+        staged into `.github/` at tick time. Lean repos, true centralization.'
+      - '**B2 — sync framework INTO each `.claude/` and publish it:** "true sync." Makes the canonical toolkit live
+        in each repo.'
+      - '**B3 — drop staging, year `.claude/` is authoritative; hub copy is reference only:** *Rejected:* the adapters
+        dangle (they point at `.github/` files that would no longer exist at tick time), **breaking growth**, and
+        it abandons the "centralize the framework in the hub" goal.'
+    decision: "**Centralize all growth orchestration in the hub** (`year-of-ai.github.io`). The hub owns *what grows,
+      how, and when*; year repos own *only their content + Pages*.\n\nHub holds:\n- `lineage/seeds/<year>.md` —
+      each year's concept (§1) + Evolution Log (§8, the tick clock).\n- `lineage/policy.yml` — model tiers + cadence
+      + auth contract.\n- `lineage/framework/` — the **canonical** agent toolkit (Copilot layout: `prompts/`, `skills/`,
+      `agents/`, `instructions/`, `scripts/`, `workflows/`).\n- `.github/workflows/orchestrate.yml` — daily scheduler
+      (refresh ledger → dispatch a grow tick per repo).\n- `.github/workflows/grow-lineage.yml` — the growth engine
+      (grows one repo/run)."
+    consequences: "**Harder / watch-outs**\n- The adapter→staging indirection is easy to misread. (During this work
+      it was twice mis-assessed as \"inert dead weight\" before the adapter delegation was traced — hence this ADR.)
+      **Do not** \"sync framework into `.claude/`\" or drop the staging without re-reading this.\n- The hub is a
+      single point of failure for growth, and cross-repo writes depend on `LIFECYCLE_PAT`. If it's unset, the hub
+      tracks but does not grow.\n- Agent-written artifacts can drift in format. The first live tick wrote its §8
+      entry as an `h2` instead of `h3`, which the ledger parser missed (fixed: the parser now tolerates h2/h3 and
+      the enhance prompt pins the exact format)."
+    elements:
+      - '1776'
+      - '1777'
+      - '1778'
+      - '2005'
+      - '2011'
+    source: agencies/year-of-ai/hub/lineage/decisions/ADR-0001-centralized-growth-orchestration.md
+  - id: tangential-era-spawning
+    title: Tangential new-era spawning
+    status: accepted
+    date: '2026-06-18'
+    context: "Under the perpetual-growth model (ADR-0001), repos are never consolidated, archived, or deleted —
+      the lineage only ever grows. The original intent was that **new eras spawn tangentially from the frontier**:
+      as the newest knowledge base matures, the hub plants a fresh repo whose subject is *related to, but distinct
+      from*, the frontier — so the lineage branches outward into adjacent territory rather than looping or stalling.\n\
+      \nThis is the **one unbuilt capability**. Today all 10 repos (1776–1778, 2005–2011) are growing, but the network
+      can only deepen what exists; it cannot widen.\n\nWhat already exists and can be reused:"
+    decision: 'Add a **`plant-lineage`** capability to the hub: a gated, two-part operation that spawns one new
+      era per invocation.'
+    consequences: "**Harder / watch-outs**\n- Creating public repos is outward-facing and effectively irreversible
+      — hence the dry-run default + two-key confirm + human approval of the subject.\n- `lineage/repo-template/`
+      becomes a third thing to keep current alongside `seeds/` and `framework/`; if the adapter contract changes,
+      update it too.\n- The `decide` pass needs guardrails so \"tangential\" doesn't drift into off-mission or duplicate
+      subjects (validate id uniqueness; show the proposal)."
+    elements:
+      - '1776'
+      - '2012'
+    source: agencies/year-of-ai/hub/lineage/decisions/ADR-0002-tangential-era-spawning.md
+  - id: self-improving-agent-fleet
+    title: The self-improving agent fleet — models watching models
+    date: '2026-06-18'
+    context: "ADR-0001/0002 made the org self-growing and self-spawning. But today the central engine runs **only**
+      the 3-tier grow tick (plus `plant-lineage` on demand). Two consequences:\n\n- The framework's own self-improvement
+      mechanisms — `learn`, `pollinate`, `distill`, `evolve`, `check-lifecycle` — were authored for the **old per-repo
+      model** and are **dormant**: not wired into `orchestrate.yml` / `grow-lineage.yml`.\n- There is **no routine
+      layer** that reviews what the agents publish, monitors cost / quality / failure, keeps repos aligned to policy,
+      fixes drift, or improves the framework from telemetry. The system can grow, but it cannot yet *watch or improve
+      itself*."
+    decision: "A fleet of **24 routine agents** across the seven functions (**review · update · fix · learn · align
+      · evolve · monitor**), forming a closed self-improvement loop. Each agent is tagged by origin — 🆕 **net-new**,
+      ♻️ **rewire-dormant** (wiring an existing-but-dormant mechanism into the central model), or ⬆️ **upgrade-tool**
+      (making an existing deterministic tool agentic).\n\n**Operating doctrine (non-negotiable):**\n\n- **PR-not-direct**
+      for every mutation. The *only* direct committer is `telemetry-ledger-collector` — append-only, scoped to the
+      data path."
+    consequences: "- **Easier:** the system gains eyes and a memory — it can detect regressions, learn from its
+      own telemetry to get cheaper each cycle, and keep 11+ repos aligned to one canon without a human babysitting
+      each tick.\n- **Harder / watch-outs:** a meta-layer is itself attack/feedback surface — hence the quarantine,
+      the kill-switch, serialized writes, human gates on the riskiest mutations, and `fleet-meta-auditor` (who watches
+      the watchers) with an external heartbeat so its own death isn't silent."
+    source: agencies/year-of-ai/hub/lineage/decisions/ADR-0003-self-improving-agent-fleet.md
+  - id: organizational-genome
+    title: The organizational genome — replantable model DNA
+    status: accepted
+    date: '2026-06-18'
+    context: "The \"seed\" used to mean two small things: a per-member `lineage/seeds/<id>.md` (one knowledge base's
+      DNA) and the old per-repo `seed-package/`. But the *whole organizational model* — centralized orchestration
+      (ADR-0001), tangential spawning (ADR-0002), the self-improvement fleet (ADR-0003), the framework, the policy,
+      the hub site — was only ever instantiated for one concept (\"years of AI\") in one org. Standing it up for
+      a new concept (e.g. *countries*) meant re-deriving all of it."
+    options:
+      - "**A — keep `seed-package/` as the bootstrap kit.** Rejected: it bootstraps *one repo*, not the org model,
+        and (like all bootstrap kits) silently drifts. It is superseded; its concept-bearing parts now live in the
+        genome's `override` tier."
+      - '**B — a one-shot "fork and find/replace" doc.** Rejected: no contract, no drift protection, and a blind
+        gsub mangles SVG labels and prose (hence the `regenerate` tier + the leak gate).'
+      - "**C — the genome with a manifest + tiered transplant + a CI sync gate (chosen).** Minimal human surface
+        (one manifest), complete (every asset classified), and self-checking (the gate can't let it rot)."
+    decision: "Add `genome/` — the organizational genome — alongside `lineage/`:\n\n- **One concept manifest** (`genome/genome.yml`,
+      contract `schema.json`) isolates the entire concept-delta into ~9 required fields. `genome.example.countries.yml`
+      is a complete worked fill — the proof of abstraction.\n- **A 4-tier transplant inventory** (`manifest.yml`)
+      classifies every concept-bearing asset: `transplant` (agnostic, verbatim), `template` (tokenized via a literal→`{{TOKEN}}`
+      map), `override` (templated overlay), `regenerate` (narrative re-authored by a genesis agent). Everything
+      else is `ignore`d."
+    consequences: "- **Easier:** a new concept is a manifest fill, not a rebuild; the model's improvements (every
+      ADR-0003 agent, every framework edit) propagate to the genome under CI pressure, so a planted org inherits
+      the *current* model.\n- **Harder / watch-outs:** the genome is a third surface to keep current (mitigated
+      by the gate); the executable planter creates public org infrastructure, so — like ADR-0002 — it runs only
+      on an explicit go.\n- **Irreducibly human:** creating the GitHub org and minting the three secrets. Everything
+      else is automatable."
+    source: agencies/year-of-ai/hub/lineage/decisions/ADR-0004-organizational-genome.md
+  - id: docs-warden
+    title: docs-warden — documentation coverage as a fleet agent
+    status: accepted
+    date: '2026-06-18'
+    context: 'Across this build the hub accumulated workflows, scripts, ADRs, a genome, and a fleet — and documentation
+      drifted: e.g. `plant-lineage.rb` and several new workflows (`codeql`, `framework-pr-reviewer`) shipped without
+      a CLAUDE.md entry, and `.github/config/environment.yml` pins Ruby 3.2 while every workflow inlines 3.3. The
+      existing reviewers cover only slices: `ai-content-review` (pages prose), `framework-pr-reviewer` (framework
+      safety), `genome-sync` (genome drift). Nothing guaranteed that **every change is matched by a doc update**
+      — the goal of complete coverage of all changes/improvements/additions.'
+    decision: "Add **docs-warden**, an ADR-0003 fleet agent (UPDATE/GOVERN stage) for the hub's own doc surface,
+      in four files:\n\n- `.github/config/docs_warden.yml` — the editable **change→doc coverage map**, the doc-exempt
+      predicate, the bot-commit allowlist, and the `enforcement` knob.\n- `scripts/docs-warden.rb` — the deterministic
+      engine: `--base` (PR coverage) + `--census` (drift); `--json`/`--summary`/`--check`.\n- `.github/workflows/docs-warden.yml`
+      — **gate** (PR), **sweep** (weekly + manual drift census → an issue), kill-switch aware.\n- `.github/instructions/docs-warden.instructions.md`
+      — the contract."
+    consequences: "- **Easier:** undocumented changes become visible (the warden caught its own predecessors' gaps
+      — `codeql.yml`, `framework-pr-reviewer.yml` — on first run), and adding a new surface to the map is itself
+      a tracked change, so the map can't silently rot.\n- **Watch-outs:** the map must be extended when a genuinely
+      new surface appears (the UNKNOWN-surface note is the forcing function). An auto-drafting companion-doc-PR
+      mode is deferred (a second mutation surface; doc-only allowlist if ever built)."
+    source: agencies/year-of-ai/hub/lineage/decisions/ADR-0005-docs-warden.md
+  - id: operational-hardening-and-cadence
+    title: Operational hardening & growth cadence
+    status: accepted
+    date: '2026-07-06'
+    decision: "1. **Publish gate for front matter** — `scripts/normalize-front-matter-dates.rb` deterministically
+      normalizes `date:` values (range → start date, bare year → `YYYY-01-01`, prose → ISO) and the grow tick refuses
+      to publish anything still unparseable. The same script is the one-shot repair tool for existing member content.\n\
+      2. **Sentinel measures builds, not just liveness** — it now uses `LIFECYCLE_PAT` for the cross-repo Pages-builds
+      API, treats `errored`, `stuck-building` (>90 min) and `unreadable` as unhealthy, and auto-closes its sticky
+      issue on recovery (matching its sibling watchers)."
+    consequences: "- Slower per-member growth by design (a policy knob, not a code change, to revert).\n- ~~Theme
+      fixes no longer arrive automatically — bumping the pin is a deliberate, reviewable act.~~ **Superseded 2026-08-18**
+      (see decision 5): theme fixes arrive automatically again, and an upstream regression does too.\n- The old
+      lifecycle surfaces remain on disk but out of ticks; removing them entirely (and pruning the matching member
+      `.claude` adapter commands) is follow-up work."
+    source: agencies/year-of-ai/hub/lineage/decisions/ADR-0006-operational-hardening-and-cadence.md
+  - id: maturity-gated-auto-spawning
+    title: Maturity-gated automatic spawning
+    status: accepted
+    date: '2026-07-29'
+    context: 'ADR-0002 built tangential spawning as a **manual** two-key operation (a human or model authors the
+      seed, then `plant-lineage.rb --apply --confirm <id>`) and explicitly deferred automation: *"Once proven, a
+      later ADR can gate automatic spawning on a frontier-maturity signal (e.g. the newest repo passing a tick/coverage
+      threshold)."* The manual path is proven (`2012` was spawned this way and is growing), and the owner has asked
+      for the deferred capability: the lineage should **widen on its own** — a new member repo after so many growth
+      cycles — in this hub and in every org planted from this model (the ai-world-view hub adopts it in the same
+      change, spawning new country repos beyond `japan`).'
+    decision: "Automatic spawning is **policy-gated, maturity-gated, and self-regulating**:\n\norchestrate.yml (daily)
+      plant-lineage.yml ────────────────────── ──────────────────────────────── after grow dispatch, compute: →
+      RE-VERIFY the same gate from a spawn.enabled fresh checkout (never trust the AND every member's ticks_logged
+      dispatcher; not-due = clean no-op) >= spawn.frontier_ticks DECIDE (policy `distill` model): AND roster < spawn.max_members
+      author ONE tangential seed if due → dispatch plant-lineage validate: exactly one new seed, -f auto=true valid
+      slug, §8 empty, else abort PLANT: plant-lineage.rb --apply commit seed to hub main (AFTER the repo exists)"
+    consequences: "**Easier** — the lineage widens without operator attention, at a rate the policy controls; planted
+      orgs (ai-world-view) inherit the same behavior with only concept-level prompt differences (tangential *country*,
+      no-web rule).\n\n**Harder / watch-outs** — public repo creation is still effectively irreversible: the cap,
+      the kill-switch, the idempotent planter, and the one-repo-per-run rule are the containment. The DECIDE pass
+      consumes a frontier-model call per spawn (rare by construction). `LIFECYCLE_PAT` must hold org repo-creation
+      scope; `secret-expiry-watch` already probes it daily."
+    elements:
+      - '2012'
+    source: agencies/year-of-ai/hub/lineage/decisions/ADR-0007-maturity-gated-auto-spawning.md
+  - id: illustrate-v2-plan
+    title: Illustrate v2 — closing the loop on year-of-ai banner art
+    status: accepted
+    date: '2026-10-19'
+    source: agencies/year-of-ai/hub/lineage/decisions/ADR-0008-illustrate-v2-plan.md
+  - id: looped-engine-native-illustration
+    title: Looped, engine-native banner illustration
+    date: '2026-10-19'
+    context: The grow tick's Illustrate step authors SVG banners one-shot with no render, lint, or review, 
+      through a hub-vendored script (`scripts/claude_svg_banner.py` + the `generate-preview-images.sh` ladder)
+      that contradicts the engine's own authoring rules (the hub brief asks for headline `<text>`, the 
+      engine's provider forbids it) and violates the zer0 stack contract ("no copied Python or bash 
+      generators"). The engine, `zer0-image-generator`, has carried a complete authoring loop since 0.6.0 and 
+      a native `claude` provider since 0.8.0, used only interactively.
+    decision: The engine's `claude` provider becomes a **plan → author → shape → look → critique** loop with 
+      policy-controlled rounds and a strict-lint gate; text is authored as `<text>` and converted to paths at 
+      commit; style cards and era palettes replace the prose style string; each banner emits a telemetry 
+      record the self-improvement fleet watches. The hub consumes this through the gem only and deletes its 
+      vendored companion.
+    consequences: "- ~3–4× model calls per banner at `rounds: 1` (plan, author, critique, at most one edit + re-critique),
+      bounded by `preview.cost_cap_usd_per_tick` (the engine's run-wide `claude_budget_usd`, shared across workers).\n\
+      - A rasterizer on the runner (`npm i -g @resvg/resvg-js-cli`), used to LOOK — the hub keeps committing SVG
+      (`rasterizer: none`); the loop's `look_rasterizer` is independent of the output format.\n- Banners that are
+      font-independent, lint-clean, and seen at thumbnail size before they ship; one code path for dev and prod,
+      so the two cannot drift again."
+    source: agencies/year-of-ai/hub/lineage/decisions/ADR-0008-looped-engine-native-illustration.md
+  - id: record-architecture-decisions-docs
+    title: Record architecture decisions
+    status: accepted
+    context: Decisions that are hard to reverse (stack, data model, security model, public interfaces) get 
+      made in issues, PR threads and chat, and the reasoning is lost. New contributors, human or agent, then 
+      re-open settled questions or undo them by accident.
+    options:
+      - '**A single `DECISIONS.md` log** — harder to link, review and supersede one decision at a time.'
+      - '**Decisions in issues only** — not versioned with the code, and lost when the tracker changes.'
+    decision: Record every such decision as an Architecture Decision Record in `docs/adr/NNNN-slug.md`, in the
+      fleet format (decision D2 of the bamr87 SDLC harmonization), indexed in `docs/adr/README.md`, and merged
+      in or before the PR that implements it. `AGENTS.md § Conventions` points here.
+    consequences: "- The reason behind each lasting choice is one link away.\n- Agents can check a proposed change
+      against accepted ADRs before making it.\n\n- A small writing cost on the PRs that need an ADR."
+    source: docs/adr/0001-record-architecture-decisions.md
+  - id: agencies
+    title: lifehacker.dev holds its sub-agencies' site trees; zer0-CMS is the platform
+    status: accepted
+    date: '2026-11-22'
+    context: "The maintainer's direction, in their words: \"review the site directory in zer0-cms, and consolidate/migrate
+      all the content into lifehacker.dev as different sub-agencies. the goal is to transform lifehacker as the
+      content source, and zer0-CMS is the platform. year-of-ai and ai-world-view should also be under lifehacker.
+      the zer0 demosites should stay in zer0-cms.\""
+    options:
+      - "**Fold each agency into this site's one Jekyll build, as sections.** Not chosen now: it means rewriting
+        every agency page to this site's front matter and gates, and the agencies have their own voices and structures."
+      - '**Keep the sites as separate repositories, joined as submodules.** Not chosen: it consolidates nothing,
+        and the content would still be written and reviewed in every one of its source repositories.'
+      - "**Carry git history across.** Not chosen: zer0-CMS's `main` holds each of its trees as one squashed commit
+        already, so there is little to carry; four of the five original repositories no longer exist; the two networks'
+        repositories keep their own history for as long as they are the write side; and…"
+      - "**Move content only, and leave each site's tooling in zer0-CMS.** Not chosen: the tools resolve paths relative
+        to their own tree, so splitting them breaks them, and the platform's ledger already tracks what it must
+        absorb from each one."
+    decision: "1. **An agency is a registered, self-contained tree.** Each sub-agency is a directory under `agencies/`
+      holding one site (`agencies/<agency>/`) or, for a network, a hub and its members (`agencies/<agency>/<site>/`).
+      `_data/agencies.yml` is the registry of record: every agency's name, beat and kind, and every site's path,
+      custody, public URL and source. `scripts/ci/lint_agencies.rb` fails the harness when the registry and the
+      trees disagree."
+    consequences: "- One repository holds the fleet's content, with a written answer for every tree to \"where did
+      this come from and who writes it\".\n- The platform and the content have one boundary instead of a shared
+      directory: zer0-CMS no longer builds or gates content it does not own, and content changes no longer run the
+      platform's CI.\n- The five trees whose only maintained copy was inside the platform's monorepo now sit where
+      content is reviewed.\n\n- The repository grows by 3,764 files (about 55 MB), and a pull request that touches
+      only `agencies/` runs the full pipeline until the change classifier learns the directory."
+    source: docs/adr/0002-agencies.md
+  - id: agencies-as-collections
+    title: An agency is published as a collection of this site, under its own path; Wargames is the first
+    status: accepted
+    date: '2026-11-23'
+    context: "ADR 0002 brought the sub-agencies' site trees into `agencies/`, held and deliberately unpublished,
+      and left \"where and how agencies are published\" to the maintainer. Their answer: lifehacker.dev absorbs
+      the content, each agency as a sub-agency of this site — \"maybe as different collections? or sub-domains?
+      or news section? what makes the most logical sense?\""
+    options:
+      - '**A news section per agency.** Not chosen: see Context. The dates, the permalinks, the gate and the volume
+        all say an archive is not news.'
+      - '**Sub-domains.** Not chosen: one Pages site per repository means a repository or a host per agency, which
+        is the arrangement the move set out to end.'
+      - "**Each tree built as its own site and composed under sub-paths by a workflow.** Not chosen: it keeps every
+        tree's own configuration and URL scheme with no rewriting, but it leaves the native Pages build, runs one
+        Jekyll build per tree, and gives the agencies no shared navigation or search with the…"
+    decision: 1. **A published agency is a Jekyll collection of this site.** Its pages live in 
+      `pages/_<name>/` and are served under `/<name>/`. The collection is declared in `_config.yml` 
+      (`collections:`) with a `defaults:` scope that sets its layout, banner, sidebar and an `agency:` key 
+      naming its row in the registry.
+    consequences: "- One site, one build, one navigation and one search: a reader reaches an agency from the masthead,
+      and the agency's pages inherit the theme, the skin and every fix to them.\n- The pattern is data: the next
+      agency is a registry row, a `collections:` entry and a `defaults:` scope. The gates, the sitemap and the agencies
+      index pick it up without a code change.\n- The news stays the news. Nothing an agency files can swamp the
+      feed or the section landings."
+    elements:
+      - site-wargames
+    source: docs/adr/0003-agencies-as-collections.md
+flows:
+  - id: daily-article
+    name: The content factory writes an article and it goes live
+    description: 'Each lane has its own switch. Files: .github/workflows/content-factory.yml, pipeline.yml, auto-merge.yml,
+      deploy-verify.yml in the same folder.'
+    steps:
+      - from: wf-content-factory
+        to: site
+        message: 'every day, for each kind of content: takes the first free idea from the backlog'
+        kind: async
+      - from: wf-content-factory
+        to: anthropic-api
+        message: asks for one tested piece in the site's voice
+      - from: wf-content-factory
+        to: site
+        message: opens one pull request with the piece and its cover
+      - from: wf-pipeline
+        to: site
+        message: builds the site as GitHub Pages does and runs every check
+      - from: wf-pipeline
+        to: wf-auto-merge
+        message: finished
+        kind: async
+      - from: wf-auto-merge
+        to: site
+        message: merges when all is green and only content or data changed
+      - from: site
+        to: github-pages
+        message: is built and served from main
+      - from: wf-deploy-verify
+        to: github-pages
+        message: asks for the live pages and files an issue when one is missing
+  - id: news-for-the-wire
+    name: The Wire finds stories
+    description: 'The plan and the backlog are scripts. The model only reads and proposes. Files: .github/workflows/wire-scout.yml,
+      scripts/wire/plan_sources.rb, scripts/wire/build_backlog.rb, _data/wire/sources.yml.'
+    steps:
+      - from: wf-wire-scout
+        to: site
+        message: 'every day: which sources are due today?'
+      - from: wf-wire-scout
+        to: news-sources
+        message: reads the pages of the sources that are due
+      - from: wf-wire-scout
+        to: anthropic-api
+        message: asks for ideas, each with the address of its story
+      - from: wf-wire-scout
+        to: site
+        message: adds the new ideas to the backlog in one pull request
+      - from: maintainer
+        to: ci
+        message: merges it, unless the merge lane does
+qualities:
+  - id: page-quality
+    attribute: interaction
+    scenario: A pull request changes a page.
+    measure: Accessibility, best practices and SEO score at least 0.95, as the median of 3 runs on a phone 
+      (.github/site-quality/lighthouserc.cjs:10).
+    elements:
+      - site
+      - wf-site-quality
+  - id: article-in-time
+    attribute: cost
+    scenario: The content factory writes one piece.
+    measure: It stops after 28 minutes, and each kind of content gets at most one pull request a run 
+      (.github/workflows/content-factory.yml:107).
+    elements:
+      - wf-content-factory
+  - id: few-stories
+    attribute: cost
+    scenario: The Wire's scout proposes stories.
+    measure: At most 3 new ideas in one run (_data/wire/sources.yml:70).
+    elements:
+      - wf-wire-scout
+constraints:
+  - id: agencies-are-not-the-site
+    description: Nothing under agencies/ is built into this site. Those trees are other sites (PRD.md, NFR5; 
+      docs/adr/0002-agencies.md).
+    source:
+      id: site
+    target:
+      tag: agency
+  - id: mcp-server-stays-local
+    description: The MCP server uses no network and reads only the checkout (mcp/lifehacker-read/README.md).
+    source:
+      id: lifehacker-read
+    target:
+      id: site
+    allow: true

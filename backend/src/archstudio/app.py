@@ -26,12 +26,17 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from . import __version__, checks, library, mcp_server
+from .brief import Brief
+from .changes import Changes, changes
 from .config import NoFolder, Settings, settings
 from .drift import Difference, Drift, adopt, drift
 from .edit import Edit, EditError, apply
 from .extract import EXTRACTORS, Extraction, Extractor, SourceTree, extract
 from .generate import GENERATORS, CannotGenerate, File, Generator, generate
+from .landscape import Design, populate
 from .model import Model, ModelError, View, json_schema
+from .publish import Answer, Subject, brief_of, look_up, subject_of
+from .repository import read_repository
 from .store import Conflict, NotFound, Workspace, dumps, loads, parse, revision
 from .views import Picture, default_views, picture
 
@@ -68,7 +73,13 @@ class Summary(BaseModel):
     description: str = ""
     elements: int = 0
     relations: int = 0
+    entities: int = 0
+    operations: int = 0
+    flows: int = 0
+    qualities: int = 0
+    constraints: int = 0
     decisions: int = 0
+    proposed: int = Field(0, description="Decisions that wait for an answer.")
     findings: dict[str, int] = Field(default_factory=dict)
     error: str | None = Field(None, description="Why the file cannot be read as a model.")
 
@@ -125,12 +136,6 @@ class Revision(BaseModel):
     revision: str
 
 
-class Generate(BaseModel):
-    model: Model
-    generator: str
-    options: dict[str, str] = Field(default_factory=dict)
-
-
 class Files(BaseModel):
     files: list[File]
 
@@ -146,6 +151,47 @@ class Source(BaseModel):
 
 class Compare(Source):
     model: Model
+
+
+class Generate(BaseModel):
+    model: Model
+    generator: str
+    options: dict[str, str] = Field(default_factory=dict)
+    code: Source | None = Field(None, description="The repository, for a generator that reads its documents too.")
+
+
+class About(BaseModel):
+    """A repository: its design, its code, or both. Without a design, it is read from the code."""
+
+    id: str = Field("", description="A saved model. Its landscape, if it has one, says what is around it.")
+    model: Model | None = Field(None, description="A model that is not saved, or has unsaved changes.")
+    code: Source | None = None
+
+
+class Question(About):
+    query: str = Field(min_length=1, max_length=400, description="Words, or the id of one thing.")
+
+
+class Answers(BaseModel):
+    items: list[Answer]
+
+
+class Versions(BaseModel):
+    before: Model
+    after: Model
+
+
+class Populate(BaseModel):
+    """Compare the designs inside a landscape with their code, make the missing ones, or take the code's side."""
+
+    path: str = Field(description="The folder with the registry and the systems' code, under a source root.")
+    systems: list[str] = Field(default_factory=list, description="Only these. All of them when empty.")
+    take: bool = Field(False, description="Write the code's side of every difference into the designs.")
+    dry_run: bool = Field(False, description="Say what would happen, and save nothing.")
+
+
+class Designs(BaseModel):
+    items: list[Design]
 
 
 class Folders(BaseModel):
@@ -309,7 +355,13 @@ def create_app(config: Settings | None = None) -> FastAPI:
                     description=m.description,
                     elements=len(m.elements),
                     relations=len(m.relations),
+                    entities=len(m.entities),
+                    operations=len(m.operations),
+                    flows=len(m.flows),
+                    qualities=len(m.qualities),
+                    constraints=len(m.constraints),
                     decisions=len(m.decisions),
+                    proposed=len(m.proposals()),
                     findings=checks.open_counts(m),
                 )
             )
@@ -389,18 +441,48 @@ def create_app(config: Settings | None = None) -> FastAPI:
         found = checks.run(_valid(model))
         return Checked(findings=found, threats=checks.threats(model))
 
+    def run_generator(body: Generate) -> list[File]:
+        repository = read_repository(tree(body.code), body.code.name) if body.code else None
+        return generate(_valid(body.model), body.generator, body.options, repository)
+
+    @app.post("/api/v1/changes", tags=["model"])
+    def compare_versions(body: Versions) -> Changes:
+        """What changed between two versions of a design, what it breaks, and which change still needs a decision."""
+        return changes(_valid(body.before), _valid(body.after))
+
+    # ---- everything about one repository
+
+    def about(body: About) -> Subject:
+        code = body.code or (Source(path=path) if (path := config.find(body.id)) else None)
+        if not (body.id or body.model or code):
+            raise Fault(422, "about.empty", "Name a saved model, or send a model or code")
+        files = tree(code) if code else None
+        return subject_of(space, files, _valid(body.model) if body.model else None, body.id, code.name if code else "")
+
+    @app.post("/api/v1/briefs", tags=["repository"])
+    def brief_repository(body: About) -> Brief:
+        """What to know before working on a repository: technical, functional, contextual and governance."""
+        s = about(body)
+        return brief_of(s, *space.around(s.design))
+
+    @app.post("/api/v1/lookups", tags=["repository"])
+    def look_up_entries(body: Question) -> Answers:
+        """What a repository has about a question, best first, and what each is tied to."""
+        s = about(body)
+        return Answers(items=look_up(s.model, s.repository, body.query))
+
     @app.post("/api/v1/files", tags=["model"])
     def make_files(body: Generate) -> Files:
         """Run a generator."""
-        return Files(files=generate(_valid(body.model), body.generator, body.options))
+        return Files(files=run_generator(body))
 
     @app.post("/api/v1/archives", tags=["model"], response_class=Response)
     def make_archive(body: Generate) -> Response:
         """Run a generator and return its files as one zip."""
         out = io.BytesIO()
         with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
-            for f in generate(_valid(body.model), body.generator, body.options):
-                z.writestr(zipfile.ZipInfo(f.path), f.content, zipfile.ZIP_DEFLATED)
+            for f in run_generator(body):
+                z.writestr(zipfile.ZipInfo(f.path), f.raw(), zipfile.ZIP_DEFLATED)
         name = f'attachment; filename="{body.generator}.zip"'
         return Response(out.getvalue(), media_type="application/zip", headers={"Content-Disposition": name})
 
@@ -429,6 +511,18 @@ def create_app(config: Settings | None = None) -> FastAPI:
     def compare(body: Compare) -> Drift:
         """What the code has that the model does not, and the other way around."""
         return drift(_valid(body.model), tree(body), body.only)
+
+    @app.post("/api/v1/models/{model_id}/designs", tags=["extract"])
+    def populate_designs(model_id: str, body: Populate) -> Designs:
+        """The design of each system of a landscape, against its code."""
+        if not body.dry_run:
+            writable()
+        root = config.folder(body.path)
+        try:
+            rows = populate(space, model_id, root, systems=body.systems, take=body.take, dry_run=body.dry_run)
+        except ValueError as e:
+            raise Fault(422, "designs.unknown", str(e)) from e
+        return Designs(items=rows)
 
     # ---- what the studio can do, and the library
 

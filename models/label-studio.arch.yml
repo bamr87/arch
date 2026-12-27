@@ -1,0 +1,707 @@
+schema: arch-model/v1
+name: label-studio
+description: 'Label Studio: offline VS Code extension to read, preview, create, merge and deploy ZPL II and EPL2
+  thermal labels.'
+owner: Amr
+elements:
+  - id: label-studio-system
+    kind: system
+    type: system
+    name: label-studio
+    description: 'Label Studio: offline VS Code extension to read, preview, create, merge and deploy ZPL II and
+      EPL2 thermal labels.'
+    url: https://github.com/bash-365/label-studio
+  - id: bamr87-bamr87
+    kind: system
+    type: system
+    name: bamr87/bamr87
+    external: true
+    design: hub
+    description: The fleet's hub. Its shared workflows run in this repository's automation.
+  - id: ci
+    kind: container
+    type: pipeline
+    name: CI
+    description: Automation on GitHub, started by push, pull request, workflow dispatch, issue comment.
+    technology: GitHub Actions
+    parent: label-studio-system
+  - id: wf-ci
+    kind: component
+    type: pipeline
+    name: CI
+    description: Runs on push, pull_request.
+    parent: ci
+    source: .github/workflows/ci.yml
+  - id: wf-claude
+    kind: component
+    type: pipeline
+    name: Claude
+    description: Runs on issue_comment, pull_request_review_comment, pull_request_review, issues.
+    parent: ci
+    source: .github/workflows/claude.yml
+  - id: wf-conformance
+    kind: component
+    type: pipeline
+    name: Conformance
+    description: Runs on pull_request, push.
+    parent: ci
+    source: .github/workflows/conformance.yml
+  - id: wf-docs
+    kind: component
+    type: pipeline
+    name: docs
+    description: Runs on push, pull_request, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/docs.yml
+  - id: wf-markdown-oneline
+    kind: component
+    type: pipeline
+    name: markdown-oneline
+    description: Runs on pull_request, push.
+    parent: ci
+    source: .github/workflows/markdown-oneline.yml
+  - id: wf-pr-review
+    kind: component
+    type: pipeline
+    name: PR review
+    description: Runs on workflow_run.
+    parent: ci
+    source: .github/workflows/pr-review.yml
+  - id: wf-release
+    kind: component
+    type: pipeline
+    name: Release
+    description: Runs on push, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/release.yml
+  - id: wf-verify
+    kind: component
+    type: pipeline
+    name: Verify
+    description: Runs on pull_request, push, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/verify.yml
+  - id: label-studio
+    kind: container
+    type: desktop
+    name: label-studio
+    description: 'Read, create, analyze, import, merge and deploy thermal labels: ZPL II and EPL2 language support,
+      live preview, a barcode studio for 24 symbologies, CSV/JSON data merge, and printer deployment — all offline.'
+    technology: TypeScript, VS Code extension
+    parent: label-studio-system
+    source: package.json
+  - id: label-studio-analysis
+    kind: component
+    type: module
+    name: analysis
+    technology: TypeScript
+    parent: label-studio
+    source: src/analysis
+    tags:
+      - pure
+  - id: label-studio-barcode
+    kind: component
+    type: module
+    name: barcode
+    technology: TypeScript
+    parent: label-studio
+    source: src/barcode
+    tags:
+      - pure
+  - id: label-studio-config
+    kind: component
+    type: module
+    name: config
+    technology: TypeScript
+    parent: label-studio
+    source: src/config.ts
+    tags:
+      - host
+  - id: label-studio-core
+    kind: component
+    type: module
+    name: core
+    technology: TypeScript
+    parent: label-studio
+    source: src/core
+    tags:
+      - pure
+  - id: label-studio-data
+    kind: component
+    type: module
+    name: data
+    technology: TypeScript
+    parent: label-studio
+    source: src/data
+    tags:
+      - pure
+  - id: label-studio-deploy
+    kind: component
+    type: module
+    name: deploy
+    technology: TypeScript
+    parent: label-studio
+    source: src/deploy
+    tags:
+      - host
+  - id: label-studio-diagnostics
+    kind: component
+    type: module
+    name: diagnostics
+    technology: TypeScript
+    parent: label-studio
+    source: src/diagnostics.ts
+    tags:
+      - host
+  - id: label-studio-emit
+    kind: component
+    type: module
+    name: emit
+    technology: TypeScript
+    parent: label-studio
+    source: src/emit
+    tags:
+      - pure
+  - id: label-studio-extension
+    kind: component
+    type: module
+    name: extension
+    technology: TypeScript
+    parent: label-studio
+    source: src/extension.ts
+    tags:
+      - host
+  - id: label-studio-formats
+    kind: component
+    type: module
+    name: formats
+    technology: TypeScript
+    parent: label-studio
+    source: src/formats
+    tags:
+      - pure
+  - id: label-studio-formatting
+    kind: component
+    type: module
+    name: formatting
+    technology: TypeScript
+    parent: label-studio
+    source: src/formatting.ts
+  - id: label-studio-image
+    kind: component
+    type: module
+    name: image
+    technology: TypeScript
+    parent: label-studio
+    source: src/image
+    tags:
+      - pure
+  - id: label-studio-importers
+    kind: component
+    type: module
+    name: importers
+    technology: TypeScript
+    parent: label-studio
+    source: src/importers
+    tags:
+      - host
+  - id: label-studio-previewpanel
+    kind: component
+    type: module
+    name: previewPanel
+    technology: TypeScript
+    parent: label-studio
+    source: src/previewPanel.ts
+    tags:
+      - host
+  - id: label-studio-providers
+    kind: component
+    type: module
+    name: providers
+    technology: TypeScript
+    parent: label-studio
+    source: src/providers
+    tags:
+      - host
+  - id: label-studio-renderer
+    kind: component
+    type: module
+    name: renderer
+    technology: TypeScript
+    parent: label-studio
+    source: src/renderer
+    tags:
+      - pure
+  - id: label-studio-ui
+    kind: component
+    type: module
+    name: ui
+    technology: TypeScript
+    parent: label-studio
+    source: src/ui
+    tags:
+      - host
+  - id: label-studio-validation
+    kind: component
+    type: module
+    name: validation
+    technology: TypeScript
+    parent: label-studio
+    source: src/validation.ts
+  - id: label-studio-zplcommands
+    kind: component
+    type: module
+    name: zplCommands
+    technology: TypeScript
+    parent: label-studio
+    source: src/zplCommands.ts
+  - id: label-studio-zplparser
+    kind: component
+    type: module
+    name: zplParser
+    technology: TypeScript
+    parent: label-studio
+    source: src/zplParser.ts
+  - id: label-studio-site
+    kind: container
+    type: webapp
+    name: label-studio-site
+    description: Documentation site for the Label Studio VS Code extension, published at 
+      https://bash-365.github.io/label-studio/.
+    technology: TypeScript, Astro
+    parent: label-studio-system
+    source: site/package.json
+    zone: public
+    data: public
+  - id: label-studio-site-content-config
+    kind: component
+    type: module
+    name: content.config
+    technology: TypeScript
+    parent: label-studio-site
+    source: site/src/content.config.ts
+  - id: label-studio-site-scripts
+    kind: component
+    type: module
+    name: scripts
+    technology: TypeScript
+    parent: label-studio-site
+    source: site/src/scripts
+  - id: label-author
+    kind: person
+    type: user
+    name: Label author
+    description: Writes, previews and prints labels in VS Code, for a warehouse, a shop or a product.
+  - id: thermal-printer
+    kind: system
+    type: system
+    name: Thermal printer
+    description: Prints ZPL or EPL2 labels, or a device or spool folder that stands for it.
+    external: true
+relations:
+  - from: label-studio-analysis
+    to: label-studio-barcode
+    kind: depends
+    source: src/analysis/lint.ts
+  - from: label-studio-analysis
+    to: label-studio-core
+    kind: depends
+    source: src/analysis/lint.ts
+  - from: label-studio-analysis
+    to: label-studio-renderer
+    kind: depends
+    source: src/analysis/metrics.ts
+  - from: label-studio-barcode
+    to: label-studio-emit
+    kind: depends
+    source: src/barcode/svgRenderer.ts
+  - from: label-studio-barcode
+    to: label-studio-renderer
+    kind: depends
+    source: src/barcode/bwip.ts
+  - from: label-studio-config
+    to: label-studio-core
+    kind: depends
+    source: src/config.ts
+  - from: label-studio-config
+    to: label-studio-deploy
+    kind: depends
+    source: src/config.ts
+  - from: label-studio-core
+    to: label-studio-analysis
+    kind: depends
+    source: src/core/validate.ts
+  - from: label-studio-core
+    to: label-studio-emit
+    kind: depends
+    source: src/core/pipeline.ts
+  - from: label-studio-core
+    to: label-studio-formats
+    kind: depends
+    source: src/core/pipeline.ts
+  - from: label-studio-core
+    to: label-studio-formatting
+    kind: depends
+    source: src/core/pipeline.ts
+  - from: label-studio-core
+    to: label-studio-renderer
+    kind: depends
+    source: src/core/pipeline.ts
+  - from: label-studio-core
+    to: label-studio-validation
+    kind: depends
+    source: src/core/validate.ts
+  - from: label-studio-data
+    to: label-studio-core
+    kind: depends
+    source: src/data/merge.ts
+  - from: label-studio-deploy
+    to: label-studio-core
+    kind: depends
+    source: src/deploy/deploy.ts
+  - from: label-studio-diagnostics
+    to: label-studio-config
+    kind: depends
+    source: src/diagnostics.ts
+  - from: label-studio-diagnostics
+    to: label-studio-core
+    kind: depends
+    source: src/diagnostics.ts
+  - from: label-studio-diagnostics
+    to: label-studio-validation
+    kind: depends
+    source: src/diagnostics.ts
+  - from: label-studio-emit
+    to: label-studio-barcode
+    kind: depends
+    source: src/emit/epl.ts
+  - from: label-studio-emit
+    to: label-studio-data
+    kind: depends
+    source: src/emit/epl.ts
+  - from: label-studio-emit
+    to: label-studio-renderer
+    kind: depends
+    source: src/emit/epl.ts
+  - from: label-studio-extension
+    to: label-studio-config
+    kind: depends
+    source: src/extension.ts
+  - from: label-studio-extension
+    to: label-studio-core
+    kind: depends
+    source: src/extension.ts
+  - from: label-studio-extension
+    to: label-studio-diagnostics
+    kind: depends
+    source: src/extension.ts
+  - from: label-studio-extension
+    to: label-studio-previewpanel
+    kind: depends
+    source: src/extension.ts
+  - from: label-studio-extension
+    to: label-studio-providers
+    kind: depends
+    source: src/extension.ts
+  - from: label-studio-extension
+    to: label-studio-ui
+    kind: depends
+    source: src/extension.ts
+  - from: label-studio-formats
+    to: label-studio-barcode
+    kind: depends
+    source: src/formats/epl/parser.ts
+  - from: label-studio-formats
+    to: label-studio-core
+    kind: depends
+    source: src/formats/epl/validation.ts
+  - from: label-studio-formats
+    to: label-studio-renderer
+    kind: depends
+    source: src/formats/epl/parser.ts
+  - from: label-studio-formatting
+    to: label-studio-zplparser
+    kind: depends
+    source: src/formatting.ts
+  - from: label-studio-image
+    to: label-studio-core
+    kind: depends
+    source: src/image/png.ts
+  - from: label-studio-importers
+    to: label-studio-core
+    kind: depends
+    source: src/importers/capture.ts
+  - from: label-studio-importers
+    to: label-studio-image
+    kind: depends
+    source: src/importers/imageToLabel.ts
+  - from: label-studio-importers
+    to: label-studio-renderer
+    kind: depends
+    source: src/importers/imageToLabel.ts
+  - from: label-studio-previewpanel
+    to: label-studio-config
+    kind: depends
+    source: src/previewPanel.ts
+  - from: label-studio-previewpanel
+    to: label-studio-core
+    kind: depends
+    source: src/previewPanel.ts
+  - from: label-studio-previewpanel
+    to: label-studio-ui
+    kind: depends
+    source: src/previewPanel.ts
+  - from: label-studio-providers
+    to: label-studio-barcode
+    kind: depends
+    source: src/providers/hoverProvider.ts
+  - from: label-studio-providers
+    to: label-studio-config
+    kind: depends
+    source: src/providers/completionProvider.ts
+  - from: label-studio-providers
+    to: label-studio-core
+    kind: depends
+    source: src/providers/formatter.ts
+  - from: label-studio-providers
+    to: label-studio-formats
+    kind: depends
+    source: src/providers/completionProvider.ts
+  - from: label-studio-providers
+    to: label-studio-zplcommands
+    kind: depends
+    source: src/providers/completionProvider.ts
+  - from: label-studio-providers
+    to: label-studio-zplparser
+    kind: depends
+    source: src/providers/foldingProvider.ts
+  - from: label-studio-renderer
+    to: label-studio-barcode
+    kind: depends
+    source: src/renderer/parser.ts
+  - from: label-studio-renderer
+    to: label-studio-core
+    kind: depends
+    source: src/renderer/draw.ts
+  - from: label-studio-renderer
+    to: label-studio-image
+    kind: depends
+    source: src/renderer/parser.ts
+  - from: label-studio-renderer
+    to: label-studio-zplparser
+    kind: depends
+    source: src/renderer/parser.ts
+  - from: label-studio-ui
+    to: label-studio-analysis
+    kind: depends
+    source: src/ui/commands.ts
+  - from: label-studio-ui
+    to: label-studio-barcode
+    kind: depends
+    source: src/ui/commands.ts
+  - from: label-studio-ui
+    to: label-studio-config
+    kind: depends
+    source: src/ui/commands.ts
+  - from: label-studio-ui
+    to: label-studio-core
+    kind: depends
+    source: src/ui/barcodeStudio.ts
+  - from: label-studio-ui
+    to: label-studio-data
+    kind: depends
+    source: src/ui/commands.ts
+  - from: label-studio-ui
+    to: label-studio-deploy
+    kind: depends
+    source: src/ui/commands.ts
+  - from: label-studio-ui
+    to: label-studio-diagnostics
+    kind: depends
+    source: src/ui/commands.ts
+  - from: label-studio-ui
+    to: label-studio-emit
+    kind: depends
+    source: src/ui/commands.ts
+  - from: label-studio-ui
+    to: label-studio-image
+    kind: depends
+    source: src/ui/commands.ts
+  - from: label-studio-ui
+    to: label-studio-importers
+    kind: depends
+    source: src/ui/commands.ts
+  - from: label-studio-ui
+    to: label-studio-previewpanel
+    kind: depends
+    source: src/ui/commands.ts
+  - from: label-studio-ui
+    to: label-studio-providers
+    kind: depends
+    source: src/ui/commands.ts
+  - from: label-studio-validation
+    to: label-studio-core
+    kind: depends
+    source: src/validation.ts
+  - from: label-studio-validation
+    to: label-studio-zplcommands
+    kind: depends
+    source: src/validation.ts
+  - from: label-studio-validation
+    to: label-studio-zplparser
+    kind: depends
+    source: src/validation.ts
+  - from: wf-conformance
+    to: bamr87-bamr87
+    label: fleet-conformance.yml
+    source: .github/workflows/conformance.yml
+  - from: wf-pr-review
+    to: bamr87-bamr87
+    label: pr-review.yml
+    source: .github/workflows/pr-review.yml
+  - from: wf-release
+    to: bamr87-bamr87
+    label: release-please.yml
+    source: .github/workflows/release.yml
+  - from: wf-verify
+    to: bamr87-bamr87
+    label: fleet-verify.yml
+    source: .github/workflows/verify.yml
+  - from: label-author
+    to: label-studio
+    label: edits, checks and prints labels
+    technology: VS Code
+  - from: label-author
+    to: label-studio-site
+    kind: reads
+    label: reads the guides, tries the demo
+    technology: HTTPS
+    encrypted: true
+  - from: label-studio
+    to: thermal-printer
+    kind: writes
+    label: sends print jobs
+    technology: TCP port 9100, device path or spool folder
+  - from: label-studio-site
+    to: label-studio
+    label: runs its parser and renderer in the demo
+    technology: TypeScript import at build time
+views:
+  - id: landscape
+    name: Landscape
+    kind: landscape
+  - id: containers
+    name: Containers
+  - id: ci-components
+    name: CI components
+    kind: component
+    scope: ci
+  - id: label-studio-components
+    name: label-studio components
+    kind: component
+    scope: label-studio
+  - id: label-studio-site-components
+    name: label-studio-site components
+    kind: component
+    scope: label-studio-site
+accepted:
+  ? dependency-cycle:label-studio-analysis+label-studio-barcode+label-studio-core+label-studio-data+label-studio-emit+label-studio-formats+label-studio-image+label-studio-renderer+label-studio-validation
+  : 'The repository describes this shape on purpose (src/README.md). These folders are one pure layer, and core/
+    is its keystone: it dispatches to every label language and holds the shared codecs and limits. No file in the
+    layer imports another in a loop; only the folders do.'
+  dependency-cycle:label-studio-previewpanel+label-studio-ui: The repository describes this shape on purpose 
+    (src/README.md). The preview panel and ui/ are one VS Code layer, and the panel shares the template code 
+    in ui/. No loop between files runs through the panel.
+decisions:
+  - id: record-architecture-decisions
+    title: Record architecture decisions
+    status: accepted
+    context: Decisions that are hard to reverse (stack, data model, security model, public interfaces) get 
+      made in issues, PR threads and chat, and the reasoning is lost. New contributors, human or agent, then 
+      re-open settled questions or undo them by accident.
+    options:
+      - '**A single `DECISIONS.md` log** — harder to link, review and supersede one decision at a time.'
+      - '**Decisions in issues only** — not versioned with the code, and lost when the tracker changes.'
+    decision: Record every such decision as an Architecture Decision Record in `docs/adr/NNNN-slug.md`, in the
+      fleet format (decision D2 of the bamr87 SDLC harmonization), indexed in `docs/adr/README.md`, and merged
+      in or before the PR that implements it. `AGENTS.md § Conventions` points here.
+    consequences: "- The reason behind each lasting choice is one link away.\n- Agents can check a proposed change
+      against accepted ADRs before making it.\n\n- A small writing cost on the PRs that need an ADR."
+    source: docs/adr/0001-record-architecture-decisions.md
+  - id: esbuild-vitest-toolchain
+    title: Build, lint and test with esbuild, ESLint flat config and Vitest
+    date: '2026-12-03'
+    context: The extension is moving into the bash-365 organization, beside the CSV Grid Editor extension 
+      (bash-365/csv-vscoode). The two extensions should share one way of building, linting, testing and 
+      releasing a VS Code extension, so that what someone learns in one repository holds in the other, and a 
+      fix to the shared machinery is made once.
+    options:
+      - '**Keep webpack and mocha, and fix #75 and #76 alone.** That leaves the two bash-365 extensions on different
+        toolchains, which is the problem this record exists to solve.'
+      - '**Drop the integration and e2e layers to match the CSV Grid Editor exactly.** They catch what unit tests
+        cannot: menu wiring, the CSP the webview runs under, export round trips. Sharing a toolchain does not require
+        sharing its gaps.'
+      - '**Move every pure-layer directory under `src/core/`, as the CSV Grid Editor has one `src/core/`.** That
+        would be a large rename with no behavioural gain. The layering rule, not the directory name, is what keeps
+        the pure layer pure.'
+      - '**TypeScript 7.** typescript-eslint 8 supports only TypeScript below 6.1.'
+    decision: "Adopt the CSV Grid Editor's toolchain and layout, and keep the two extra test layers.\n\n- **Build:**
+      `esbuild.mjs` replaces `webpack.config.js`. It writes `out/extension.js` (Node, CommonJS, `target: 'node20'`,
+      `vscode` external) and `out/webview/preview.js` and `out/webview/studio.js` (browser, IIFE, ES2022), copies
+      the two HTML pages beside them, and with `--tests` bundles the integration suite into `out/test/`. `--production`
+      minifies and drops source maps. `dist/` is gone, and the host reads the webview from `out/webview/`."
+    consequences: "- One way to build, lint and test across the bash-365 extensions, with a single build script.\n\
+      - A build in about 100 ms instead of webpack's several seconds, and unit tests that run without a compile
+      step.\n- Closes #75 and #76.\n- Running the integration files in a fixed order exposed a test-isolation bug:
+      the formatter tests rewrote the shared `hello.zpl` fixture in memory, and the hover and dry-run deploy tests
+      passed only while they happened to run first. Those tests now use their own untitled document.\n\n- The coverage
+      thresholds have new numbers, and comparing them with historical c8 reports means accounting for the different
+      measurement."
+    elements:
+      - label-studio-core
+    source: docs/adr/0002-esbuild-vitest-toolchain.md
+flows:
+  - id: print-a-label
+    name: Check a label and print it
+    description: 'The label is previewed and checked on this computer. It is sent only when a person asks for it.
+      Files: src/previewPanel.ts, src/diagnostics.ts, src/ui/commands.ts, src/deploy/deploy.ts, src/deploy/trust.ts,
+      src/deploy/transports.ts.'
+    steps:
+      - &id001
+        from: label-author
+        to: label-studio
+        message: deploys it to a printer of the settings
+      - &id002
+        from: label-studio
+        to: label-author
+        message: says what was sent, or why it failed
+        kind: return
+      - *id001
+      - *id002
+      - from: label-studio
+        to: thermal-printer
+        message: converts the label if needed and sends it
+      - *id002
+qualities:
+  - id: printer-does-not-answer
+    attribute: reliability
+    scenario: A network printer does not answer.
+    measure: The connection is given up after 10 s, if no other limit is set (src/deploy/transports.ts:44).
+    elements:
+      - label-studio
+  - id: tested-code
+    attribute: maintainability
+    scenario: A change reaches a pull request.
+    measure: Tests cover at least 80 % of statements and lines, 86 % of functions and 69 % of branches 
+      (vitest.config.mts:22-27).
+    elements:
+      - label-studio
+      - ci
+constraints:
+  - id: pure-layer
+    description: The pure layer is compiled into the webview, so it never imports VS Code, files or the 
+      network. So it uses no module that does (AGENTS.md:72-73).
+    source:
+      tag: pure
+    target:
+      tag: host

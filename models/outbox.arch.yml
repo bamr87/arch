@@ -1,0 +1,400 @@
+schema: arch-model/v1
+name: outbox
+description: 'Async competitive outbox harness for three agents: mailbox protocol, injected lag, confidence race
+  and replay scorer.'
+owner: Amr
+elements:
+  - id: outbox-system
+    kind: system
+    type: system
+    name: outbox
+    description: 'Async competitive outbox harness for three agents: mailbox protocol, injected lag, confidence
+      race and replay scorer.'
+    url: https://github.com/bamr87/outbox
+  - id: bamr87-bamr87
+    kind: system
+    type: system
+    name: bamr87/bamr87
+    external: true
+    design: hub
+    description: The fleet hub. Its reusable workflows run this repository's checks, reviews and releases.
+  - id: ci
+    kind: container
+    type: pipeline
+    name: CI
+    description: Automation on GitHub, started by push, pull request, workflow dispatch, issue comment.
+    technology: GitHub Actions
+    parent: outbox-system
+  - id: wf-ci
+    kind: component
+    type: pipeline
+    name: CI
+    description: Runs on pull_request, push.
+    parent: ci
+    source: .github/workflows/ci.yml
+  - id: wf-claude
+    kind: component
+    type: pipeline
+    name: Claude
+    description: Runs on issue_comment, pull_request_review_comment, pull_request_review, issues.
+    parent: ci
+    source: .github/workflows/claude.yml
+  - id: wf-markdown-oneline
+    kind: component
+    type: pipeline
+    name: markdown-oneline
+    description: Runs on pull_request, push.
+    parent: ci
+    source: .github/workflows/markdown-oneline.yml
+  - id: wf-pr-review
+    kind: component
+    type: pipeline
+    name: PR review
+    description: Runs on workflow_run.
+    parent: ci
+    source: .github/workflows/pr-review.yml
+  - id: wf-release
+    kind: component
+    type: pipeline
+    name: Release
+    description: Runs on push, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/release.yml
+  - id: wf-test
+    kind: component
+    type: pipeline
+    name: test
+    description: Runs on push, pull_request, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/test.yml
+  - id: wf-verify
+    kind: component
+    type: pipeline
+    name: Verify
+    description: Runs on pull_request, push, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/verify.yml
+  - id: outbox
+    kind: container
+    type: cli
+    name: outbox
+    description: Competitive async outbox harness for three Grok-class agents.
+    technology: Python
+    parent: outbox-system
+    source: src/outbox
+  - id: outbox-agents
+    kind: component
+    type: module
+    name: agents
+    description: Policy agents that stand in for three Grok bots when no API key is set.
+    technology: Python
+    parent: outbox
+    source: src/outbox/agents.py
+  - id: outbox-arena
+    kind: component
+    type: module
+    name: arena
+    description: 'Tick-based arena: agents act, relay delivers, observer never synthesizes mid-race.'
+    technology: Python
+    parent: outbox
+    source: src/outbox/arena.py
+  - id: outbox-belt
+    kind: component
+    type: module
+    name: belt
+    description: 'Belt profile: stage-to-stage handoffs as immutable outbox messages.'
+    technology: Python
+    parent: outbox
+    source: src/outbox/belt.py
+  - id: outbox-claimdesk
+    kind: component
+    type: module
+    name: claimdesk
+    description: "Claim desk: race two verifiers on a draft's factual claims before it merges."
+    technology: Python
+    parent: outbox
+    source: src/outbox/claimdesk.py
+  - id: outbox-cli
+    kind: component
+    type: module
+    name: cli
+    description: 'CLI: init an arena, run policy bots, watch a ledger, score a closed trial.'
+    technology: Python
+    parent: outbox
+    source: src/outbox/cli.py
+  - id: outbox-mailbox
+    kind: component
+    type: module
+    name: mailbox
+    description: Filesystem inbox/outbox with atomic writes and a private state file.
+    technology: Python
+    parent: outbox
+    source: src/outbox/mailbox.py
+  - id: outbox-protocol
+    kind: component
+    type: module
+    name: protocol
+    description: Message contract for the competitive outbox.
+    technology: Python
+    parent: outbox
+    source: src/outbox/protocol.py
+  - id: outbox-score
+    kind: component
+    type: module
+    name: score
+    description: 'Close a task: pick a winner from the ledger, score against ground truth.'
+    technology: Python
+    parent: outbox
+    source: src/outbox/score.py
+  - id: arena
+    kind: container
+    type: storage
+    name: arena
+    description: One folder per trial. It holds each agent's inbox, outbox and private state, the ledger and 
+      the rejected messages.
+    technology: JSON files
+    parent: outbox-system
+    data: public
+  - id: experimenter
+    kind: person
+    type: user
+    name: Experimenter
+    description: Runs a trial or a task family and reads who was right, and when.
+relations:
+  - from: outbox-agents
+    to: outbox-protocol
+    kind: depends
+    source: src/outbox/agents.py
+  - from: outbox-arena
+    to: outbox-agents
+    kind: depends
+    source: src/outbox/arena.py
+  - from: outbox-arena
+    to: outbox-mailbox
+    kind: depends
+    source: src/outbox/arena.py
+  - from: outbox-arena
+    to: outbox-protocol
+    kind: depends
+    source: src/outbox/arena.py
+  - from: outbox-arena
+    to: outbox-score
+    kind: depends
+    source: src/outbox/arena.py
+  - from: outbox-belt
+    to: outbox-mailbox
+    kind: depends
+    source: src/outbox/belt.py
+  - from: outbox-belt
+    to: outbox-score
+    kind: depends
+    source: src/outbox/belt.py
+  - from: outbox-claimdesk
+    to: outbox-arena
+    kind: depends
+    source: src/outbox/claimdesk.py
+  - from: outbox-claimdesk
+    to: outbox-mailbox
+    kind: depends
+    source: src/outbox/claimdesk.py
+  - from: outbox-claimdesk
+    to: outbox-score
+    kind: depends
+    source: src/outbox/claimdesk.py
+  - from: outbox-cli
+    to: outbox-arena
+    kind: depends
+    source: src/outbox/cli.py
+  - from: outbox-cli
+    to: outbox-mailbox
+    kind: depends
+    source: src/outbox/cli.py
+  - from: outbox-cli
+    to: outbox-score
+    kind: depends
+    source: src/outbox/cli.py
+  - from: outbox-mailbox
+    to: outbox-protocol
+    kind: depends
+    source: src/outbox/mailbox.py
+  - from: wf-ci
+    to: bamr87-bamr87
+    label: standard-ci.yml
+    source: .github/workflows/ci.yml
+  - from: wf-pr-review
+    to: bamr87-bamr87
+    label: pr-review.yml
+    source: .github/workflows/pr-review.yml
+  - from: wf-release
+    to: bamr87-bamr87
+    label: release-please.yml
+    source: .github/workflows/release.yml
+  - from: wf-verify
+    to: bamr87-bamr87
+    label: fleet-verify.yml
+    source: .github/workflows/verify.yml
+  - from: experimenter
+    to: outbox
+    label: runs and replays trials
+    technology: CLI
+  - from: outbox
+    to: arena
+    label: writes messages, replays the ledger
+    technology: JSON
+  - from: outbox-mailbox
+    to: arena
+    kind: writes
+    label: messages, private state and the ledger
+    technology: JSON files
+  - from: outbox-score
+    to: arena
+    kind: reads
+    label: the ledger
+    technology: JSON lines
+views:
+  - id: landscape
+    name: Landscape
+    kind: landscape
+  - id: containers
+    name: Containers
+  - id: ci-components
+    name: CI components
+    kind: component
+    scope: ci
+  - id: outbox-components
+    name: outbox components
+    kind: component
+    scope: outbox
+decisions:
+  - id: record-architecture-decisions
+    title: Record architecture decisions
+    status: accepted
+    context: Decisions that are hard to reverse (stack, data model, security model, public interfaces) get 
+      made in issues, PR threads and chat, and the reasoning is lost. New contributors, human or agent, then 
+      re-open settled questions or undo them by accident.
+    options:
+      - '**A single `DECISIONS.md` log** — harder to link, review and supersede one decision at a time.'
+      - '**Decisions in issues only** — not versioned with the code, and lost when the tracker changes.'
+    decision: Record every such decision as an Architecture Decision Record in `docs/adr/NNNN-slug.md`, in the
+      fleet format (decision D2 of the bamr87 SDLC harmonization), indexed in `docs/adr/README.md`, and merged
+      in or before the PR that implements it. `AGENTS.md § Conventions` points here.
+    consequences: "- The reason behind each lasting choice is one link away.\n- Agents can check a proposed change
+      against accepted ADRs before making it.\n\n- A small writing cost on the PRs that need an ADR."
+    source: docs/adr/0001-record-architecture-decisions.md
+  - id: belt-profile-and-claim-desk
+    title: Belt profile and claim desk
+    date: '2026-10-26'
+    context: "The platform plan joins outbox, zer0-cms, lifehacker.dev, gitorio and scripts into one content pipeline:
+      Sense, Plan, Produce, Verify, Publish, Learn. In lifehacker.dev today those stages coordinate through one
+      shared file (`_data/backlog.yml`), staggered crons and labels. Two scout runs branched off the same `main`
+      both mint the next `SRC-###` id; the repo's merge driver then reports a conflict, and under the older `union`
+      strategy the file silently gained a duplicate id and doubled keys. The repo's own lint (`duplicate-backlog-id`)
+      keeps catching it."
+    options:
+      - "**Extend `protocol/schema.json` with a `profile` field.** Rejected: the arena's invariants (no synthesis
+        during a trial, frozen task cards) would have to carve out exceptions inside one schema."
+      - '**Lock `_data/backlog.yml` instead.** Rejected: a lock serializes one workflow, not every writer across
+        branches; the collision happens at merge time, not write time.'
+      - '**Score unresolved tasks as wrong.** Rejected: it reports false confidence inversions for every claim whose
+        truth is not yet known.'
+    decision: 1. **A second message profile, `belt`.** `protocol/belt.schema.json` defines a `handoff` message
+      with a `kind` (`idea`, `assignment`, `draft`, `verdict`, `approval`, `published`, `signal`), a `subject`
+      (the stable key of a piece of work), a `trace` (32 hex digits, shared by every message about that 
+      piece), a `parent_id` (required for kinds that answer another message) and an optional `ref` pointing at
+      an artifact instead of carrying its body. `src/outbox/belt.py` implements stations, a relay and the 
+      validator. Arena messages keep `protocol/schema.json` unchanged; v1 messages stay valid.
+    consequences: "- Stages never write shared state, so the id race cannot happen on the belt; `e2e/run.py` reproduces
+      the race with lifehacker.dev's own code and shows the belt path passing its lint.\n- One ledger traces a piece
+      from idea to correction.\n- Factual pieces get a pre-merge check against their sources and a calibration record
+      after the fact.\n\n- Two schemas to maintain instead of one.\n- The relay's lock is `fcntl.flock`, so it is
+      POSIX-only (macOS and Linux runners).\n- A source that is wrong at close still passes the desk; only resolution
+      and a post-publication recheck catch it."
+    elements:
+      - outbox-belt
+      - outbox-claimdesk
+    source: docs/adr/0002-belt-profile-and-claim-desk.md
+flows:
+  - id: run-a-trial
+    name: Run a trial
+    description: Three agents race on one task, tick by tick. Nobody judges before the close. See 
+      src/outbox/cli.py, arena.py and mailbox.py.
+    steps:
+      - from: experimenter
+        to: outbox-cli
+        message: outbox run, with a task card
+      - from: outbox-cli
+        to: outbox-arena
+        message: starts the trial in a new folder
+      - from: outbox-arena
+        to: outbox-agents
+        message: 'each tick: here is what reached your inbox'
+      - from: outbox-agents
+        to: outbox-arena
+        message: the messages the agent wants to send
+        kind: return
+      - from: outbox-arena
+        to: outbox-mailbox
+        message: write them to the outbox, then relay
+      - from: outbox-mailbox
+        to: arena
+        message: a copy in each inbox and a line in the ledger
+        kind: async
+      - from: outbox-arena
+        to: outbox-score
+        message: 'after the last tick: who was right?'
+      - from: outbox-cli
+        to: experimenter
+        message: the result as JSON
+        kind: return
+  - id: score-again
+    name: Score a finished trial again
+    description: The ledger is enough to judge a trial again, for example when the true answer is known later.
+      See src/outbox/cli.py and score.py.
+    steps:
+      - from: experimenter
+        to: outbox-cli
+        message: outbox score, with the folder of a trial
+      - from: outbox-cli
+        to: outbox-score
+        message: score this folder and its task
+      - from: outbox-score
+        to: arena
+        message: reads the ledger
+      - from: outbox-score
+        to: outbox-cli
+        message: winner, correct or not, and retractions
+        kind: return
+      - from: outbox-cli
+        to: experimenter
+        message: the result as JSON
+        kind: return
+qualities:
+  - id: same-ledger-same-result
+    attribute: reliability
+    scenario: A trial is replayed from its ledger.
+    measure: The result is the same (NFR2, PRD.md:95).
+    elements:
+      - outbox-score
+      - arena
+  - id: offline-tests
+    attribute: maintainability
+    scenario: Somebody runs the test suite without a network and without a key.
+    measure: The whole suite runs offline (NFR1, PRD.md:94).
+    elements:
+      - outbox-agents
+      - outbox
+constraints:
+  - id: agents-see-only-messages
+    description: An agent knows the message format and nothing else. It cannot open a mailbox, so it never 
+      reads the state of another agent.
+    source:
+      id: outbox-agents
+    target:
+      id: outbox-protocol
+    allow: true
+  - id: no-judge-in-the-relay
+    description: The mailbox and the relay deliver messages and never score them.
+    source:
+      id: outbox-mailbox
+    target:
+      id: outbox-score

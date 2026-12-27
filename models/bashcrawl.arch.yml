@@ -1,0 +1,602 @@
+schema: arch-model/v1
+name: bashcrawl
+description: Learn real terminal skills by playing a fantasy dungeon crawl in your shell or in a free browser 
+  trainer.
+owner: Amr
+elements:
+  - id: bashcrawl
+    kind: system
+    type: system
+    name: bashcrawl
+    description: Learn real terminal skills by playing a fantasy dungeon crawl in your shell or in a free 
+      browser trainer.
+    url: https://bamr87.github.io/bashcrawl/
+  - id: bamr87-bamr87
+    kind: system
+    type: system
+    name: bamr87/bamr87
+    external: true
+    design: hub
+    description: "The fleet's hub: shared workflows, standards and the registry of projects."
+  - id: ci
+    kind: container
+    type: pipeline
+    name: CI
+    description: 'GitHub Actions: tests, and the deploy of the web trainer to Azure and GitHub Pages.'
+    technology: GitHub Actions
+    parent: bashcrawl
+    zone: private
+  - id: wf-azure-swa
+    kind: component
+    type: pipeline
+    name: Azure Static Web Apps
+    description: Runs on pull_request, push, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/azure-swa.yml
+  - id: wf-blank-slate-audit
+    kind: component
+    type: pipeline
+    name: Blank-Slate Audit
+    description: Runs on schedule, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/blank-slate-audit.yml
+  - id: wf-ci
+    kind: component
+    type: pipeline
+    name: CI
+    description: Runs on push, pull_request.
+    parent: ci
+    source: .github/workflows/ci.yml
+  - id: wf-claude
+    kind: component
+    type: pipeline
+    name: Claude
+    description: Runs on issue_comment, pull_request_review_comment, pull_request_review, issues.
+    parent: ci
+    source: .github/workflows/claude.yml
+  - id: wf-conformance
+    kind: component
+    type: pipeline
+    name: Conformance
+    description: Runs on pull_request, push.
+    parent: ci
+    source: .github/workflows/conformance.yml
+  - id: wf-markdown-oneline
+    kind: component
+    type: pipeline
+    name: markdown-oneline
+    description: Runs on pull_request, push.
+    parent: ci
+    source: .github/workflows/markdown-oneline.yml
+  - id: wf-pages
+    kind: component
+    type: pipeline
+    name: GitHub Pages
+    description: Runs on push, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/pages.yml
+  - id: wf-pr-review
+    kind: component
+    type: pipeline
+    name: PR review
+    description: Runs on workflow_run.
+    parent: ci
+    source: .github/workflows/pr-review.yml
+  - id: wf-release
+    kind: component
+    type: pipeline
+    name: Release
+    description: Runs on push, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/release.yml
+  - id: wf-verify
+    kind: component
+    type: pipeline
+    name: Verify
+    description: Runs on pull_request, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/verify.yml
+  - id: playtest
+    kind: container
+    type: cli
+    name: playtest
+    description: MCP server and runner that let an agent play the real game in a sandboxed terminal, record it
+      and score it.
+    technology: Python
+    parent: bashcrawl
+    source: src/playtest
+    tags:
+      - dev
+    zone: private
+  - id: playtest-agent
+    kind: component
+    type: module
+    name: agent
+    description: Direct sandbox CLI for an AI agent (or a human) playing Bashcrawl.
+    technology: Python
+    parent: playtest
+    source: src/playtest/agent.py
+  - id: playtest-bash_session
+    kind: component
+    type: module
+    name: bash_session
+    description: A persistent interactive-bash REPL that plays the sandboxed game.
+    technology: Python
+    parent: playtest
+    source: src/playtest/bash_session.py
+  - id: playtest-components
+    kind: component
+    type: module
+    name: components
+    technology: TypeScript
+    parent: playtest
+    source: components/FeedbackButton.tsx
+  - id: playtest-context
+    kind: component
+    type: module
+    name: context
+    description: Structured turn context for agent playtests.
+    technology: Python
+    parent: playtest
+    source: src/playtest/context.py
+  - id: playtest-envfile
+    kind: component
+    type: module
+    name: envfile
+    description: Load a local ``.env`` without adding a dotenv dependency.
+    technology: Python
+    parent: playtest
+    source: src/playtest/envfile.py
+  - id: playtest-grok_runner
+    kind: component
+    type: module
+    name: grok_runner
+    description: Drive a sandboxed Bashcrawl session with the xAI Grok API.
+    technology: Python
+    parent: playtest
+    source: src/playtest/grok_runner.py
+  - id: playtest-harness
+    kind: component
+    type: module
+    name: harness
+    description: Transport-agnostic play session used by the MCP server, agent CLI, and tests.
+    technology: Python
+    parent: playtest
+    source: src/playtest/harness.py
+  - id: playtest-mcp_server
+    kind: component
+    type: module
+    name: mcp_server
+    description: FastMCP server that lets an agent play the real Bashcrawl dungeon.
+    technology: Python
+    parent: playtest
+    source: src/playtest/mcp_server.py
+  - id: playtest-public
+    kind: component
+    type: module
+    name: public
+    technology: TypeScript
+    parent: playtest
+    source: public
+  - id: playtest-recorder
+    kind: component
+    type: module
+    name: recorder
+    description: Server-side instrumentation for blank-slate playtests.
+    technology: Python
+    parent: playtest
+    source: src/playtest/recorder.py
+  - id: playtest-sandbox
+    kind: component
+    type: module
+    name: sandbox
+    description: Throwaway copy of the game tree for isolated, parallel-safe playtests.
+    technology: Python
+    parent: playtest
+    source: src/playtest/sandbox.py
+  - id: playtest-scorer
+    kind: component
+    type: module
+    name: scorer
+    description: Score blank-slate playtest logs into pass/fail gate metrics.
+    technology: Python
+    parent: playtest
+    source: src/playtest/scorer.py
+  - id: playtest-termforge
+    kind: component
+    type: module
+    name: termforge
+    technology: TypeScript
+    parent: playtest
+    source: termforge
+  - id: playtest-verify
+    kind: component
+    type: module
+    name: verify
+    technology: TypeScript
+    parent: playtest
+    source: verify/runner.mjs
+  - id: playtest-web
+    kind: component
+    type: module
+    name: web
+    technology: TypeScript
+    parent: playtest
+    source: web
+  - id: playtest-xai_auth
+    kind: component
+    type: module
+    name: xai_auth
+    description: Resolve an xAI bearer token for playtests.
+    technology: Python
+    parent: playtest
+    source: src/playtest/xai_auth.py
+  - id: learner
+    kind: person
+    type: user
+    name: Learner
+    description: Learns shell commands, in a terminal or in the browser.
+    zone: public
+  - id: ai-player
+    kind: person
+    type: user
+    name: AI player
+    description: An agent that plays the game so its lessons can be scored.
+  - id: azure-swa
+    kind: system
+    type: system
+    name: Azure Static Web Apps
+    description: Serves the browser trainer in production.
+    external: true
+  - id: github-pages
+    kind: system
+    type: system
+    name: GitHub Pages
+    description: Second copy of the browser trainer.
+    external: true
+  - id: posthog
+    kind: system
+    type: system
+    name: PostHog Cloud
+    description: Usage analytics, after a visitor allows them.
+    external: true
+  - id: model-apis
+    kind: system
+    type: system
+    name: Claude and Grok
+    description: Models that play the game in a playtest.
+    external: true
+  - id: game
+    kind: container
+    type: cli
+    name: terminal game
+    description: 'The dungeon itself: folders are rooms, scroll files are lessons and scripts are encounters. Played
+      with plain shell commands.'
+    technology: POSIX shell
+    parent: bashcrawl
+  - id: web
+    kind: container
+    type: webapp
+    name: web trainer
+    description: 'The browser trainer: learn, story, arcade and reference, with an emulated shell. Its data is exported
+      from the game.'
+    technology: TypeScript, React
+    parent: bashcrawl
+    zone: public
+    data: public
+  - id: termforge
+    kind: container
+    type: library
+    name: TermForge
+    description: 'Terminal framework without dependencies: the emulated shell in the browser, and the full-screen
+      and telnet versions.'
+    technology: JavaScript
+    parent: bashcrawl
+relations:
+  - from: playtest-agent
+    to: playtest-harness
+    kind: depends
+    source: src/playtest/agent.py
+  - from: playtest-agent
+    to: playtest-sandbox
+    kind: depends
+    source: src/playtest/agent.py
+  - from: playtest-bash_session
+    to: playtest-sandbox
+    kind: depends
+    source: src/playtest/bash_session.py
+  - from: playtest-envfile
+    to: playtest-sandbox
+    kind: depends
+    source: src/playtest/envfile.py
+  - from: playtest-grok_runner
+    to: playtest-harness
+    kind: depends
+    source: src/playtest/grok_runner.py
+  - from: playtest-grok_runner
+    to: playtest-xai_auth
+    kind: depends
+    source: src/playtest/grok_runner.py
+  - from: playtest-harness
+    to: playtest-bash_session
+    kind: depends
+    source: src/playtest/harness.py
+  - from: playtest-harness
+    to: playtest-context
+    kind: depends
+    source: src/playtest/harness.py
+  - from: playtest-harness
+    to: playtest-recorder
+    kind: depends
+    source: src/playtest/harness.py
+  - from: playtest-harness
+    to: playtest-sandbox
+    kind: depends
+    source: src/playtest/harness.py
+  - from: playtest-mcp_server
+    to: playtest-harness
+    kind: depends
+    source: src/playtest/mcp_server.py
+  - from: playtest-web
+    to: playtest-components
+    kind: depends
+    source: web/src/chrome/Feedback.tsx
+  - from: playtest-xai_auth
+    to: playtest-envfile
+    kind: depends
+    source: src/playtest/xai_auth.py
+  - from: wf-ci
+    to: bamr87-bamr87
+    label: standard-ci.yml
+    source: .github/workflows/ci.yml
+  - from: wf-conformance
+    to: bamr87-bamr87
+    label: fleet-conformance.yml
+    source: .github/workflows/conformance.yml
+  - from: wf-pr-review
+    to: bamr87-bamr87
+    label: pr-review.yml
+    source: .github/workflows/pr-review.yml
+  - from: wf-release
+    to: bamr87-bamr87
+    label: release-please.yml
+    source: .github/workflows/release.yml
+  - from: wf-verify
+    to: bamr87-bamr87
+    label: fleet-verify.yml
+    source: .github/workflows/verify.yml
+  - from: learner
+    to: game
+    label: plays in a terminal
+    technology: Shell
+  - from: learner
+    to: web
+    label: plays in the browser
+    technology: HTTPS
+    encrypted: true
+  - from: ai-player
+    to: playtest
+    kind: calls
+    label: starts, observes and types commands
+    technology: MCP over stdio
+  - from: playtest
+    to: game
+    kind: calls
+    label: runs it in a sandbox
+    technology: Pseudo-terminal
+  - from: playtest
+    to: model-apis
+    kind: calls
+    label: asks for the next move
+    technology: HTTPS
+    encrypted: true
+  - from: web
+    to: game
+    kind: depends
+    label: takes rooms and lessons at build time
+    technology: JSON export
+  - from: web
+    to: termforge
+    kind: depends
+    label: emulated shell
+    technology: JavaScript
+  - from: web
+    to: posthog
+    kind: calls
+    label: sends events, after consent
+    technology: HTTPS
+    encrypted: true
+  - from: web
+    to: azure-swa
+    label: is served by
+  - from: web
+    to: github-pages
+    label: is also served by
+  - from: ci
+    to: azure-swa
+    kind: calls
+    label: deploys
+    technology: HTTPS
+    encrypted: true
+    authenticated: true
+  - from: ci
+    to: github-pages
+    kind: calls
+    label: deploys
+    technology: HTTPS
+    encrypted: true
+  - from: ci
+    to: web
+    label: builds and tests the trainer
+    technology: make web-test
+  - from: wf-release
+    to: wf-azure-swa
+    kind: publishes
+    label: starts it for the new version
+    technology: workflow_dispatch
+views:
+  - id: landscape
+    name: Landscape
+    kind: landscape
+  - id: containers
+    name: Containers
+  - id: ci-components
+    name: CI components
+    kind: component
+    scope: ci
+  - id: playtest-components
+    name: playtest components
+    kind: component
+    scope: playtest
+decisions:
+  - id: record-architecture-decisions
+    title: Record architecture decisions
+    status: accepted
+    context: Decisions that are hard to reverse (stack, data model, security model, public interfaces) get 
+      made in issues, PR threads and chat, and the reasoning is lost. New contributors, human or agent, then 
+      re-open settled questions or undo them by accident.
+    options:
+      - '**A single `DECISIONS.md` log** — harder to link, review and supersede one decision at a time.'
+      - '**Decisions in issues only** — not versioned with the code, and lost when the tracker changes.'
+    decision: Record every such decision as an Architecture Decision Record in `docs/adr/NNNN-slug.md`, in the
+      fleet format (decision D2 of the bamr87 SDLC harmonization), indexed in `docs/adr/README.md`, and merged
+      in or before the PR that implements it. `AGENTS.md § Conventions` points here.
+    consequences: "- The reason behind each lasting choice is one link away.\n- Agents can check a proposed change
+      against accepted ADRs before making it.\n\n- A small writing cost on the PRs that need an ADR."
+    source: docs/adr/0001-record-architecture-decisions.md
+  - id: host-production-on-azure-static-web-apps
+    title: Host production on Azure Static Web Apps
+    status: accepted
+    date: '2026-11-19'
+    context: "The web trainer is a static Vite build, deployed until now only to GitHub Pages at a project path
+      (`bamr87.github.io/bashcrawl`) by `.github/workflows/pages.yml`. Three things about Pages stand in the way
+      of running it as a production site on its own domain:\n\n- **No response headers.** Pages cannot send a `Content-Security-Policy`,
+      `Permissions-Policy` or cache rules. The fleet standard asks for security headers on every HTML response (UPS-OPS-23)
+      and offers `<meta>` tags as the most a Pages site can do, which covers neither `frame-ancestors` nor caching.
+      The site is about to load a third-party analytics library, which is exactly when a real policy matters."
+    options:
+      - '**Stay on GitHub Pages** — free and already working, but it cannot send headers, has no previews or staging,
+        and has a soft bandwidth limit with nothing beyond it. Kept as the fallback, not as production.'
+      - '**Cloudflare Pages** — it does offer custom headers (a `_headers` file), a preview per branch and generous
+        bandwidth, so it meets the same needs.'
+      - "**Azure Static Web Apps' own GitHub integration** (a linked repository, the generated workflow, the Oryx
+        build and a stored `AZURE_STATIC_WEB_APPS_API_TOKEN`) — rejected for a long-lived secret in GitHub and a
+        build that Azure, not `make web-test`, would run."
+    decision: "Production is hosted on **Azure Static Web Apps** behind a custom domain. GitHub Pages stays exactly
+      as it is, as the fallback, until the domain has been cut over and proven.\n\n- `infra/azure/main.bicep` and
+      `parameters.prod.json` define one Static Web App, on the Free plan to begin with; the plan is a parameter
+      (`sku`), and docs/deploy.md says when to move to Standard."
+    consequences: "- Real response headers: a hash-based Content-Security-Policy, HSTS, `nosniff`, a referrer policy
+      and a permissions policy, plus cache rules that tell hashed files from the engine scripts that keep their
+      names.\n- Every pull request that changes the site gets a URL to try it at, and `main` has a staging copy,
+      before anything reaches production.\n- Production ships from a release tag, behind a reviewer, and rollback
+      is deploying the previous tag with the same workflow.\n- The deploy checks the live build, so \"green\" means
+      the site answers and is the commit that was built."
+    elements:
+      - playtest-web
+      - wf-azure-swa
+      - wf-pages
+    source: docs/adr/0002-host-production-on-azure-static-web-apps.md
+  - id: measure-usage-with-posthog-behind-consent
+    title: Measure usage with PostHog, behind explicit consent
+    date: '2026-11-19'
+    context: "The web trainer is gaining traffic and the PRD's success metrics (course completion, return rate)
+      had no data source: nothing was measured at all. Deciding what to improve needs to know where learners stop,
+      which commands fail and what breaks. At the same time the project's first mission is transparency for learners,
+      educators and the public, many visitors are students, and the site has never asked for an account or set a
+      cookie. Whatever is added must not change that."
+    options:
+      - '**PostHog cookieless mode without a banner** — measures everyone, but sends events before any choice is
+        made, which UPS-FE-24 forbids and the mission argues against.'
+      - '**A cookieless aggregate counter (Plausible, GoatCounter)** — simpler and banner-free, but has no funnels,
+        replay, surveys, flags or error tracking, and is not the fleet standard.'
+      - '**Server logs only** — the site is static; logs show requests, not what happens inside the emulator.'
+      - "**No analytics** — keeps the status quo and leaves the PRD's metrics unmeasurable."
+    decision: "Product analytics is PostHog, as the fleet standard names (UPS-OPS-14), with these constraints built
+      into the code under `web/src/analytics/`:\n\n- **Opt-in only.** Nothing is sent, and `posthog-js` is not downloaded,
+      until the visitor allows analytics. The library is a dynamically imported chunk that `client.ts` loads on
+      consent. A refusal sends nothing: PostHog's cookieless \"on reject\" counting is deliberately not used."
+    consequences: "- The PRD's metrics become measurable, with a funnel from the home page to a completed quest
+      or lesson.\n- Visitors can read exactly what is collected, in the app and in the repository, and the build
+      cannot send an undeclared event.\n- A visitor who does not consent costs nothing: no request, no extra JavaScript.\n\
+      \n- Opt-in consent means the data is a sample of consenting visitors, skewed away from privacy-conscious users
+      and anyone with GPC enabled. Totals undercount; rates and funnels are still useful."
+    elements:
+      - playtest-web
+    source: docs/adr/0003-measure-usage-with-posthog-behind-consent.md
+flows:
+  - id: release-the-trainer
+    name: A release reaches production
+    description: 'A pull request gets a preview and main goes to staging in the same way. Only a named version goes
+      to production. Files: .github/workflows/release.yml, .github/workflows/azure-swa.yml, scripts/verify_deploy.py.'
+    steps:
+      - from: wf-release
+        to: wf-azure-swa
+        message: deploy the tag that was just made
+        kind: async
+      - from: wf-azure-swa
+        to: web
+        message: exports the game's data, builds and tests
+      - from: web
+        to: game
+        message: takes rooms and lessons from the dungeon
+      - from: wf-azure-swa
+        to: azure-swa
+        message: signs in, then uploads the static files
+      - from: wf-azure-swa
+        to: azure-swa
+        message: asks the live site for its version and health
+      - from: learner
+        to: web
+        message: plays in the browser
+  - id: agent-playtest
+    name: An agent plays the game and is scored
+    description: 'The game runs in a copy that is thrown away. Files: src/playtest/mcp_server.py, harness.py, sandbox.py,
+      bash_session.py and scorer.py.'
+    steps:
+      - from: ai-player
+        to: playtest
+        message: bashcrawl_start
+      - from: playtest-harness
+        to: playtest-sandbox
+        message: copies the game to a folder of its own
+      - from: playtest
+        to: game
+        message: starts the game in a terminal
+      - from: ai-player
+        to: playtest
+        message: bashcrawl_command with one shell command
+      - from: playtest
+        to: game
+        message: types it and waits for the prompt
+      - from: playtest
+        to: ai-player
+        message: what the terminal shows
+        kind: return
+      - from: playtest-harness
+        to: playtest-recorder
+        message: records the turn, for the score at the end
+qualities:
+  - id: playable-from-scratch
+    attribute: interaction
+    scenario: An agent that knows nothing about the game plays it.
+    measure: The median player reaches at least 3 rooms (src/playtest/scorer.py:127).
+    elements:
+      - game
+      - playtest
+  - id: command-answers
+    attribute: reliability
+    scenario: A command in the sandbox does not end.
+    measure: The harness stops waiting after 12 seconds (src/playtest/bash_session.py:63).
+    elements:
+      - playtest
+constraints:
+  - id: terminal-framework-alone
+    description: TermForge has no dependencies, so it does not know the game or the site (AGENTS.md, What this
+      repo is).
+    source:
+      id: termforge
+  - id: game-is-plain-shell
+    description: The dungeon is pure shell without dependencies (AGENTS.md, What this repo is).
+    source:
+      id: game
