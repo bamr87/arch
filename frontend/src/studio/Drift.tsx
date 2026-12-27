@@ -1,8 +1,8 @@
 import { useMutation } from '@tanstack/react-query';
 import { useState } from 'react';
+import { toast } from 'sonner';
 import { api, type Code, type Difference, type Drift } from '../lib/api';
 import { explain } from '../lib/http';
-import { adopt } from '../lib/model';
 import { useModel, useStudio } from '../lib/store';
 import { Button, Problem } from '../ui/ui';
 import { CodeSource } from './CodeSource';
@@ -33,19 +33,25 @@ export function DriftPage() {
   const model = useModel();
   const { edit } = useStudio();
   const [code, setCode] = useState<Code | null>(null);
+  // Kept apart from the request, so the list stays in place while the next comparison runs.
+  const [result, setResult] = useState<Drift | null>(null);
   const compare = useMutation({
     mutationFn: (code: Code) => api.drift(useStudio.getState().model ?? model, code),
+    onSuccess: setResult,
+    onError: () => setResult(null),
   });
-  const result: Drift | undefined = compare.data;
 
-  const take = (items: Difference[]) => {
-    if (!result || !code) return;
-    // Elements first, so that relations and entities find both ends.
-    const order = ['element', 'entity', 'relation', 'operation'];
-    const sorted = [...items].sort((a, b) => order.indexOf(a.what) - order.indexOf(b.what));
-    edit((m) => sorted.forEach((d) => adopt(m, result.found, d)));
-    compare.mutate(code);
-  };
+  const adopt = useMutation({
+    mutationFn: ({ found, items }: { found: Drift['found']; items: Difference[] }) =>
+      api.adopt(useStudio.getState().model ?? model, found, items),
+    onSuccess: (next) => {
+      edit((m) => Object.assign(m, next));
+      if (code) compare.mutate(code);
+    },
+    onError: (e) => toast.error('The design was not changed', { description: explain(e) }),
+  });
+  const busy = adopt.isPending || compare.isPending;
+  const take = (items: Difference[]) => result && adopt.mutate({ found: result.found, items });
 
   return (
     <Page>
@@ -93,12 +99,16 @@ export function DriftPage() {
                       </h3>
                       <p className="text-[13px] text-dim">{g.note}</p>
                     </div>
-                    {items.length > 1 && <Button onClick={() => take(items)}>{g.action}, all of them</Button>}
+                    {items.length > 1 && (
+                      <Button disabled={busy} onClick={() => take(items)}>
+                        {g.action}, all of them
+                      </Button>
+                    )}
                   </div>
                   <ul className="rounded-md border bg-panel">
                     {items.map((d) => (
                       <li
-                        key={`${d.what}/${d.id}`}
+                        key={`${d.what}/${d.id}/${d.field}`}
                         className="flex flex-wrap items-center gap-3 border-b px-4 py-2 text-[13px] last:border-0"
                       >
                         <span className="w-20 text-xs text-dim">{d.what}</span>
@@ -108,6 +118,7 @@ export function DriftPage() {
                         </span>
                         <Button
                           variant="ghost"
+                          disabled={busy}
                           aria-label={`${g.action}: ${d.message}`}
                           onClick={() => take([d])}
                         >

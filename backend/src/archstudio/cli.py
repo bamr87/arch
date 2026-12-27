@@ -8,14 +8,17 @@ from __future__ import annotations
 
 import asyncio
 import json
+import os
 import sys
 from pathlib import Path
 from typing import Annotated, Any
 
 import typer
+from pydantic import TypeAdapter, ValidationError
 
 from . import __version__, checks
 from .config import settings
+from .edit import Edit, EditError, apply
 from .extract import EXTRACTORS, SourceTree, extract_path
 from .generate import GENERATORS, CannotGenerate, File, generate
 from .model import Model, ModelError, json_schema
@@ -135,6 +138,33 @@ def check(
 
 
 @app.command()
+def edit(
+    model: ModelFile,
+    edits: Annotated[Path, typer.Argument(help="A JSON list of edits, or - for standard input.")] = Path("-"),
+    dry_run: Annotated[bool, typer.Option(help="Print the result and leave the file alone.")] = False,
+) -> None:
+    """Change parts of a model from a list of edits, keeping its references valid and its comments."""
+    before = _read(model)
+    try:
+        text = sys.stdin.read() if str(edits) == "-" else edits.read_text(encoding="utf-8")
+        after = apply(before, TypeAdapter(list[Edit]).validate_json(text))
+    except OSError as e:
+        raise _fail(f"{edits}: {e.strerror}") from e
+    except ValidationError as e:
+        raise _fail("\n".join(f"{'.'.join(map(str, p['loc']))}: {p['msg']}" for p in e.errors())) from e
+    except EditError as e:
+        raise _fail(str(e)) from e
+    except ModelError as e:
+        raise _fail("\n".join(f"{p.field}: {p.message}" for p in e.problems)) from e
+    out = dumps(after, model.read_text(encoding="utf-8"))
+    if dry_run:
+        typer.echo(out, nl=False)
+    else:
+        model.write_text(out, encoding="utf-8")
+        typer.echo(str(model), err=True)
+
+
+@app.command()
 def threats(model: ModelFile, as_json: Json = False) -> None:
     """List the STRIDE threats on every trust boundary."""
     found = checks.threats(_read(model))
@@ -150,16 +180,25 @@ def drift(
     model: ModelFile,
     folder: Annotated[Path, typer.Argument(help="The code to compare with.")] = Path("."),
     only: Annotated[list[str] | None, typer.Option(help="Extractor to use. Repeatable.")] = None,
+    take: Annotated[bool, typer.Option(help="Write the code's side of every difference into the model.")] = False,
     as_json: Json = False,
 ) -> None:
     """Compare a model with the code it describes. Exits 1 when they disagree."""
+    from .drift import adopt
     from .drift import drift as run
 
     if not folder.is_dir():
         raise _fail(f"{folder} is not a folder")
     if only and (unknown := set(only) - set(EXTRACTORS)):
         raise _fail(f"no extractor is called {', '.join(sorted(unknown))}")
-    d = run(_read(model), SourceTree(root=folder), only)
+    design, code = _read(model), SourceTree(root=folder)
+    d = run(design, code, only)
+    if take:
+        # Relations of an element show up once the element is there, so it takes a few rounds.
+        while d.differences and (changed := adopt(design, d.found, d.differences)) != design:
+            design = changed
+            d = run(design, code, only)
+        model.write_text(dumps(design, model.read_text(encoding="utf-8")), encoding="utf-8")
     for w in d.warnings:
         typer.echo(f"warning: {w}", err=True)
     if as_json:
@@ -296,14 +335,23 @@ def serve(
     """Run the studio."""
     import uvicorn
 
+    # The server makes its own settings, maybe in another process. This is how they learn the address.
+    os.environ.setdefault("ARCH_PUBLIC_URL", f"http://127.0.0.1:{port}")
+    settings.cache_clear()
     typer.echo(f"arch studio on http://{host}:{port}, models in {settings().models_dir}", err=True)
     uvicorn.run("archstudio.app:create_app", factory=True, host=host, port=port, reload=reload, log_level="warning")
 
 
 @app.command()
-def mcp() -> None:
-    """Run the MCP server on standard input and output, for AI agents."""
+def mcp(
+    read_only: Annotated[bool, typer.Option("--read-only", help="Agents can look, and save nothing.")] = False,
+) -> None:
+    """Run the MCP server on standard input and output, for AI agents. A running studio also has it at /mcp."""
     from .mcp_server import server
+
+    if read_only:
+        os.environ["ARCH_READ_ONLY"] = "true"
+        settings.cache_clear()
 
     server.run()
 

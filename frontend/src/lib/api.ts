@@ -68,6 +68,7 @@ export const api = {
     return all;
   },
   model: (id: string) => request<Stored>(at(id)),
+  revision: async (id: string) => (await request<Full<S['Revision']>>(`${at(id)}/revision`)).revision,
   create: (id: string, model: Model) => post<Stored>('/models', { id, model }),
   save: (id: string, model: Model, revision: string) =>
     request<Stored>(at(id), { method: 'PUT', body: model, headers: { 'If-Match': revision } }),
@@ -90,6 +91,8 @@ export const api = {
   folders: (path: string) => request<{ items: string[] }>(`${V1}/folders?path=${encodeURIComponent(path)}`),
   extract: (code: Code) => post<Extraction>('/extractions', code),
   drift: (model: Model, code: Code) => post<Drift>('/drift', { ...code, model }),
+  adopt: (model: Model, found: Model, differences: Difference[]) =>
+    post<Model>('/adoptions', { model, found, differences }),
 
   generators: async () => (await request<{ items: Generator[] }>(`${V1}/generators`)).items,
   extractors: async () => (await request<{ items: Extractor[] }>(`${V1}/extractors`)).items,

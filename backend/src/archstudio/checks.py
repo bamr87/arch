@@ -7,7 +7,7 @@ guesses. There is no overall score, because a number would hide which finding ma
 
 from __future__ import annotations
 
-from collections import defaultdict
+from collections import defaultdict, deque
 from collections.abc import Callable, Iterator
 from typing import Literal
 
@@ -66,6 +66,15 @@ def run(model: Model) -> list[Finding]:
     return sorted(out, key=lambda f: (f.accepted is not None, order[f.severity], f.rule, f.elements))
 
 
+def open_counts(model: Model) -> dict[str, int]:
+    """How many findings of each severity nobody has accepted."""
+    counts: dict[str, int] = {}
+    for f in run(model):
+        if f.accepted is None:
+            counts[f.severity] = counts.get(f.severity, 0) + 1
+    return counts
+
+
 def _constraints(model: Model, index: Index) -> Iterator[Finding]:
     for c in model.constraints:
         for r in model.relations:
@@ -100,10 +109,13 @@ def _cycle(model: Model, index: Index) -> Iterator[Found]:
         if r.kind in kinds and index.by_id[r.from_].parent == index.by_id[r.to].parent:
             graph[r.from_].add(r.to)
     for group in _components(graph):
-        names = " → ".join(index.by_id[i].name for i in group)
+        loop = _shortest_loop(graph, group)
+        names = " → ".join(index.by_id[i].name for i in [*loop, loop[0]])
         yield (
             group,
-            f"{names} depend on each other",
+            f"{len(group)} parts depend on each other. The shortest loop is {names}"
+            if len(group) > len(loop)
+            else f"{names} is a loop",
             "Move what they share into a third part, or invert one side.",
             None,
         )
@@ -149,6 +161,25 @@ def _components(graph: dict[str, set[str]]) -> list[list[str]]:
                 if len(group) > 1:
                     out.append(sorted(group))
     return out
+
+
+def _shortest_loop(graph: dict[str, set[str]], group: list[str]) -> list[str]:
+    """A way round that exists, the shortest there is: the easiest one to cut."""
+    inside, best = set(group), []
+    for start in group:
+        came: dict[str, str] = {}
+        queue = deque([start])
+        while queue and start not in came:
+            node = queue.popleft()
+            for nxt in sorted(graph.get(node, set()) & inside - came.keys()):
+                came[nxt] = node
+                queue.append(nxt)
+        path = [came[start]]
+        while path[-1] != start:
+            path.append(came[path[-1]])
+        if not best or len(path) < len(best):
+            best = path[::-1]
+    return best
 
 
 @rule(

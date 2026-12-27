@@ -11,6 +11,8 @@ import logging
 import re
 import uuid
 import zipfile
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Annotated, Any, Literal
 
@@ -18,13 +20,15 @@ from fastapi import FastAPI, Header, Query, Request, Response
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse
+from mcp.server.transport_security import TransportSecuritySettings
 from pydantic import BaseModel, Field
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from . import __version__, checks, library
+from . import __version__, checks, library, mcp_server
 from .config import NoFolder, Settings, settings
-from .drift import Drift, drift
+from .drift import Difference, Drift, adopt, drift
+from .edit import Edit, EditError, apply
 from .extract import EXTRACTORS, Extraction, Extractor, SourceTree, extract
 from .generate import GENERATORS, CannotGenerate, File, Generator, generate
 from .model import Model, ModelError, View, json_schema
@@ -105,6 +109,22 @@ class Checked(BaseModel):
     threats: list[checks.Threat]
 
 
+class Change(BaseModel):
+    model: Model
+    edits: list[Edit]
+
+
+class Adopt(BaseModel):
+    model: Model
+    found: Model = Field(description="What the code says, as the comparison returned it.")
+    differences: list[Difference]
+
+
+class Revision(BaseModel):
+    id: str
+    revision: str
+
+
 class Generate(BaseModel):
     model: Model
     generator: str
@@ -155,7 +175,15 @@ def create_app(config: Settings | None = None) -> FastAPI:
     config = config or settings()
     space = Workspace(config.models_dir)
     shelf = library.pages(config.library_dir)
+    agents = mcp_server.build(lambda: config)
+
+    @asynccontextmanager
+    async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+        async with agents.session_manager.run():
+            yield
+
     app = FastAPI(
+        lifespan=lifespan,
         title="arch studio",
         version=__version__,
         description="Architecture as code: one model, extracted from code, checked, drawn and generated.",
@@ -225,6 +253,10 @@ def create_app(config: Settings | None = None) -> FastAPI:
     async def conflict(request: Request, e: Conflict) -> Response:
         return _envelope(request, 409, "model.conflict", str(e))
 
+    @app.exception_handler(EditError)
+    async def cannot_edit(request: Request, e: EditError) -> Response:
+        return _envelope(request, 422, "edit.not_possible", str(e))
+
     @app.exception_handler(CannotGenerate)
     async def cannot(request: Request, e: CannotGenerate) -> Response:
         return _envelope(request, 422, "generate.not_possible", str(e))
@@ -270,10 +302,6 @@ def create_app(config: Settings | None = None) -> FastAPI:
             if isinstance(m, ModelError):
                 rows.append(Summary(id=id, name=id, error=str(m)))
                 continue
-            counts: dict[str, int] = {}
-            for f in checks.run(m):
-                if f.accepted is None:
-                    counts[f.severity] = counts.get(f.severity, 0) + 1
             rows.append(
                 Summary(
                     id=id,
@@ -282,7 +310,7 @@ def create_app(config: Settings | None = None) -> FastAPI:
                     elements=len(m.elements),
                     relations=len(m.relations),
                     decisions=len(m.decisions),
-                    findings=counts,
+                    findings=checks.open_counts(m),
                 )
             )
         return Summaries(items=rows, next_cursor=ids[limit - 1] if len(ids) > limit else None)
@@ -309,6 +337,11 @@ def create_app(config: Settings | None = None) -> FastAPI:
         writable()
         space.delete(model_id)
 
+    @app.get("/api/v1/models/{model_id}/revision", tags=["models"])
+    def read_revision(model_id: str) -> Revision:
+        """Enough to notice that somebody else saved."""
+        return Revision(id=model_id, revision=revision(space.text(model_id)))
+
     @app.get("/api/v1/models/{model_id}/text", tags=["models"])
     def read_text(model_id: str) -> StoredText:
         text = space.text(model_id)
@@ -331,6 +364,16 @@ def create_app(config: Settings | None = None) -> FastAPI:
     def format_model(model: Model, like: str = "") -> Text:
         """A model to YAML. With `like`, the comments and order of that saved model are kept."""
         return Text(text=dumps(_valid(model), space.text(like) if like else None))
+
+    @app.post("/api/v1/edits", tags=["model"])
+    def edit_model(body: Change) -> Model:
+        """The model with these edits applied, every reference still valid."""
+        return apply(_valid(body.model), body.edits)
+
+    @app.post("/api/v1/adoptions", tags=["model"])
+    def adopt_differences(body: Adopt) -> Model:
+        """The model with the code's side of these differences taken over."""
+        return adopt(_valid(body.model), body.found, body.differences)
 
     @app.post("/api/v1/pictures", tags=["model"])
     def draw(body: Draw) -> Picture:
@@ -375,13 +418,7 @@ def create_app(config: Settings | None = None) -> FastAPI:
     @app.get("/api/v1/folders", tags=["extract"])
     def folders(path: str = "") -> Folders:
         """Folders the server may read code from: the roots, or what is inside one of them."""
-        if not path:
-            return Folders(items=[r.name for r in config.source_roots])
-        base = config.folder(path)
-        found = sorted(
-            p.name for p in base.iterdir() if p.is_dir() and not p.name.startswith(".") and not p.is_symlink()
-        )
-        return Folders(items=[f"{path.strip('/')}/{n}" for n in found if n != "node_modules"])
+        return Folders(items=config.folders(path))
 
     @app.post("/api/v1/extractions", tags=["extract"])
     def extract_model(source: Source) -> Extraction:
@@ -425,6 +462,16 @@ def create_app(config: Settings | None = None) -> FastAPI:
             if (p.section, p.id) == (section, page_id):
                 return p
         raise Fault(404, "library.not_found", f"The library has no {section} page called '{page_id}'")
+
+    # The agents' door, on the same port. Host names and origins are checked above, for every path alike.
+    agent_app = agents.streamable_http_app(
+        streamable_http_path="/mcp",
+        json_response=True,
+        stateless_http=True,
+        max_request_body_size=config.max_body_mb * 1_000_000,
+        transport_security=TransportSecuritySettings(enable_dns_rebinding_protection=False),
+    )
+    app.router.routes.extend(agent_app.routes)
 
     _mount_studio(app, config.static_dir)
     return app

@@ -15,7 +15,7 @@ elements:
     kind: system
     type: system
     name: AI agent
-    description: Reads and judges designs over MCP. Proposes YAML and never saves.
+    description: 'Does over MCP what a person does in the studio: reads, judges, draws, changes and generates designs.'
     external: true
     zone: private
   - id: arch
@@ -185,7 +185,7 @@ elements:
     kind: component
     type: module
     name: mcp_server
-    description: The same abilities as read-only tools for AI agents.
+    description: Everything the studio can do, as tools, resources and prompts for AI agents.
     technology: Python
     parent: archstudio
     tags:
@@ -274,6 +274,16 @@ elements:
     parent: arch
     zone: private
     data: public
+  - id: archstudio-edit
+    kind: component
+    type: module
+    name: edit
+    description: Changes to a model, as data. Every reference stays valid, and all edits apply or none.
+    technology: Python
+    parent: archstudio
+    source: backend/src/archstudio/edit.py
+    tags:
+      - core
 relations:
   - from: arch-web-main
     to: arch-web-lib
@@ -488,8 +498,8 @@ relations:
   - from: agent
     to: archstudio-mcp_server
     kind: calls
-    label: reads and checks designs
-    technology: MCP over stdio
+    label: works on designs
+    technology: MCP over stdio or HTTP
   - from: arch-web
     to: archstudio-app
     kind: calls
@@ -510,6 +520,50 @@ relations:
   - from: ci
     to: archstudio-cli
     label: check, drift, generate --check
+  - from: archstudio-app
+    to: archstudio-mcp_server
+    kind: depends
+    source: backend/src/archstudio/app.py
+  - from: archstudio-drift
+    to: archstudio-store
+    kind: depends
+    source: backend/src/archstudio/drift.py
+  - from: archstudio-mcp_server
+    to: archstudio-views
+    kind: depends
+    source: backend/src/archstudio/mcp_server.py
+  - from: archstudio-app
+    to: archstudio-edit
+    kind: depends
+    source: backend/src/archstudio/app.py
+  - from: archstudio-cli
+    to: archstudio-edit
+    kind: depends
+    source: backend/src/archstudio/cli.py
+  - from: archstudio-drift
+    to: archstudio-edit
+    kind: depends
+    source: backend/src/archstudio/drift.py
+  - from: archstudio-edit
+    to: archstudio-checks
+    kind: depends
+    source: backend/src/archstudio/edit.py
+  - from: archstudio-edit
+    to: archstudio-model
+    kind: depends
+    source: backend/src/archstudio/edit.py
+  - from: archstudio-edit
+    to: archstudio-store
+    kind: depends
+    source: backend/src/archstudio/edit.py
+  - from: archstudio-edit
+    to: archstudio-views
+    kind: depends
+    source: backend/src/archstudio/edit.py
+  - from: archstudio-mcp_server
+    to: archstudio-edit
+    kind: depends
+    source: backend/src/archstudio/mcp_server.py
 operations:
   - element: archstudio
     method: POST
@@ -646,6 +700,21 @@ operations:
     path: /{path:path}
     summary: Studio
     source: backend/src/archstudio/app.py:470
+  - element: archstudio
+    method: POST
+    path: /api/v1/adoptions
+    summary: The model with the code's side of these differences taken over.
+    source: backend/src/archstudio/app.py:374
+  - element: archstudio
+    method: POST
+    path: /api/v1/edits
+    summary: The model with these edits applied, every reference still valid.
+    source: backend/src/archstudio/app.py:369
+  - element: archstudio
+    method: GET
+    path: /api/v1/models/{model_id}/revision
+    summary: Enough to notice that somebody else saved.
+    source: backend/src/archstudio/app.py:341
 flows:
   - id: from-code
     name: From code to a design
@@ -832,6 +901,28 @@ decisions:
     decision: '`models/fleet.arch.yml` holds repositories and what they take from each other: shared CI, themes,
       packages, submodules. Workflows, agents and spend stay in the hub.'
     consequences: The two do not compete. Drift names a registered repository that the fleet model lacks.
+  - id: agents-edit
+    title: Let agents do everything a person can, under the same rules
+    status: accepted
+    date: '2026-12-26'
+    context: Agents got read-only tools, and handed YAML to a person who saved it. That made every change a 
+      copy and paste, and part of the studio, such as renaming with all references, existed only in the 
+      browser.
+    options:
+      - Tools that also create, edit, save and delete models.
+      - Read-only tools, and a person who saves.
+      - A separate switch for agents, off by default.
+    decision: "MCP has a tool for every route of the API, and a test fails when a new route has none. An agent's
+      save follows the rules of a person's: into the models folder only, only a valid model, and only over the revision
+      it has read. `ARCH_READ_ONLY`, or `archstudio mcp --read-only`, turns writing off. This replaces the read-only
+      tools of the decision on loopback."
+    consequences: A design can be made and kept true in one conversation. Text in code that an agent reads 
+      could talk it into a bad save, so saves stay in one folder that git reviews, the open studio shows them 
+      at once, and undo takes them back. A deleted file that was never committed is gone.
+    elements:
+      - archstudio-mcp_server
+      - archstudio-edit
+      - agent
 qualities:
   - id: truth
     attribute: maintainability

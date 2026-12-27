@@ -1,4 +1,4 @@
-from archstudio.drift import compare, drift
+from archstudio.drift import adopt, compare, drift
 from archstudio.extract import extract
 from archstudio.extract.common import SourceTree
 from archstudio.model import Model
@@ -55,3 +55,73 @@ def test_a_fleet_without_its_submodules_says_so_and_accuses_nobody():
 
     retired = drift(design, SourceTree(files={"_data/projects.yml": row.replace("%s", "site"), **config}))
     assert {(d.change, d.id) for d in retired.differences} == {("missing", "theme")}
+
+
+CODE = {
+    "docker-compose.yml": """
+services:
+  api: {build: ./api, ports: ["9000:9000"], depends_on: [db]}
+  cache: {image: "redis:8"}
+  db: {image: "postgres:18"}
+""",
+    "api/requirements.txt": "fastapi",
+    "api/app/__init__.py": "",
+    "api/app/main.py": "from . import store\n@app.get('/things')\ndef things(): ...\n",
+    "api/app/store.py": "class Thing(Base):\n    __tablename__ = 'x'\n    id: Mapped[int] = mapped_column(primary_key=True)\n",
+}
+
+
+def settle(design: Model, files: dict[str, str], pick=lambda d: True) -> Model:
+    for _ in range(4):
+        d = drift(design, SourceTree(files=files))
+        if not (chosen := [x for x in d.differences if pick(x)]):
+            break
+        design = adopt(design, d.found, chosen)
+    return design
+
+
+def test_every_difference_can_be_taken_from_the_code():
+    design = extract(SourceTree(files=CODE), "demo").model
+    whole = design.model_copy(deep=True)
+    # The design knows the service under a nicer name, and is behind in every way that drift reports.
+    api = next(e for e in design.elements if e.id == "api")
+    api.port, api.technology = 80, "Go"
+    design.elements = [e for e in design.elements if e.id != "cache"]
+    design.relations = [r for r in design.relations if (r.from_, r.to) != ("api", "db")]
+    design.entities[0].id = design.entities[0].name = "old"
+    design.operations[0].path = "/old"
+    d = drift(design, SourceTree(files=CODE))
+    assert {(x.what, x.change) for x in d.differences} == {
+        ("element", "undocumented"), ("element", "changed"), ("relation", "undocumented"),
+        ("entity", "undocumented"), ("entity", "missing"), ("operation", "undocumented"), ("operation", "missing"),
+    }  # fmt: skip
+    after = settle(design, CODE)
+    assert drift(after, SourceTree(files=CODE)).differences == []
+    assert {e.id for e in after.elements} == {e.id for e in whole.elements}
+
+
+def test_taking_one_difference_leaves_the_others():
+    design = extract(SourceTree(files=CODE), "demo").model
+    api = next(e for e in design.elements if e.id == "api")
+    api.port, api.technology = 80, "Go"
+    after = settle(design, CODE, lambda d: d.field == "port")
+    api = next(e for e in after.elements if e.id == "api")
+    assert (api.port, api.technology) == (9000, "Go")
+
+
+def test_what_is_taken_lands_on_the_renamed_element():
+    design = extract(SourceTree(files=CODE), "demo").model
+    for e in design.elements:
+        e.id = "orders" if e.id == "api" else e.id
+        e.parent = "orders" if e.parent == "api" else e.parent
+        e.name = "API" if e.id == "orders" else e.name
+    design.relations, design.operations, design.views = [], [], []
+    after = settle(design, CODE)
+    assert ("orders", "db") in {(r.from_, r.to) for r in after.relations}
+
+
+def test_a_relation_that_left_the_code_leaves_the_design():
+    design = extract(SourceTree(files=CODE), "demo").model
+    less = {**CODE, "docker-compose.yml": CODE["docker-compose.yml"].replace(", depends_on: [db]", "")}
+    after = settle(design, less)
+    assert ("api", "db") not in {(r.from_, r.to) for r in after.relations}

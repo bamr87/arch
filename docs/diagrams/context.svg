@@ -15,8 +15,8 @@
 <rect class="box compute ext" x="0" y="132" width="208" height="92" rx="6"/>
 <text class="name" x="14" y="158">AI agent</text>
 <text class="sub t-compute" x="14" y="176">system</text>
-<text class="sub" x="14" y="192">Reads and judges designs over</text>
-<text class="sub" x="14" y="208">MCP. Proposes YAML and never …</text>
+<text class="sub" x="14" y="192">Does over MCP what a person does</text>
+<text class="sub" x="14" y="208">in the studio: reads, judges, …</text>
 <rect class="box compute" x="344" y="66" width="208" height="92" rx="6"/>
 <text class="name" x="358" y="92">arch</text>
 <text class="sub t-compute" x="358" y="110">system</text>
@@ -36,8 +36,8 @@
 <text class="sub" x="620" y="83" text-anchor="middle">standard-ci.yml</text>
 <rect class="tag" x="213" y="70" width="126" height="17" rx="3"/>
 <text class="sub" x="276" y="83" text-anchor="middle">draws and checks d…</text>
-<rect class="tag" x="213" y="136" width="126" height="17" rx="3"/>
-<text class="sub" x="276" y="149" text-anchor="middle">reads and checks d…</text>
+<rect class="tag" x="222" y="136" width="107" height="17" rx="3"/>
+<text class="sub" x="276" y="149" text-anchor="middle">works on designs</text>
 <rect class="tag" x="557" y="136" width="126" height="17" rx="3"/>
 <text class="sub" x="620" y="149" text-anchor="middle">text files, by kind</text>
 </svg>

@@ -5,7 +5,8 @@ from __future__ import annotations
 import fnmatch
 import os
 import re
-from collections.abc import Iterable
+from collections.abc import Iterable, Iterator
+from contextlib import contextmanager
 from pathlib import Path, PurePosixPath
 from typing import Any
 
@@ -18,8 +19,11 @@ SKIP_DIRS = frozenset(
         *("__pycache__", ".tox", ".mypy_cache", ".ruff_cache", ".pytest_cache", ".claude"),
     )
 )
+# Folders whose files describe something other than the system: what tests it, and how others might use it.
+ASIDE = re.compile(r"(^|/)(tests?|e2e|__tests__|fixtures|examples?|evidence)/")
 MAX_FILE = 1_000_000
 MAX_FILES = 20_000
+NAME = 120  # the longest name the model takes
 
 
 class SourceTree:
@@ -103,14 +107,31 @@ class Builder:
         if message not in self.warnings:
             self.warnings.append(message)
 
+    @contextmanager
+    def reading(self, path: str) -> Iterator[None]:
+        """Keep going when a file is not shaped the way its format says. What was found before that stays."""
+        try:
+            yield
+        except (AttributeError, IndexError, KeyError, TypeError, ValueError, RecursionError) as e:
+            self.warn(f"{path}: read only in part, something in it has an unexpected shape ({type(e).__name__})")
+
+    def sources(self, *patterns: str) -> list[str]:
+        """Matching files that describe the system itself, not its tests, fixtures or examples."""
+        return [p for p in self.tree.glob(*patterns) if not ASIDE.search(p)]
+
     def element(self, id: str, **fields: Any) -> str:
         """Add an element, or fill the gaps of the one already there. Returns its id."""
         key = slug(id)
         have = self.elements.get(key)
+        fields = _fitted(fields)
         if have is None:
-            fields.setdefault("name", id)
+            fields["name"] = fields.get("name") or id.strip()[:NAME] or key
             self.elements[key] = Element(id=key, **fields)
             return key
+        kind = fields.get("kind", have.kind)
+        if (kind == "node") != (have.kind == "node"):
+            # A place and a thing that runs there can share a name. They are still two elements.
+            return self.element(f"{key[:70]}-{kind}", **{"name": id, **fields})
         for name, value in fields.items():
             current = getattr(have, name)
             if name in ("tags", "runs_on"):
@@ -141,7 +162,8 @@ class Builder:
         key = slug(id)
         have = self.entities.get(key)
         if have is None:
-            self.entities[key] = Entity(id=key, **{"name": id, **fields})
+            fields["name"] = str(fields.get("name") or id)[:NAME]
+            self.entities[key] = Entity(id=key, **fields)
         elif not have.fields:
             have.fields = fields.get("fields", [])
         return key
@@ -159,8 +181,8 @@ class Builder:
         return None
 
     def store_for(self, path: str) -> str | None:
-        """The one database this code plainly uses. None when there is a choice to make."""
-        databases = [e.id for e in self.elements.values() if e.type == "database"]
+        """The one database that can hold this code's tables. None when there is a choice to make."""
+        databases = [e.id for e in self.elements.values() if e.type == "database" and e.technology not in NOT_SQL]
         owner = self.owner_of(path)
         used = [r.to for r in self.relations.values() if r.from_ == owner and r.to in databases]
         return used[0] if len(used) == 1 else databases[0] if len(databases) == 1 else None
@@ -177,6 +199,25 @@ class Builder:
         m.entities = sorted(entities.values(), key=lambda e: e.id)
         m.operations = sorted(self.operations.values(), key=lambda o: (o.element, o.path, o.method))
         return m
+
+
+def whole(value: Any, low: int, high: int) -> int | None:
+    """A number the model can hold. Code also has `${PORT}`, `<port>` and names there, which say nothing."""
+    try:
+        n = int(str(value))
+    except ValueError:
+        return None
+    return n if low <= n <= high else None
+
+
+def _fitted(fields: dict[str, Any]) -> dict[str, Any]:
+    out = dict(fields)
+    if "name" in out:
+        out["name"] = str(out["name"] or "").strip()[:NAME]
+    for name, low, high in (("port", 1, 65535), ("replicas", 0, 1000)):
+        if name in out:
+            out[name] = whole(out[name], low, high)
+    return out
 
 
 def _parents_first(elements: dict[str, Element]) -> list[Element]:
@@ -239,6 +280,13 @@ IMAGES: tuple[tuple[str, str, str], ...] = (
     (r"meilisearch|typesense", "search", ""),
     (r"nginx|traefik|caddy|haproxy|envoy|kong", "gateway", ""),
     (r"ollama|vllm|llama\.cpp|text-generation-inference", "model", "Local LLM"),
+)
+# Technologies of a `database` that cannot hold the tables of an ORM or a SQL file.
+NOT_SQL = frozenset(
+    (
+        *("MongoDB", "Neo4j", "InfluxDB", "Prometheus", "Mimir", "Loki", "Tempo"),
+        *("DynamoDB", "Firestore", "Cosmos DB"),
+    )
 )
 SCHEMES: dict[str, str] = {
     "postgres": "SQL",
@@ -324,5 +372,6 @@ def fields(items: Iterable[dict[str, Any]]) -> list[EntityField]:
     """Fields without duplicates, in the order found."""
     out: dict[str, EntityField] = {}
     for x in items:
-        out.setdefault(x["name"], EntityField(**x))
+        if name := str(x["name"])[:NAME]:
+            out.setdefault(name, EntityField(**{**x, "name": name}))
     return list(out.values())

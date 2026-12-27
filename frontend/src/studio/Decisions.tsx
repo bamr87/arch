@@ -2,6 +2,7 @@ import { Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import type { Constraint, Decision, Model, Quality, Selector } from '../lib/api';
 import { KINDS, TYPES } from '../lib/kinds';
+import { useLinked } from '../lib/hooks';
 import { freeId } from '../lib/model';
 import { useModel, useStudio } from '../lib/store';
 import { Button, type Choice, Empty, IconButton, ManyField, SelectField, TextField } from '../ui/ui';
@@ -47,8 +48,10 @@ const today = () => new Date().toLocaleDateString('sv');
 export function Decisions() {
   const model = useModel();
   const { edit } = useStudio();
-  const [tab, setTab] = useState<Tab>('decisions');
-  const [picked, setPicked] = useState('');
+  const [picked, setPicked] = useState(useLinked().select);
+  const [tab, setTab] = useState<Tab>(
+    () => (Object.keys(TABS) as Tab[]).find((t) => model[t].some((x) => x.id === picked)) ?? 'decisions',
+  );
   const items = model[tab];
   const item = items.find((x) => x.id === picked) ?? items[0];
 

@@ -59,3 +59,33 @@ def test_format_is_stable(tmp_path):
 @pytest.mark.parametrize("path", sorted((REPO / "models").glob("*.arch.yml")), ids=lambda p: p.name.split(".")[0])
 def test_committed_models_are_valid(path):
     loads(path.read_text())
+
+
+def test_edit_changes_a_file_and_keeps_its_comments(tmp_path):
+    f = tmp_path / "a.arch.yml"
+    f.write_text("# note\n" + (REFERENCE / "web-app.arch.yml").read_text())
+    before = f.read_text()
+    edits = json.dumps([{"op": "rename", "section": "elements", "id": "api", "to": "orders-api"}])
+    r = run("edit", str(f), "--dry-run", input=edits)
+    assert r.exit_code == 0 and "orders-api" in r.stdout and f.read_text() == before
+    assert run("edit", str(f), input=edits).exit_code == 0
+    assert f.read_text().startswith("# note") and "orders-api" in f.read_text()
+    assert run("edit", str(f), input=edits).exit_code == 2, "there is no api any more"
+    assert run("edit", str(f), input='[{"op": "explode"}]').exit_code == 2
+    assert run("edit", str(f), str(tmp_path / "gone.json")).exit_code == 2
+
+
+def test_drift_can_take_the_codes_side(tmp_path):
+    code = tmp_path / "code"
+    code.mkdir()
+    (code / "compose.yml").write_text("services: {api: {image: x}}")
+    model = tmp_path / "m.arch.yml"
+    run("extract", str(code), "-o", str(model))
+    (code / "compose.yml").write_text(
+        "services: {api: {image: y, depends_on: [cache]}, cache: {image: 'redis:8'}, db: {image: 'postgres:18'}}"
+    )
+    assert run("drift", str(model), str(code)).exit_code == 1
+    assert run("drift", str(model), str(code), "--take").exit_code == 0
+    assert run("drift", str(model), str(code)).exit_code == 0
+    after = loads(model.read_text())
+    assert {(r.from_, r.to) for r in after.relations} == {("api", "cache")}

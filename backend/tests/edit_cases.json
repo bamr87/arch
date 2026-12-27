@@ -1,0 +1,1929 @@
+{
+ "about": "Edits that backend/src/archstudio/edit.py and frontend/src/lib/model.ts must make alike. Both test suites read this file.",
+ "model": {
+  "schema": "arch-model/v1",
+  "name": "Shop",
+  "description": "",
+  "owner": "",
+  "elements": [
+   {
+    "id": "user",
+    "kind": "person",
+    "type": "user",
+    "name": "User",
+    "description": "",
+    "technology": "",
+    "parent": null,
+    "runs_on": [],
+    "external": false,
+    "owner": "",
+    "status": "live",
+    "tags": [],
+    "zone": null,
+    "data": null,
+    "image": "",
+    "port": null,
+    "replicas": null,
+    "env": {},
+    "url": "",
+    "source": "",
+    "properties": {}
+   },
+   {
+    "id": "shop",
+    "kind": "system",
+    "type": "system",
+    "name": "Shop",
+    "description": "",
+    "technology": "",
+    "parent": null,
+    "runs_on": [],
+    "external": false,
+    "owner": "",
+    "status": "live",
+    "tags": [],
+    "zone": null,
+    "data": null,
+    "image": "",
+    "port": null,
+    "replicas": null,
+    "env": {},
+    "url": "",
+    "source": "",
+    "properties": {}
+   },
+   {
+    "id": "api",
+    "kind": "container",
+    "type": "service",
+    "name": "API",
+    "description": "",
+    "technology": "",
+    "parent": "shop",
+    "runs_on": [
+     "net"
+    ],
+    "external": false,
+    "owner": "",
+    "status": "live",
+    "tags": [],
+    "zone": null,
+    "data": null,
+    "image": "",
+    "port": null,
+    "replicas": null,
+    "env": {},
+    "url": "",
+    "source": "",
+    "properties": {}
+   },
+   {
+    "id": "api-core",
+    "kind": "component",
+    "type": "module",
+    "name": "core",
+    "description": "",
+    "technology": "",
+    "parent": "api",
+    "runs_on": [],
+    "external": false,
+    "owner": "",
+    "status": "live",
+    "tags": [],
+    "zone": null,
+    "data": null,
+    "image": "",
+    "port": null,
+    "replicas": null,
+    "env": {},
+    "url": "",
+    "source": "",
+    "properties": {}
+   },
+   {
+    "id": "api-web",
+    "kind": "component",
+    "type": "module",
+    "name": "web",
+    "description": "",
+    "technology": "",
+    "parent": "api",
+    "runs_on": [],
+    "external": false,
+    "owner": "",
+    "status": "live",
+    "tags": [],
+    "zone": null,
+    "data": null,
+    "image": "",
+    "port": null,
+    "replicas": null,
+    "env": {},
+    "url": "",
+    "source": "",
+    "properties": {}
+   },
+   {
+    "id": "db",
+    "kind": "container",
+    "type": "database",
+    "name": "DB",
+    "description": "",
+    "technology": "",
+    "parent": "shop",
+    "runs_on": [],
+    "external": false,
+    "owner": "",
+    "status": "live",
+    "tags": [],
+    "zone": null,
+    "data": null,
+    "image": "",
+    "port": null,
+    "replicas": null,
+    "env": {},
+    "url": "",
+    "source": "",
+    "properties": {}
+   },
+   {
+    "id": "bus",
+    "kind": "container",
+    "type": "queue",
+    "name": "Bus",
+    "description": "",
+    "technology": "",
+    "parent": "shop",
+    "runs_on": [],
+    "external": false,
+    "owner": "",
+    "status": "live",
+    "tags": [],
+    "zone": null,
+    "data": null,
+    "image": "",
+    "port": null,
+    "replicas": null,
+    "env": {},
+    "url": "",
+    "source": "",
+    "properties": {}
+   },
+   {
+    "id": "net",
+    "kind": "node",
+    "type": "network",
+    "name": "Net",
+    "description": "",
+    "technology": "",
+    "parent": null,
+    "runs_on": [],
+    "external": false,
+    "owner": "",
+    "status": "live",
+    "tags": [],
+    "zone": null,
+    "data": null,
+    "image": "",
+    "port": null,
+    "replicas": null,
+    "env": {},
+    "url": "",
+    "source": "",
+    "properties": {}
+   }
+  ],
+  "relations": [
+   {
+    "from": "user",
+    "to": "api",
+    "kind": "uses",
+    "label": "",
+    "technology": "",
+    "encrypted": null,
+    "authenticated": null,
+    "source": ""
+   },
+   {
+    "from": "api",
+    "to": "db",
+    "kind": "uses",
+    "label": "",
+    "technology": "",
+    "encrypted": null,
+    "authenticated": null,
+    "source": ""
+   },
+   {
+    "from": "api-web",
+    "to": "api-core",
+    "kind": "depends",
+    "label": "",
+    "technology": "",
+    "encrypted": null,
+    "authenticated": null,
+    "source": ""
+   }
+  ],
+  "entities": [
+   {
+    "id": "customer",
+    "name": "Customer",
+    "store": "db",
+    "description": "",
+    "fields": [
+     {
+      "name": "id",
+      "type": "uuid",
+      "pk": true,
+      "nullable": false,
+      "unique": false,
+      "ref": null,
+      "description": ""
+     },
+     {
+      "name": "email",
+      "type": "string",
+      "pk": false,
+      "nullable": false,
+      "unique": false,
+      "ref": null,
+      "description": ""
+     }
+    ],
+    "source": ""
+   },
+   {
+    "id": "order",
+    "name": "Order",
+    "store": "db",
+    "description": "",
+    "fields": [
+     {
+      "name": "id",
+      "type": "uuid",
+      "pk": true,
+      "nullable": false,
+      "unique": false,
+      "ref": null,
+      "description": ""
+     },
+     {
+      "name": "customer_id",
+      "type": "uuid",
+      "pk": false,
+      "nullable": false,
+      "unique": false,
+      "ref": "customer.id",
+      "description": ""
+     }
+    ],
+    "source": ""
+   }
+  ],
+  "operations": [
+   {
+    "element": "api",
+    "method": "GET",
+    "path": "/orders",
+    "summary": "",
+    "request": null,
+    "response": "order",
+    "many": false,
+    "source": ""
+   },
+   {
+    "element": "api",
+    "method": "POST",
+    "path": "/customers",
+    "summary": "",
+    "request": "customer",
+    "response": null,
+    "many": false,
+    "source": ""
+   }
+  ],
+  "flows": [
+   {
+    "id": "buy",
+    "name": "Buy",
+    "description": "",
+    "steps": [
+     {
+      "from": "user",
+      "to": "api",
+      "message": "orders",
+      "kind": "call"
+     },
+     {
+      "from": "api",
+      "to": "db",
+      "message": "stores",
+      "kind": "call"
+     }
+    ]
+   }
+  ],
+  "views": [
+   {
+    "id": "containers",
+    "name": "Containers",
+    "kind": "container",
+    "scope": null,
+    "include": [],
+    "exclude_tags": [],
+    "direction": null,
+    "positions": {
+     "shop/api": [
+      1.0,
+      2.0
+     ],
+     "shop/db": [
+      3.0,
+      4.0
+     ]
+    }
+   },
+   {
+    "id": "api",
+    "name": "Inside",
+    "kind": "component",
+    "scope": "api",
+    "include": [],
+    "exclude_tags": [],
+    "direction": null,
+    "positions": {}
+   },
+   {
+    "id": "some",
+    "name": "Some",
+    "kind": "custom",
+    "scope": null,
+    "include": [
+     "api",
+     "db"
+    ],
+    "exclude_tags": [],
+    "direction": null,
+    "positions": {}
+   }
+  ],
+  "decisions": [
+   {
+    "id": "one",
+    "title": "One database",
+    "status": "proposed",
+    "date": "",
+    "context": "",
+    "options": [],
+    "decision": "",
+    "consequences": "",
+    "elements": [
+     "db",
+     "api"
+    ]
+   }
+  ],
+  "qualities": [
+   {
+    "id": "fast",
+    "attribute": "performance",
+    "scenario": "x",
+    "measure": "",
+    "elements": [
+     "api"
+    ]
+   }
+  ],
+  "constraints": [
+   {
+    "id": "no",
+    "description": "No",
+    "severity": "error",
+    "source": {
+     "id": null,
+     "kind": null,
+     "type": null,
+     "tag": null,
+     "zone": null,
+     "under": "api"
+    },
+    "target": {
+     "id": "db",
+     "kind": null,
+     "type": null,
+     "tag": null,
+     "zone": null,
+     "under": null
+    },
+    "allow": false
+   }
+  ],
+  "accepted": {
+   "undescribed:api": "Obvious.",
+   "zone-skip:api:uses:db": "Fine."
+  }
+ },
+ "cases": [
+  {
+   "name": "rename an element",
+   "edit": {
+    "op": "rename",
+    "section": "elements",
+    "id": "api",
+    "to": "orders-api"
+   },
+   "want": {
+    "elements": [
+     [
+      "user",
+      null,
+      []
+     ],
+     [
+      "shop",
+      null,
+      []
+     ],
+     [
+      "orders-api",
+      "shop",
+      [
+       "net"
+      ]
+     ],
+     [
+      "api-core",
+      "orders-api",
+      []
+     ],
+     [
+      "api-web",
+      "orders-api",
+      []
+     ],
+     [
+      "db",
+      "shop",
+      []
+     ],
+     [
+      "bus",
+      "shop",
+      []
+     ],
+     [
+      "net",
+      null,
+      []
+     ]
+    ],
+    "relations": [
+     "user:uses:orders-api",
+     "orders-api:uses:db",
+     "api-web:depends:api-core"
+    ],
+    "entities": [
+     [
+      "customer",
+      "db",
+      [
+       [
+        "id",
+        null
+       ],
+       [
+        "email",
+        null
+       ]
+      ]
+     ],
+     [
+      "order",
+      "db",
+      [
+       [
+        "id",
+        null
+       ],
+       [
+        "customer_id",
+        "customer.id"
+       ]
+      ]
+     ]
+    ],
+    "operations": [
+     [
+      "orders-api",
+      "/orders",
+      null,
+      "order"
+     ],
+     [
+      "orders-api",
+      "/customers",
+      "customer",
+      null
+     ]
+    ],
+    "flows": [
+     [
+      "user",
+      "orders-api"
+     ],
+     [
+      "orders-api",
+      "db"
+     ]
+    ],
+    "views": [
+     [
+      "containers",
+      null,
+      [],
+      [
+       "shop/db",
+       "shop/orders-api"
+      ]
+     ],
+     [
+      "api",
+      "orders-api",
+      [],
+      []
+     ],
+     [
+      "some",
+      null,
+      [
+       "orders-api",
+       "db"
+      ],
+      []
+     ]
+    ],
+    "about": [
+     [
+      "db",
+      "orders-api"
+     ],
+     [
+      "orders-api"
+     ]
+    ],
+    "constraints": [
+     [
+      "orders-api",
+      "db"
+     ]
+    ],
+    "accepted": [
+     "undescribed:orders-api",
+     "zone-skip:orders-api:uses:db"
+    ]
+   }
+  },
+  {
+   "name": "remove an element with parts",
+   "edit": {
+    "op": "remove",
+    "section": "elements",
+    "id": "api"
+   },
+   "want": {
+    "elements": [
+     [
+      "user",
+      null,
+      []
+     ],
+     [
+      "shop",
+      null,
+      []
+     ],
+     [
+      "db",
+      "shop",
+      []
+     ],
+     [
+      "bus",
+      "shop",
+      []
+     ],
+     [
+      "net",
+      null,
+      []
+     ]
+    ],
+    "relations": [],
+    "entities": [
+     [
+      "customer",
+      "db",
+      [
+       [
+        "id",
+        null
+       ],
+       [
+        "email",
+        null
+       ]
+      ]
+     ],
+     [
+      "order",
+      "db",
+      [
+       [
+        "id",
+        null
+       ],
+       [
+        "customer_id",
+        "customer.id"
+       ]
+      ]
+     ]
+    ],
+    "operations": [],
+    "flows": [],
+    "views": [
+     [
+      "containers",
+      null,
+      [],
+      [
+       "shop/api",
+       "shop/db"
+      ]
+     ],
+     [
+      "some",
+      null,
+      [
+       "db"
+      ],
+      []
+     ]
+    ],
+    "about": [
+     [
+      "db"
+     ],
+     []
+    ],
+    "constraints": [],
+    "accepted": [
+     "undescribed:api",
+     "zone-skip:api:uses:db"
+    ]
+   }
+  },
+  {
+   "name": "remove a store",
+   "edit": {
+    "op": "remove",
+    "section": "elements",
+    "id": "db"
+   },
+   "want": {
+    "elements": [
+     [
+      "user",
+      null,
+      []
+     ],
+     [
+      "shop",
+      null,
+      []
+     ],
+     [
+      "api",
+      "shop",
+      [
+       "net"
+      ]
+     ],
+     [
+      "api-core",
+      "api",
+      []
+     ],
+     [
+      "api-web",
+      "api",
+      []
+     ],
+     [
+      "bus",
+      "shop",
+      []
+     ],
+     [
+      "net",
+      null,
+      []
+     ]
+    ],
+    "relations": [
+     "user:uses:api",
+     "api-web:depends:api-core"
+    ],
+    "entities": [
+     [
+      "customer",
+      null,
+      [
+       [
+        "id",
+        null
+       ],
+       [
+        "email",
+        null
+       ]
+      ]
+     ],
+     [
+      "order",
+      null,
+      [
+       [
+        "id",
+        null
+       ],
+       [
+        "customer_id",
+        "customer.id"
+       ]
+      ]
+     ]
+    ],
+    "operations": [
+     [
+      "api",
+      "/orders",
+      null,
+      "order"
+     ],
+     [
+      "api",
+      "/customers",
+      "customer",
+      null
+     ]
+    ],
+    "flows": [
+     [
+      "user",
+      "api"
+     ]
+    ],
+    "views": [
+     [
+      "containers",
+      null,
+      [],
+      [
+       "shop/api",
+       "shop/db"
+      ]
+     ],
+     [
+      "api",
+      "api",
+      [],
+      []
+     ],
+     [
+      "some",
+      null,
+      [
+       "api"
+      ],
+      []
+     ]
+    ],
+    "about": [
+     [
+      "api"
+     ],
+     [
+      "api"
+     ]
+    ],
+    "constraints": [],
+    "accepted": [
+     "undescribed:api",
+     "zone-skip:api:uses:db"
+    ]
+   }
+  },
+  {
+   "name": "remove an entity",
+   "edit": {
+    "op": "remove",
+    "section": "entities",
+    "id": "customer"
+   },
+   "want": {
+    "elements": [
+     [
+      "user",
+      null,
+      []
+     ],
+     [
+      "shop",
+      null,
+      []
+     ],
+     [
+      "api",
+      "shop",
+      [
+       "net"
+      ]
+     ],
+     [
+      "api-core",
+      "api",
+      []
+     ],
+     [
+      "api-web",
+      "api",
+      []
+     ],
+     [
+      "db",
+      "shop",
+      []
+     ],
+     [
+      "bus",
+      "shop",
+      []
+     ],
+     [
+      "net",
+      null,
+      []
+     ]
+    ],
+    "relations": [
+     "user:uses:api",
+     "api:uses:db",
+     "api-web:depends:api-core"
+    ],
+    "entities": [
+     [
+      "order",
+      "db",
+      [
+       [
+        "id",
+        null
+       ],
+       [
+        "customer_id",
+        null
+       ]
+      ]
+     ]
+    ],
+    "operations": [
+     [
+      "api",
+      "/orders",
+      null,
+      "order"
+     ],
+     [
+      "api",
+      "/customers",
+      null,
+      null
+     ]
+    ],
+    "flows": [
+     [
+      "user",
+      "api"
+     ],
+     [
+      "api",
+      "db"
+     ]
+    ],
+    "views": [
+     [
+      "containers",
+      null,
+      [],
+      [
+       "shop/api",
+       "shop/db"
+      ]
+     ],
+     [
+      "api",
+      "api",
+      [],
+      []
+     ],
+     [
+      "some",
+      null,
+      [
+       "api",
+       "db"
+      ],
+      []
+     ]
+    ],
+    "about": [
+     [
+      "db",
+      "api"
+     ],
+     [
+      "api"
+     ]
+    ],
+    "constraints": [
+     [
+      "api",
+      "db"
+     ]
+    ],
+    "accepted": [
+     "undescribed:api",
+     "zone-skip:api:uses:db"
+    ]
+   }
+  },
+  {
+   "name": "rename a field",
+   "edit": {
+    "op": "rename",
+    "section": "fields",
+    "id": "customer.id",
+    "to": "number"
+   },
+   "want": {
+    "elements": [
+     [
+      "user",
+      null,
+      []
+     ],
+     [
+      "shop",
+      null,
+      []
+     ],
+     [
+      "api",
+      "shop",
+      [
+       "net"
+      ]
+     ],
+     [
+      "api-core",
+      "api",
+      []
+     ],
+     [
+      "api-web",
+      "api",
+      []
+     ],
+     [
+      "db",
+      "shop",
+      []
+     ],
+     [
+      "bus",
+      "shop",
+      []
+     ],
+     [
+      "net",
+      null,
+      []
+     ]
+    ],
+    "relations": [
+     "user:uses:api",
+     "api:uses:db",
+     "api-web:depends:api-core"
+    ],
+    "entities": [
+     [
+      "customer",
+      "db",
+      [
+       [
+        "number",
+        null
+       ],
+       [
+        "email",
+        null
+       ]
+      ]
+     ],
+     [
+      "order",
+      "db",
+      [
+       [
+        "id",
+        null
+       ],
+       [
+        "customer_id",
+        "customer.number"
+       ]
+      ]
+     ]
+    ],
+    "operations": [
+     [
+      "api",
+      "/orders",
+      null,
+      "order"
+     ],
+     [
+      "api",
+      "/customers",
+      "customer",
+      null
+     ]
+    ],
+    "flows": [
+     [
+      "user",
+      "api"
+     ],
+     [
+      "api",
+      "db"
+     ]
+    ],
+    "views": [
+     [
+      "containers",
+      null,
+      [],
+      [
+       "shop/api",
+       "shop/db"
+      ]
+     ],
+     [
+      "api",
+      "api",
+      [],
+      []
+     ],
+     [
+      "some",
+      null,
+      [
+       "api",
+       "db"
+      ],
+      []
+     ]
+    ],
+    "about": [
+     [
+      "db",
+      "api"
+     ],
+     [
+      "api"
+     ]
+    ],
+    "constraints": [
+     [
+      "api",
+      "db"
+     ]
+    ],
+    "accepted": [
+     "undescribed:api",
+     "zone-skip:api:uses:db"
+    ]
+   }
+  },
+  {
+   "name": "remove a field",
+   "edit": {
+    "op": "remove",
+    "section": "fields",
+    "id": "customer.id"
+   },
+   "want": {
+    "elements": [
+     [
+      "user",
+      null,
+      []
+     ],
+     [
+      "shop",
+      null,
+      []
+     ],
+     [
+      "api",
+      "shop",
+      [
+       "net"
+      ]
+     ],
+     [
+      "api-core",
+      "api",
+      []
+     ],
+     [
+      "api-web",
+      "api",
+      []
+     ],
+     [
+      "db",
+      "shop",
+      []
+     ],
+     [
+      "bus",
+      "shop",
+      []
+     ],
+     [
+      "net",
+      null,
+      []
+     ]
+    ],
+    "relations": [
+     "user:uses:api",
+     "api:uses:db",
+     "api-web:depends:api-core"
+    ],
+    "entities": [
+     [
+      "customer",
+      "db",
+      [
+       [
+        "email",
+        null
+       ]
+      ]
+     ],
+     [
+      "order",
+      "db",
+      [
+       [
+        "id",
+        null
+       ],
+       [
+        "customer_id",
+        null
+       ]
+      ]
+     ]
+    ],
+    "operations": [
+     [
+      "api",
+      "/orders",
+      null,
+      "order"
+     ],
+     [
+      "api",
+      "/customers",
+      "customer",
+      null
+     ]
+    ],
+    "flows": [
+     [
+      "user",
+      "api"
+     ],
+     [
+      "api",
+      "db"
+     ]
+    ],
+    "views": [
+     [
+      "containers",
+      null,
+      [],
+      [
+       "shop/api",
+       "shop/db"
+      ]
+     ],
+     [
+      "api",
+      "api",
+      [],
+      []
+     ],
+     [
+      "some",
+      null,
+      [
+       "api",
+       "db"
+      ],
+      []
+     ]
+    ],
+    "about": [
+     [
+      "db",
+      "api"
+     ],
+     [
+      "api"
+     ]
+    ],
+    "constraints": [
+     [
+      "api",
+      "db"
+     ]
+    ],
+    "accepted": [
+     "undescribed:api",
+     "zone-skip:api:uses:db"
+    ]
+   }
+  },
+  {
+   "name": "remove a relation",
+   "edit": {
+    "op": "remove",
+    "section": "relations",
+    "id": "user:uses:api"
+   },
+   "want": {
+    "elements": [
+     [
+      "user",
+      null,
+      []
+     ],
+     [
+      "shop",
+      null,
+      []
+     ],
+     [
+      "api",
+      "shop",
+      [
+       "net"
+      ]
+     ],
+     [
+      "api-core",
+      "api",
+      []
+     ],
+     [
+      "api-web",
+      "api",
+      []
+     ],
+     [
+      "db",
+      "shop",
+      []
+     ],
+     [
+      "bus",
+      "shop",
+      []
+     ],
+     [
+      "net",
+      null,
+      []
+     ]
+    ],
+    "relations": [
+     "api:uses:db",
+     "api-web:depends:api-core"
+    ],
+    "entities": [
+     [
+      "customer",
+      "db",
+      [
+       [
+        "id",
+        null
+       ],
+       [
+        "email",
+        null
+       ]
+      ]
+     ],
+     [
+      "order",
+      "db",
+      [
+       [
+        "id",
+        null
+       ],
+       [
+        "customer_id",
+        "customer.id"
+       ]
+      ]
+     ]
+    ],
+    "operations": [
+     [
+      "api",
+      "/orders",
+      null,
+      "order"
+     ],
+     [
+      "api",
+      "/customers",
+      "customer",
+      null
+     ]
+    ],
+    "flows": [
+     [
+      "user",
+      "api"
+     ],
+     [
+      "api",
+      "db"
+     ]
+    ],
+    "views": [
+     [
+      "containers",
+      null,
+      [],
+      [
+       "shop/api",
+       "shop/db"
+      ]
+     ],
+     [
+      "api",
+      "api",
+      [],
+      []
+     ],
+     [
+      "some",
+      null,
+      [
+       "api",
+       "db"
+      ],
+      []
+     ]
+    ],
+    "about": [
+     [
+      "db",
+      "api"
+     ],
+     [
+      "api"
+     ]
+    ],
+    "constraints": [
+     [
+      "api",
+      "db"
+     ]
+    ],
+    "accepted": [
+     "undescribed:api",
+     "zone-skip:api:uses:db"
+    ]
+   }
+  },
+  {
+   "name": "connect to a queue",
+   "edit": {
+    "op": "put",
+    "section": "relations",
+    "fields": {
+     "from": "api",
+     "to": "bus"
+    }
+   },
+   "want": {
+    "elements": [
+     [
+      "user",
+      null,
+      []
+     ],
+     [
+      "shop",
+      null,
+      []
+     ],
+     [
+      "api",
+      "shop",
+      [
+       "net"
+      ]
+     ],
+     [
+      "api-core",
+      "api",
+      []
+     ],
+     [
+      "api-web",
+      "api",
+      []
+     ],
+     [
+      "db",
+      "shop",
+      []
+     ],
+     [
+      "bus",
+      "shop",
+      []
+     ],
+     [
+      "net",
+      null,
+      []
+     ]
+    ],
+    "relations": [
+     "user:uses:api",
+     "api:uses:db",
+     "api-web:depends:api-core",
+     "api:publishes:bus"
+    ],
+    "entities": [
+     [
+      "customer",
+      "db",
+      [
+       [
+        "id",
+        null
+       ],
+       [
+        "email",
+        null
+       ]
+      ]
+     ],
+     [
+      "order",
+      "db",
+      [
+       [
+        "id",
+        null
+       ],
+       [
+        "customer_id",
+        "customer.id"
+       ]
+      ]
+     ]
+    ],
+    "operations": [
+     [
+      "api",
+      "/orders",
+      null,
+      "order"
+     ],
+     [
+      "api",
+      "/customers",
+      "customer",
+      null
+     ]
+    ],
+    "flows": [
+     [
+      "user",
+      "api"
+     ],
+     [
+      "api",
+      "db"
+     ]
+    ],
+    "views": [
+     [
+      "containers",
+      null,
+      [],
+      [
+       "shop/api",
+       "shop/db"
+      ]
+     ],
+     [
+      "api",
+      "api",
+      [],
+      []
+     ],
+     [
+      "some",
+      null,
+      [
+       "api",
+       "db"
+      ],
+      []
+     ]
+    ],
+    "about": [
+     [
+      "db",
+      "api"
+     ],
+     [
+      "api"
+     ]
+    ],
+    "constraints": [
+     [
+      "api",
+      "db"
+     ]
+    ],
+    "accepted": [
+     "undescribed:api",
+     "zone-skip:api:uses:db"
+    ]
+   }
+  },
+  {
+   "name": "connect two components",
+   "edit": {
+    "op": "put",
+    "section": "relations",
+    "fields": {
+     "from": "api-core",
+     "to": "api-web"
+    }
+   },
+   "want": {
+    "elements": [
+     [
+      "user",
+      null,
+      []
+     ],
+     [
+      "shop",
+      null,
+      []
+     ],
+     [
+      "api",
+      "shop",
+      [
+       "net"
+      ]
+     ],
+     [
+      "api-core",
+      "api",
+      []
+     ],
+     [
+      "api-web",
+      "api",
+      []
+     ],
+     [
+      "db",
+      "shop",
+      []
+     ],
+     [
+      "bus",
+      "shop",
+      []
+     ],
+     [
+      "net",
+      null,
+      []
+     ]
+    ],
+    "relations": [
+     "user:uses:api",
+     "api:uses:db",
+     "api-web:depends:api-core",
+     "api-core:depends:api-web"
+    ],
+    "entities": [
+     [
+      "customer",
+      "db",
+      [
+       [
+        "id",
+        null
+       ],
+       [
+        "email",
+        null
+       ]
+      ]
+     ],
+     [
+      "order",
+      "db",
+      [
+       [
+        "id",
+        null
+       ],
+       [
+        "customer_id",
+        "customer.id"
+       ]
+      ]
+     ]
+    ],
+    "operations": [
+     [
+      "api",
+      "/orders",
+      null,
+      "order"
+     ],
+     [
+      "api",
+      "/customers",
+      "customer",
+      null
+     ]
+    ],
+    "flows": [
+     [
+      "user",
+      "api"
+     ],
+     [
+      "api",
+      "db"
+     ]
+    ],
+    "views": [
+     [
+      "containers",
+      null,
+      [],
+      [
+       "shop/api",
+       "shop/db"
+      ]
+     ],
+     [
+      "api",
+      "api",
+      [],
+      []
+     ],
+     [
+      "some",
+      null,
+      [
+       "api",
+       "db"
+      ],
+      []
+     ]
+    ],
+    "about": [
+     [
+      "db",
+      "api"
+     ],
+     [
+      "api"
+     ]
+    ],
+    "constraints": [
+     [
+      "api",
+      "db"
+     ]
+    ],
+    "accepted": [
+     "undescribed:api",
+     "zone-skip:api:uses:db"
+    ]
+   }
+  },
+  {
+   "name": "connect a person",
+   "edit": {
+    "op": "put",
+    "section": "relations",
+    "fields": {
+     "from": "user",
+     "to": "shop"
+    }
+   },
+   "want": {
+    "elements": [
+     [
+      "user",
+      null,
+      []
+     ],
+     [
+      "shop",
+      null,
+      []
+     ],
+     [
+      "api",
+      "shop",
+      [
+       "net"
+      ]
+     ],
+     [
+      "api-core",
+      "api",
+      []
+     ],
+     [
+      "api-web",
+      "api",
+      []
+     ],
+     [
+      "db",
+      "shop",
+      []
+     ],
+     [
+      "bus",
+      "shop",
+      []
+     ],
+     [
+      "net",
+      null,
+      []
+     ]
+    ],
+    "relations": [
+     "user:uses:api",
+     "api:uses:db",
+     "api-web:depends:api-core",
+     "user:uses:shop"
+    ],
+    "entities": [
+     [
+      "customer",
+      "db",
+      [
+       [
+        "id",
+        null
+       ],
+       [
+        "email",
+        null
+       ]
+      ]
+     ],
+     [
+      "order",
+      "db",
+      [
+       [
+        "id",
+        null
+       ],
+       [
+        "customer_id",
+        "customer.id"
+       ]
+      ]
+     ]
+    ],
+    "operations": [
+     [
+      "api",
+      "/orders",
+      null,
+      "order"
+     ],
+     [
+      "api",
+      "/customers",
+      "customer",
+      null
+     ]
+    ],
+    "flows": [
+     [
+      "user",
+      "api"
+     ],
+     [
+      "api",
+      "db"
+     ]
+    ],
+    "views": [
+     [
+      "containers",
+      null,
+      [],
+      [
+       "shop/api",
+       "shop/db"
+      ]
+     ],
+     [
+      "api",
+      "api",
+      [],
+      []
+     ],
+     [
+      "some",
+      null,
+      [
+       "api",
+       "db"
+      ],
+      []
+     ]
+    ],
+    "about": [
+     [
+      "db",
+      "api"
+     ],
+     [
+      "api"
+     ]
+    ],
+    "constraints": [
+     [
+      "api",
+      "db"
+     ]
+    ],
+    "accepted": [
+     "undescribed:api",
+     "zone-skip:api:uses:db"
+    ]
+   }
+  }
+ ]
+}

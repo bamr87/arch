@@ -9,6 +9,8 @@ from __future__ import annotations
 import re
 from typing import Any
 
+from ruamel.yaml.error import YAMLError
+
 from ..model import slug
 from .common import Builder
 
@@ -17,7 +19,11 @@ STATUS = {"archived": "deprecated", "planned": "planned"}
 
 
 def fleet(b: Builder) -> None:
-    documents = _registry(b)
+    try:
+        documents = _registry(b)
+    except YAMLError as e:
+        b.warn(f"{REGISTRY}: not readable as YAML ({type(e).__name__})")
+        return
     if not documents:
         return
     hub = b.element(

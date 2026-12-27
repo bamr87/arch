@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import ast
 import json
+import logging
 import re
 from collections import defaultdict
 from pathlib import PurePosixPath
@@ -13,12 +14,12 @@ import sqlglot
 from sqlglot import exp
 
 from ..model import slug
-from .common import Builder, fields, from_name, sql_type
+from .common import ASIDE, Builder, fields, from_name, sql_type
 from .infra import yaml_documents
 
-TESTS = re.compile(
-    r"(^|/)(tests?|e2e|__tests__|fixtures|examples?|evidence)/|\.(test|spec|stories)\.|(^|/)(test_|conftest)"
-)
+TESTS = re.compile(ASIDE.pattern + r"|\.(test|spec|stories)\.|(^|/)(test_|conftest)")
+# It logs every statement it does not model. Only CREATE TABLE matters here, and a file that fails is a warning.
+logging.getLogger("sqlglot").setLevel(logging.ERROR)
 
 
 def claim(b: Builder, folder: str, name: str, **extra: Any) -> str:
@@ -85,7 +86,7 @@ def _python_package(b: Builder, root: str, package: str, owner: str, files: list
             continue
         try:
             trees[path] = ast.parse(b.tree.read(path))
-        except (SyntaxError, ValueError):
+        except (SyntaxError, ValueError, RecursionError):
             b.warn(f"{path}: not readable as Python")
             continue
         if part not in part_of:
@@ -110,8 +111,9 @@ def _python_package(b: Builder, root: str, package: str, owner: str, files: list
         for target in _imports(tree, module):
             if target[0] == package and len(target) > 1 and target[1] in part_of:
                 b.relate(here, part_of[target[1]], "depends", source=path)
-        _routes(b, tree, owner, path)
-        _orm(b, tree, path)
+        with b.reading(path):
+            _routes(b, tree, owner, path)
+            _orm(b, tree, path)
 
 
 def _parse(text: str) -> ast.Module:
@@ -219,7 +221,10 @@ def _django_fields(node: ast.ClassDef) -> list[Any]:
     out: list[dict[str, Any]] = []
     for x in node.body:
         if not (
-            isinstance(x, ast.Assign) and isinstance(x.value, ast.Call) and isinstance(x.value.func, ast.Attribute)
+            isinstance(x, ast.Assign)
+            and _names(x)
+            and isinstance(x.value, ast.Call)
+            and isinstance(x.value.func, ast.Attribute)
         ):
             continue
         kind, call = x.value.func.attr, x.value
@@ -299,7 +304,8 @@ def javascript(b: Builder) -> None:
             continue
         if not isinstance(data, dict):
             continue
-        needs = {**(data.get("dependencies") or {}), **(data.get("devDependencies") or {})}
+        listed = [data.get("dependencies"), data.get("devDependencies")]
+        needs = {name for group in listed if isinstance(group, dict) for name in group}
         home = "" if folder == "." else f"{folder}/"
         own = [p for p in source if p.startswith(home) and _nearest(p, manifests) == folder]
         base = f"{home}src/" if any(p.startswith(f"{home}src/") for p in own) else home
@@ -379,7 +385,7 @@ def _normal(path: str) -> str:
 
 
 def sql(b: Builder) -> None:
-    for path in b.tree.glob("*.sql"):
+    for path in b.sources("*.sql"):
         text = b.tree.read(path)
         if "create table" not in text.lower():
             continue
@@ -388,9 +394,10 @@ def sql(b: Builder) -> None:
         except sqlglot.errors.SqlglotError:
             b.warn(f"{path}: not readable as SQL")
             continue
-        for s in statements:
-            if isinstance(s, exp.Create) and s.kind == "TABLE" and isinstance(s.this, exp.Schema):
-                b.entity(s.this.this.name, store=b.store_for(path), fields=_columns(s.this), source=path)
+        with b.reading(path):
+            for s in statements:
+                if isinstance(s, exp.Create) and s.kind == "TABLE" and isinstance(s.this, exp.Schema):
+                    b.entity(s.this.this.name, store=b.store_for(path), fields=_columns(s.this), source=path)
 
 
 def _columns(schema: exp.Schema) -> list[Any]:
@@ -447,7 +454,7 @@ FORMATS = {
 
 
 def openapi(b: Builder) -> None:
-    for path in b.tree.glob("*openapi*.json", "*openapi*.y*ml", "*swagger*.json", "*swagger*.y*ml"):
+    for path in b.sources("*openapi*.json", "*openapi*.y*ml", "*swagger*.json", "*swagger*.y*ml"):
         if path.endswith(".json"):
             try:
                 document = json.loads(b.tree.read(path) or "{}")
@@ -457,7 +464,8 @@ def openapi(b: Builder) -> None:
         else:
             document = next(iter(yaml_documents(b, path)), {})
         if isinstance(document, dict) and "paths" in document:
-            _openapi_file(b, path, document)
+            with b.reading(path):
+                _openapi_file(b, path, document)
 
 
 def _openapi_file(b: Builder, path: str, d: dict[str, Any]) -> None:
@@ -487,7 +495,7 @@ def _openapi_file(b: Builder, path: str, d: dict[str, Any]) -> None:
             b.operation(
                 element=owner,
                 method=HTTP[method],
-                path=str(route),
+                path=f"/{str(route).lstrip('/')}",
                 summary=str(o.get("summary") or o.get("operationId") or ""),
                 request=_schema(b, body),
                 response=_schema(b, json.dumps(ok)),

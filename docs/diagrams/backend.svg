@@ -1,56 +1,67 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1128" height="2384" viewBox="-32 -64 1128 2384" role="img" aria-label="arch: Backend">
+<svg xmlns="http://www.w3.org/2000/svg" width="1128" height="2612" viewBox="-32 -64 1128 2612" role="img" aria-label="arch: Backend">
 <style>.box{stroke-width:1.5}.grp{fill-opacity:.07;stroke-width:1.25}.name{font:600 14px 'IBM Plex Sans',system-ui,sans-serif}.sub{font:12px 'IBM Plex Sans',system-ui,sans-serif}.line{fill:none;stroke-width:1.4}.async{stroke-dasharray:6 4}.ext{stroke-dasharray:4 3}.bg,.tag{fill:#eef1f5}.box{fill:#ffffff}.name{fill:#13202e}.sub{fill:#4c5e70}.line{stroke:#51657a}.tip{fill:#51657a}.grp{fill:#5b6470;stroke:#5b6470}.people{stroke:#51606f}.t-people{fill:#51606f}.compute{stroke:#1b5aa3}.t-compute{fill:#1b5aa3}.edge{stroke:#a04a10}.t-edge{fill:#a04a10}.store{stroke:#1c6b56}.t-store{fill:#1c6b56}.message{stroke:#6a3fa0}.t-message{fill:#6a3fa0}@media (prefers-color-scheme:dark){.bg,.tag{fill:#0b1a29}.box{fill:#12263a}.name{fill:#e6eef6}.sub{fill:#a7bacc}.line{stroke:#9fb2c5}.tip{fill:#9fb2c5}.grp{fill:#a9b8c6;stroke:#a9b8c6}.people{stroke:#b3c0cd}.t-people{fill:#b3c0cd}.compute{stroke:#8dbdf2}.t-compute{fill:#8dbdf2}.edge{stroke:#f3ab72}.t-edge{fill:#f3ab72}.store{stroke:#6fd3b4}.t-store{fill:#6fd3b4}.message{stroke:#c5a6f3}.t-message{fill:#c5a6f3}}</style>
 <defs><marker id="tip" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" orient="auto"><path class="tip" d="M0 0L8 4L0 8z"/></marker></defs>
-<rect class="bg" x="-32" y="-64" width="1128" height="2384"/>
+<rect class="bg" x="-32" y="-64" width="1128" height="2612"/>
 <text class="name" x="0" y="-30">arch: Backend</text>
-<rect class="grp" x="0" y="228" width="1064" height="1832" rx="6"/>
+<rect class="grp" x="0" y="228" width="1064" height="2060" rx="6"/>
 <text class="name" x="14" y="254">arch</text>
-<rect class="grp" x="28" y="500" width="1008" height="1304" rx="6"/>
+<rect class="grp" x="28" y="500" width="1008" height="1532" rx="6"/>
 <text class="name" x="42" y="526">Studio server</text>
-<path class="line" d="M408 864C408 1046 284 1046 284 1228" marker-end="url(#tip)"/>
-<path class="line" d="M408 864C408 932 656 932 656 1000" marker-end="url(#tip)"/>
-<path class="line" d="M408 864C408 932 408 932 408 1000" marker-end="url(#tip)"/>
-<path class="line" d="M408 864C408 1046 532 1046 532 1228" marker-end="url(#tip)"/>
-<path class="line" d="M408 864C408 932 160 932 160 1000" marker-end="url(#tip)"/>
-<path class="line" d="M408 864C408 932 904 932 904 1000" marker-end="url(#tip)"/>
-<path class="line" d="M408 864C408 1274 532 1274 532 1684" marker-end="url(#tip)"/>
-<path class="line" d="M408 864C408 1046 780 1046 780 1228" marker-end="url(#tip)"/>
-<path class="line" d="M408 864C408 1160 532 1160 532 1456" marker-end="url(#tip)"/>
-<path class="line" d="M284 1320C284 1502 532 1502 532 1684" marker-end="url(#tip)"/>
-<path class="line" d="M532 636C532 704 408 704 408 772" marker-end="url(#tip)"/>
-<path class="line" d="M532 636C532 932 284 932 284 1228" marker-end="url(#tip)"/>
-<path class="line" d="M532 636C532 818 656 818 656 1000" marker-end="url(#tip)"/>
-<path class="line" d="M532 636C532 818 408 818 408 1000" marker-end="url(#tip)"/>
-<path class="line" d="M532 636C532 932 532 932 532 1228" marker-end="url(#tip)"/>
-<path class="line" d="M532 636C532 818 160 818 160 1000" marker-end="url(#tip)"/>
-<path class="line" d="M532 636C532 704 656 704 656 772" marker-end="url(#tip)"/>
-<path class="line" d="M532 636C532 1160 532 1160 532 1684" marker-end="url(#tip)"/>
-<path class="line" d="M532 636C532 932 780 932 780 1228" marker-end="url(#tip)"/>
-<path class="line" d="M408 1092C408 1160 532 1160 532 1228" marker-end="url(#tip)"/>
-<path class="line" d="M408 1092C408 1388 532 1388 532 1684" marker-end="url(#tip)"/>
-<path class="line" d="M532 1320C532 1502 532 1502 532 1684" marker-end="url(#tip)"/>
-<path class="line" d="M532 1320C532 1388 532 1388 532 1456" marker-end="url(#tip)"/>
-<path class="line" d="M160 1092C160 1160 284 1160 284 1228" marker-end="url(#tip)"/>
-<path class="line" d="M160 1092C160 1388 532 1388 532 1684" marker-end="url(#tip)"/>
-<path class="line" d="M160 1092C160 1274 532 1274 532 1456" marker-end="url(#tip)"/>
-<path class="line" d="M904 1092C904 1160 780 1160 780 1228" marker-end="url(#tip)"/>
-<path class="line" d="M656 864C656 1046 284 1046 284 1228" marker-end="url(#tip)"/>
-<path class="line" d="M656 864C656 932 656 932 656 1000" marker-end="url(#tip)"/>
-<path class="line" d="M656 864C656 932 408 932 408 1000" marker-end="url(#tip)"/>
-<path class="line" d="M656 864C656 1046 532 1046 532 1228" marker-end="url(#tip)"/>
-<path class="line" d="M656 864C656 932 160 932 160 1000" marker-end="url(#tip)"/>
-<path class="line" d="M656 864C656 932 904 932 904 1000" marker-end="url(#tip)"/>
-<path class="line" d="M656 864C656 1274 532 1274 532 1684" marker-end="url(#tip)"/>
-<path class="line" d="M656 864C656 1046 780 1046 780 1228" marker-end="url(#tip)"/>
-<path class="line" d="M780 1320C780 1502 532 1502 532 1684" marker-end="url(#tip)"/>
-<path class="line" d="M532 1548C532 1616 532 1616 532 1684" marker-end="url(#tip)"/>
+<path class="line" d="M532 864C532 1274 284 1274 284 1684" marker-end="url(#tip)"/>
+<path class="line" d="M532 864C532 1046 160 1046 160 1228" marker-end="url(#tip)"/>
+<path class="line" d="M532 864C532 1046 656 1046 656 1228" marker-end="url(#tip)"/>
+<path class="line" d="M532 864C532 1160 408 1160 408 1456" marker-end="url(#tip)"/>
+<path class="line" d="M532 864C532 1046 408 1046 408 1228" marker-end="url(#tip)"/>
+<path class="line" d="M532 864C532 1046 904 1046 904 1228" marker-end="url(#tip)"/>
+<path class="line" d="M532 864C532 1388 532 1388 532 1912" marker-end="url(#tip)"/>
+<path class="line" d="M532 864C532 1274 780 1274 780 1684" marker-end="url(#tip)"/>
+<path class="line" d="M532 864C532 1274 532 1274 532 1684" marker-end="url(#tip)"/>
+<path class="line" d="M284 1776C284 1844 532 1844 532 1912" marker-end="url(#tip)"/>
+<path class="line" d="M532 636C532 704 532 704 532 772" marker-end="url(#tip)"/>
+<path class="line" d="M532 636C532 1160 284 1160 284 1684" marker-end="url(#tip)"/>
+<path class="line" d="M532 636C532 932 160 932 160 1228" marker-end="url(#tip)"/>
+<path class="line" d="M532 636C532 932 656 932 656 1228" marker-end="url(#tip)"/>
+<path class="line" d="M532 636C532 1046 408 1046 408 1456" marker-end="url(#tip)"/>
+<path class="line" d="M532 636C532 932 408 932 408 1228" marker-end="url(#tip)"/>
+<path class="line" d="M532 636C532 818 532 818 532 1000" marker-end="url(#tip)"/>
+<path class="line" d="M532 636C532 1274 532 1274 532 1912" marker-end="url(#tip)"/>
+<path class="line" d="M532 636C532 1160 780 1160 780 1684" marker-end="url(#tip)"/>
+<path class="line" d="M656 1320C656 1388 408 1388 408 1456" marker-end="url(#tip)"/>
+<path class="line" d="M656 1320C656 1616 532 1616 532 1912" marker-end="url(#tip)"/>
+<path class="line" d="M408 1548C408 1730 532 1730 532 1912" marker-end="url(#tip)"/>
+<path class="line" d="M408 1548C408 1616 532 1616 532 1684" marker-end="url(#tip)"/>
+<path class="line" d="M408 1320C408 1502 284 1502 284 1684" marker-end="url(#tip)"/>
+<path class="line" d="M408 1320C408 1616 532 1616 532 1912" marker-end="url(#tip)"/>
+<path class="line" d="M408 1320C408 1502 532 1502 532 1684" marker-end="url(#tip)"/>
+<path class="line" d="M904 1320C904 1502 780 1502 780 1684" marker-end="url(#tip)"/>
+<path class="line" d="M532 1092C532 1388 284 1388 284 1684" marker-end="url(#tip)"/>
+<path class="line" d="M532 1092C532 1160 160 1160 160 1228" marker-end="url(#tip)"/>
+<path class="line" d="M532 1092C532 1160 656 1160 656 1228" marker-end="url(#tip)"/>
+<path class="line" d="M532 1092C532 1274 408 1274 408 1456" marker-end="url(#tip)"/>
+<path class="line" d="M532 1092C532 1160 408 1160 408 1228" marker-end="url(#tip)"/>
+<path class="line" d="M532 1092C532 1160 904 1160 904 1228" marker-end="url(#tip)"/>
+<path class="line" d="M532 1092C532 1502 532 1502 532 1912" marker-end="url(#tip)"/>
+<path class="line" d="M532 1092C532 1388 780 1388 780 1684" marker-end="url(#tip)"/>
+<path class="line" d="M780 1776C780 1844 532 1844 532 1912" marker-end="url(#tip)"/>
+<path class="line" d="M532 1776C532 1844 532 1844 532 1912" marker-end="url(#tip)"/>
 <path class="line" d="M408 92C408 318 532 318 532 544" marker-end="url(#tip)"/>
-<path class="line" d="M656 92C656 432 656 432 656 772" marker-end="url(#tip)"/>
-<path class="line" d="M408 364C408 568 408 568 408 772" marker-end="url(#tip)"/>
-<path class="line" d="M780 1320C780 1630 408 1630 408 1940" marker-end="url(#tip)"/>
-<path class="line" d="M904 1092C904 1516 656 1516 656 1940" marker-end="url(#tip)"/>
-<path class="line" d="M532 1320C532 1758 532 1758 532 2196" marker-end="url(#tip)"/>
+<path class="line" d="M656 92C656 546 532 546 532 1000" marker-end="url(#tip)"/>
+<path class="line" d="M408 364C408 568 532 568 532 772" marker-end="url(#tip)"/>
+<path class="line" d="M780 1776C780 1972 408 1972 408 2168" marker-end="url(#tip)"/>
+<path class="line" d="M904 1320C904 1744 656 1744 656 2168" marker-end="url(#tip)"/>
+<path class="line" d="M408 1548C408 1986 532 1986 532 2424" marker-end="url(#tip)"/>
 <path class="line" d="M656 364C656 454 532 454 532 544" marker-end="url(#tip)"/>
+<path class="line" d="M532 864C532 932 532 932 532 1000" marker-end="url(#tip)"/>
+<path class="line" d="M656 1320C656 1502 780 1502 780 1684" marker-end="url(#tip)"/>
+<path class="line" d="M532 1092C532 1388 532 1388 532 1684" marker-end="url(#tip)"/>
+<path class="line" d="M532 864C532 1160 656 1160 656 1456" marker-end="url(#tip)"/>
+<path class="line" d="M532 636C532 1046 656 1046 656 1456" marker-end="url(#tip)"/>
+<path class="line" d="M656 1320C656 1388 656 1388 656 1456" marker-end="url(#tip)"/>
+<path class="line" d="M656 1548C656 1616 284 1616 284 1684" marker-end="url(#tip)"/>
+<path class="line" d="M656 1548C656 1730 532 1730 532 1912" marker-end="url(#tip)"/>
+<path class="line" d="M656 1548C656 1616 780 1616 780 1684" marker-end="url(#tip)"/>
+<path class="line" d="M656 1548C656 1616 532 1616 532 1684" marker-end="url(#tip)"/>
+<path class="line" d="M532 1092C532 1274 656 1274 656 1456" marker-end="url(#tip)"/>
 <rect class="box people" x="304" y="0" width="208" height="92" rx="6"/>
 <text class="name" x="318" y="26">Architect or developer</text>
 <text class="sub t-people" x="318" y="44">person</text>
@@ -59,105 +70,110 @@
 <rect class="box compute ext" x="552" y="0" width="208" height="92" rx="6"/>
 <text class="name" x="566" y="26">AI agent</text>
 <text class="sub t-compute" x="566" y="44">system</text>
-<text class="sub" x="566" y="60">Reads and judges designs over</text>
-<text class="sub" x="566" y="76">MCP. Proposes YAML and never …</text>
+<text class="sub" x="566" y="60">Does over MCP what a person does</text>
+<text class="sub" x="566" y="76">in the studio: reads, judges, …</text>
 <rect class="box edge" x="304" y="272" width="208" height="92" rx="6"/>
 <text class="name" x="318" y="298">Web app</text>
 <text class="sub t-edge" x="318" y="316">TypeScript, React</text>
 <text class="sub" x="318" y="332">The studio in the browser:</text>
 <text class="sub" x="318" y="348">canvas, tables, checks and the …</text>
-<rect class="box compute" x="304" y="772" width="208" height="92" rx="6"/>
-<text class="name" x="318" y="798">app</text>
-<text class="sub t-compute" x="318" y="816">Python</text>
-<text class="sub" x="318" y="832">The HTTP API and the static</text>
-<text class="sub" x="318" y="848">files of the web app.</text>
-<rect class="box compute" x="180" y="1228" width="208" height="92" rx="6"/>
-<text class="name" x="194" y="1254">checks</text>
-<text class="sub t-compute" x="194" y="1272">Python</text>
-<text class="sub" x="194" y="1288">The built-in rules, a model&#x27;s</text>
-<text class="sub" x="194" y="1304">own rules, and STRIDE threats a…</text>
+<rect class="box compute" x="428" y="772" width="208" height="92" rx="6"/>
+<text class="name" x="442" y="798">app</text>
+<text class="sub t-compute" x="442" y="816">Python</text>
+<text class="sub" x="442" y="832">The HTTP API and the static</text>
+<text class="sub" x="442" y="848">files of the web app.</text>
+<rect class="box compute" x="180" y="1684" width="208" height="92" rx="6"/>
+<text class="name" x="194" y="1710">checks</text>
+<text class="sub t-compute" x="194" y="1728">Python</text>
+<text class="sub" x="194" y="1744">The built-in rules, a model&#x27;s</text>
+<text class="sub" x="194" y="1760">own rules, and STRIDE threats a…</text>
 <rect class="box compute" x="428" y="544" width="208" height="92" rx="6"/>
 <text class="name" x="442" y="570">cli</text>
 <text class="sub t-compute" x="442" y="588">Python</text>
 <text class="sub" x="442" y="604">The archstudio command, for</text>
 <text class="sub" x="442" y="620">people and pipelines.</text>
-<rect class="box compute" x="552" y="1000" width="208" height="92" rx="6"/>
-<text class="name" x="566" y="1026">config</text>
-<text class="sub t-compute" x="566" y="1044">Python</text>
-<text class="sub" x="566" y="1060">Settings from ARCH_* variables,</text>
-<text class="sub" x="566" y="1076">and the folders the server may …</text>
-<rect class="box compute" x="304" y="1000" width="208" height="92" rx="6"/>
-<text class="name" x="318" y="1026">drift</text>
-<text class="sub t-compute" x="318" y="1044">Python</text>
-<text class="sub" x="318" y="1060">Extracts the code again and</text>
-<text class="sub" x="318" y="1076">compares it with the design.</text>
-<rect class="box compute" x="428" y="1228" width="208" height="92" rx="6"/>
-<text class="name" x="442" y="1254">extract</text>
-<text class="sub t-compute" x="442" y="1272">Python</text>
-<text class="sub" x="442" y="1288">Reads Compose, Kubernetes,</text>
-<text class="sub" x="442" y="1304">OpenTofu, Python, JavaScript, …</text>
-<rect class="box compute" x="56" y="1000" width="208" height="92" rx="6"/>
-<text class="name" x="70" y="1026">generate</text>
-<text class="sub t-compute" x="70" y="1044">Python</text>
-<text class="sub" x="70" y="1060">Writes diagrams, schemas,</text>
-<text class="sub" x="70" y="1076">services, clients, …</text>
-<rect class="box compute" x="800" y="1000" width="208" height="92" rx="6"/>
-<text class="name" x="814" y="1026">library</text>
-<text class="sub t-compute" x="814" y="1044">Python</text>
-<text class="sub" x="814" y="1060">Serves the frameworks, patterns,</text>
-<text class="sub" x="814" y="1076">templates and reference designs.</text>
-<rect class="box compute" x="552" y="772" width="208" height="92" rx="6"/>
-<text class="name" x="566" y="798">mcp_server</text>
-<text class="sub t-compute" x="566" y="816">Python</text>
-<text class="sub" x="566" y="832">The same abilities as read-only</text>
-<text class="sub" x="566" y="848">tools for AI agents.</text>
+<rect class="box compute" x="56" y="1228" width="208" height="92" rx="6"/>
+<text class="name" x="70" y="1254">config</text>
+<text class="sub t-compute" x="70" y="1272">Python</text>
+<text class="sub" x="70" y="1288">Settings from ARCH_* variables,</text>
+<text class="sub" x="70" y="1304">and the folders the server may …</text>
+<rect class="box compute" x="552" y="1228" width="208" height="92" rx="6"/>
+<text class="name" x="566" y="1254">drift</text>
+<text class="sub t-compute" x="566" y="1272">Python</text>
+<text class="sub" x="566" y="1288">Extracts the code again and</text>
+<text class="sub" x="566" y="1304">compares it with the design.</text>
+<rect class="box compute" x="304" y="1456" width="208" height="92" rx="6"/>
+<text class="name" x="318" y="1482">extract</text>
+<text class="sub t-compute" x="318" y="1500">Python</text>
+<text class="sub" x="318" y="1516">Reads Compose, Kubernetes,</text>
+<text class="sub" x="318" y="1532">OpenTofu, Python, JavaScript, …</text>
+<rect class="box compute" x="304" y="1228" width="208" height="92" rx="6"/>
+<text class="name" x="318" y="1254">generate</text>
+<text class="sub t-compute" x="318" y="1272">Python</text>
+<text class="sub" x="318" y="1288">Writes diagrams, schemas,</text>
+<text class="sub" x="318" y="1304">services, clients, …</text>
+<rect class="box compute" x="800" y="1228" width="208" height="92" rx="6"/>
+<text class="name" x="814" y="1254">library</text>
+<text class="sub t-compute" x="814" y="1272">Python</text>
+<text class="sub" x="814" y="1288">Serves the frameworks, patterns,</text>
+<text class="sub" x="814" y="1304">templates and reference designs.</text>
+<rect class="box compute" x="428" y="1000" width="208" height="92" rx="6"/>
+<text class="name" x="442" y="1026">mcp_server</text>
+<text class="sub t-compute" x="442" y="1044">Python</text>
+<text class="sub" x="442" y="1060">Everything the studio can do, as</text>
+<text class="sub" x="442" y="1076">tools, resources and prompts fo…</text>
+<rect class="box compute" x="428" y="1912" width="208" height="92" rx="6"/>
+<text class="name" x="442" y="1938">model</text>
+<text class="sub t-compute" x="442" y="1956">Python</text>
+<text class="sub" x="442" y="1972">The language: elements,</text>
+<text class="sub" x="442" y="1988">relations, entities, operations…</text>
+<rect class="box compute" x="676" y="1684" width="208" height="92" rx="6"/>
+<text class="name" x="690" y="1710">store</text>
+<text class="sub t-compute" x="690" y="1728">Python</text>
+<text class="sub" x="690" y="1744">Reads and writes model files,</text>
+<text class="sub" x="690" y="1760">keeps comments, and refuses to …</text>
 <rect class="box compute" x="428" y="1684" width="208" height="92" rx="6"/>
-<text class="name" x="442" y="1710">model</text>
+<text class="name" x="442" y="1710">views</text>
 <text class="sub t-compute" x="442" y="1728">Python</text>
-<text class="sub" x="442" y="1744">The language: elements,</text>
-<text class="sub" x="442" y="1760">relations, entities, operations…</text>
-<rect class="box compute" x="676" y="1228" width="208" height="92" rx="6"/>
-<text class="name" x="690" y="1254">store</text>
-<text class="sub t-compute" x="690" y="1272">Python</text>
-<text class="sub" x="690" y="1288">Reads and writes model files,</text>
-<text class="sub" x="690" y="1304">keeps comments, and refuses to …</text>
-<rect class="box compute" x="428" y="1456" width="208" height="92" rx="6"/>
-<text class="name" x="442" y="1482">views</text>
-<text class="sub t-compute" x="442" y="1500">Python</text>
-<text class="sub" x="442" y="1516">Decides what a view shows and</text>
-<text class="sub" x="442" y="1532">where. The only layout engine: …</text>
+<text class="sub" x="442" y="1744">Decides what a view shows and</text>
+<text class="sub" x="442" y="1760">where. The only layout engine: …</text>
+<rect class="box compute" x="552" y="1456" width="208" height="92" rx="6"/>
+<text class="name" x="566" y="1482">edit</text>
+<text class="sub t-compute" x="566" y="1500">Python</text>
+<text class="sub" x="566" y="1516">Changes to a model, as data.</text>
+<text class="sub" x="566" y="1532">Every reference stays valid, an…</text>
 <rect class="box compute" x="552" y="272" width="208" height="92" rx="6"/>
 <text class="name" x="566" y="298">CI</text>
 <text class="sub t-compute" x="566" y="316">GitHub Actions</text>
 <text class="sub" x="566" y="332">Runs the repository&#x27;s checks,</text>
 <text class="sub" x="566" y="348">the browser tests and the image…</text>
-<rect class="box store" x="304" y="1940" width="208" height="92" rx="6"/>
-<text class="name" x="318" y="1966">Model files</text>
-<text class="sub t-store" x="318" y="1984">YAML</text>
-<text class="sub" x="318" y="2000">One *.arch.yml file per system,</text>
-<text class="sub" x="318" y="2016">in git.</text>
-<rect class="box store" x="552" y="1940" width="208" height="92" rx="6"/>
-<text class="name" x="566" y="1966">Library</text>
-<text class="sub t-store" x="566" y="1984">Markdown, YAML</text>
-<text class="sub" x="566" y="2000">Frameworks, patterns and</text>
-<text class="sub" x="566" y="2016">templates as Markdown, referenc…</text>
-<rect class="box compute ext" x="428" y="2196" width="208" height="92" rx="6"/>
-<text class="name" x="442" y="2222">Code repositories</text>
-<text class="sub t-compute" x="442" y="2240">system</text>
-<text class="sub" x="442" y="2256">The systems being designed.</text>
-<text class="sub" x="442" y="2272">Read, never executed.</text>
+<rect class="box store" x="304" y="2168" width="208" height="92" rx="6"/>
+<text class="name" x="318" y="2194">Model files</text>
+<text class="sub t-store" x="318" y="2212">YAML</text>
+<text class="sub" x="318" y="2228">One *.arch.yml file per system,</text>
+<text class="sub" x="318" y="2244">in git.</text>
+<rect class="box store" x="552" y="2168" width="208" height="92" rx="6"/>
+<text class="name" x="566" y="2194">Library</text>
+<text class="sub t-store" x="566" y="2212">Markdown, YAML</text>
+<text class="sub" x="566" y="2228">Frameworks, patterns and</text>
+<text class="sub" x="566" y="2244">templates as Markdown, referenc…</text>
+<rect class="box compute ext" x="428" y="2424" width="208" height="92" rx="6"/>
+<text class="name" x="442" y="2450">Code repositories</text>
+<text class="sub t-compute" x="442" y="2468">system</text>
+<text class="sub" x="442" y="2484">The systems being designed.</text>
+<text class="sub" x="442" y="2500">Read, never executed.</text>
 <rect class="tag" x="398" y="309" width="144" height="17" rx="3"/>
 <text class="sub" x="470" y="322" text-anchor="middle">extracts, generates +1</text>
-<rect class="tag" x="578" y="423" width="157" height="17" rx="3"/>
-<text class="sub" x="656" y="436" text-anchor="middle">reads and checks designs</text>
-<rect class="tag" x="358" y="559" width="101" height="17" rx="3"/>
-<text class="sub" x="408" y="572" text-anchor="middle">loads, saves +2</text>
-<rect class="tag" x="534" y="1621" width="120" height="17" rx="3"/>
-<text class="sub" x="594" y="1634" text-anchor="middle">one file per model</text>
-<rect class="tag" x="714" y="1507" width="132" height="17" rx="3"/>
-<text class="sub" x="780" y="1520" text-anchor="middle">pages and references</text>
-<rect class="tag" x="469" y="1749" width="126" height="17" rx="3"/>
-<text class="sub" x="532" y="1762" text-anchor="middle">text files, by kind</text>
+<rect class="tag" x="540" y="537" width="107" height="17" rx="3"/>
+<text class="sub" x="594" y="550" text-anchor="middle">works on designs</text>
+<rect class="tag" x="420" y="559" width="101" height="17" rx="3"/>
+<text class="sub" x="470" y="572" text-anchor="middle">loads, saves +2</text>
+<rect class="tag" x="534" y="1963" width="120" height="17" rx="3"/>
+<text class="sub" x="594" y="1976" text-anchor="middle">one file per model</text>
+<rect class="tag" x="714" y="1735" width="132" height="17" rx="3"/>
+<text class="sub" x="780" y="1748" text-anchor="middle">pages and references</text>
+<rect class="tag" x="407" y="1977" width="126" height="17" rx="3"/>
+<text class="sub" x="470" y="1990" text-anchor="middle">text files, by kind</text>
 <rect class="tag" x="544" y="445" width="101" height="17" rx="3"/>
 <text class="sub" x="594" y="458" text-anchor="middle">check, drift +1</text>
 </svg>

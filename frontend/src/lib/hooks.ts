@@ -1,4 +1,5 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
+import { useSearchParams } from 'react-router';
 
 export interface Live<T> {
   data: T | undefined;
@@ -33,6 +34,12 @@ export function useLive<K, T>(
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [input, wait]);
   return state;
+}
+
+/** What a link asked for: `?view=` and `?select=a,b`. An agent sends a person to what it means this way. */
+export function useLinked(): { view: string; select: string } {
+  const [params] = useSearchParams();
+  return { view: params.get('view') ?? '', select: params.get('select') ?? '' };
 }
 
 const query = (text: string) => ({

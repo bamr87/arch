@@ -92,6 +92,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/v1/models/{model_id}/revision': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Read Revision
+     * @description Enough to notice that somebody else saved.
+     */
+    get: operations['read_revision_api_v1_models__model_id__revision_get'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/v1/models/{model_id}/text': {
     parameters: {
       query?: never;
@@ -144,6 +164,46 @@ export interface paths {
      * @description A model to YAML. With `like`, the comments and order of that saved model are kept.
      */
     post: operations['format_model_api_v1_format_post'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/edits': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Edit Model
+     * @description The model with these edits applied, every reference still valid.
+     */
+    post: operations['edit_model_api_v1_edits_post'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/adoptions': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Adopt Differences
+     * @description The model with the code's side of these differences taken over.
+     */
+    post: operations['adopt_differences_api_v1_adoptions_post'];
     delete?: never;
     options?: never;
     head?: never;
@@ -414,6 +474,32 @@ export type webhooks = Record<string, never>;
 export interface components {
   schemas: {
     /**
+     * Accept
+     * @description Accept a finding of the checks on purpose. The reason is kept in the model.
+     */
+    Accept: {
+      /**
+       * @description discriminator enum property added by openapi-typescript
+       * @enum {string}
+       */
+      op: 'accept';
+      /**
+       * Finding
+       * @description The `key` of the finding.
+       */
+      finding: string;
+      /** Reason */
+      reason: string;
+    };
+    /** Adopt */
+    Adopt: {
+      model: components['schemas']['Model'];
+      /** @description What the code says, as the comparison returned it. */
+      found: components['schemas']['Model'];
+      /** Differences */
+      differences: components['schemas']['Difference'][];
+    };
+    /**
      * Box
      * @description One drawn element. `x` and `y` are relative to the parent box, as React Flow wants them.
      */
@@ -449,6 +535,19 @@ export interface components {
        * @default 92
        */
       h: number;
+    };
+    /** Change */
+    Change: {
+      model: components['schemas']['Model'];
+      /** Edits */
+      edits: (
+        | components['schemas']['Describe']
+        | components['schemas']['Put']
+        | components['schemas']['Remove']
+        | components['schemas']['Rename']
+        | components['schemas']['Accept']
+        | components['schemas']['Reopen']
+      )[];
     };
     /** Checked */
     Checked: {
@@ -544,6 +643,23 @@ export interface components {
       /** Elements */
       elements?: string[];
     };
+    /**
+     * Describe
+     * @description Change what the model says about itself.
+     */
+    Describe: {
+      /**
+       * @description discriminator enum property added by openapi-typescript
+       * @enum {string}
+       */
+      op: 'describe';
+      /** Name */
+      name?: string | null;
+      /** Description */
+      description?: string | null;
+      /** Owner */
+      owner?: string | null;
+    };
     /** Difference */
     Difference: {
       /**
@@ -565,6 +681,12 @@ export interface components {
        * @default
        */
       source: string;
+      /**
+       * Field
+       * @description The field that differs, for an element that changed.
+       * @default
+       */
+      field: string;
     };
     /** Draw */
     Draw: {
@@ -1055,7 +1177,7 @@ export interface components {
        * Kind
        * @enum {string}
        */
-      kind: 'choice' | 'view' | 'element';
+      kind: 'choice' | 'view' | 'element' | 'entity';
       /** Choices */
       choices?: string[];
       /**
@@ -1102,6 +1224,45 @@ export interface components {
        * @enum {string}
        */
       direction: 'LR' | 'TB';
+    };
+    /**
+     * Put
+     * @description Add an item, or change only the named fields of the one that is there.
+     */
+    Put: {
+      /**
+       * @description discriminator enum property added by openapi-typescript
+       * @enum {string}
+       */
+      op: 'put';
+      /**
+       * Section
+       * @enum {string}
+       */
+      section:
+        | 'elements'
+        | 'relations'
+        | 'entities'
+        | 'fields'
+        | 'operations'
+        | 'flows'
+        | 'views'
+        | 'decisions'
+        | 'qualities'
+        | 'constraints';
+      /**
+       * Id
+       * @description The item's id. A relation is `from:kind:to`, an operation is `element:METHOD:/path`, a field is `entity.field`. Leave it out to add something and have an id made from its name.
+       * @default
+       */
+      id: string;
+      /**
+       * Fields
+       * @description Fields of the item, as in the model schema.
+       */
+      fields: {
+        [key: string]: unknown;
+      };
     };
     /**
      * Quality
@@ -1171,6 +1332,93 @@ export interface components {
        * @default
        */
       source: string;
+    };
+    /**
+     * Remove
+     * @description Remove an item, everything inside it, and everything that pointed at it.
+     */
+    Remove: {
+      /**
+       * @description discriminator enum property added by openapi-typescript
+       * @enum {string}
+       */
+      op: 'remove';
+      /**
+       * Section
+       * @enum {string}
+       */
+      section:
+        | 'elements'
+        | 'relations'
+        | 'entities'
+        | 'fields'
+        | 'operations'
+        | 'flows'
+        | 'views'
+        | 'decisions'
+        | 'qualities'
+        | 'constraints';
+      /**
+       * Id
+       * @description The item's id. A relation is `from:kind:to`, an operation is `element:METHOD:/path`, a field is `entity.field`.
+       */
+      id: string;
+    };
+    /**
+     * Rename
+     * @description Give an item another id, everywhere it is named.
+     */
+    Rename: {
+      /**
+       * @description discriminator enum property added by openapi-typescript
+       * @enum {string}
+       */
+      op: 'rename';
+      /**
+       * Section
+       * @enum {string}
+       */
+      section:
+        | 'elements'
+        | 'relations'
+        | 'entities'
+        | 'fields'
+        | 'operations'
+        | 'flows'
+        | 'views'
+        | 'decisions'
+        | 'qualities'
+        | 'constraints';
+      /**
+       * Id
+       * @description The item's id. A relation is `from:kind:to`, an operation is `element:METHOD:/path`, a field is `entity.field`.
+       */
+      id: string;
+      /**
+       * To
+       * @description The new id. For a field, its new name.
+       */
+      to: string;
+    };
+    /**
+     * Reopen
+     * @description Take back the acceptance of a finding.
+     */
+    Reopen: {
+      /**
+       * @description discriminator enum property added by openapi-typescript
+       * @enum {string}
+       */
+      op: 'reopen';
+      /** Finding */
+      finding: string;
+    };
+    /** Revision */
+    Revision: {
+      /** Id */
+      id: string;
+      /** Revision */
+      revision: string;
     };
     /** Rule */
     Rule: {
@@ -1657,6 +1905,37 @@ export interface operations {
       };
     };
   };
+  read_revision_api_v1_models__model_id__revision_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        model_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Revision'];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['HTTPValidationError'];
+        };
+      };
+    };
+  };
   read_text_api_v1_models__model_id__text_get: {
     parameters: {
       query?: never;
@@ -1780,6 +2059,72 @@ export interface operations {
         };
         content: {
           'application/json': components['schemas']['Text'];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['HTTPValidationError'];
+        };
+      };
+    };
+  };
+  edit_model_api_v1_edits_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['Change'];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Model'];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['HTTPValidationError'];
+        };
+      };
+    };
+  };
+  adopt_differences_api_v1_adoptions_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['Adopt'];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Model'];
         };
       };
       /** @description Validation Error */

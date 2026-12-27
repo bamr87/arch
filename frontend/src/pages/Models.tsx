@@ -13,7 +13,8 @@ import { Busy, Button, Dialog, Empty, IconButton, Labelled, Problem, SelectField
 export function Models() {
   useTitle('');
   const [params, setParams] = useSearchParams();
-  const models = useQuery({ queryKey: ['models'], queryFn: api.models });
+  // An agent may add a model while this page is open.
+  const models = useQuery({ queryKey: ['models'], queryFn: api.models, refetchInterval: 10_000 });
   const [deleting, setDeleting] = useState<Summary | null>(null);
   const close = () => setParams({}, { replace: true });
   const actions = (

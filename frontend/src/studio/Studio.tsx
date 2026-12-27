@@ -4,7 +4,7 @@ import { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, NavLink, Outlet, useBlocker, useParams } from 'react-router';
 import { toast } from 'sonner';
 import { api } from '../lib/api';
-import { useLive, useTitle } from '../lib/hooks';
+import { useLinked, useLive, useTitle } from '../lib/hooks';
 import { ApiError, explain } from '../lib/http';
 import { useDirty, useStudio } from '../lib/store';
 import { MOD } from '../lib/platform';
@@ -51,7 +51,7 @@ export function Studio() {
 }
 
 function Workbench({ reload }: { reload: () => Promise<unknown> }) {
-  const { id, model, past, future, undo, redo, viewId, markSaved } = useStudio();
+  const { id, model, revision, past, future, undo, redo, viewId, markSaved, show, select } = useStudio();
   const dirty = useDirty();
   const queries = useQueryClient();
   const [saving, setSaving] = useState(false);
@@ -59,6 +59,42 @@ function Workbench({ reload }: { reload: () => Promise<unknown> }) {
   const version = useQuery({ queryKey: ['version'], queryFn: api.version, staleTime: Infinity });
   const readOnly = version.data?.read_only ?? false;
   useTitle(model?.name ?? '');
+
+  const linked = useLinked();
+  useEffect(() => {
+    if (linked.view) show(linked.view);
+    if (!linked.select) return;
+    const names = linked.select.split(',');
+    select({
+      elements: names.filter((n) => !n.includes(':')),
+      relations: names.filter((n) => n.includes(':')),
+    });
+  }, [linked.view, linked.select, show, select]);
+
+  // An agent, a person or git may change the file while it is open here.
+  const onDisk = useQuery({
+    queryKey: ['revision', id],
+    queryFn: async () => {
+      const found = await api.revision(id);
+      const clean = () => useStudio.getState().model === useStudio.getState().saved;
+      if (found === useStudio.getState().revision || !clean()) return found;
+      const theirs = await api.model(id);
+      const now = useStudio.getState();
+      if (now.id === id && clean() && now.revision !== theirs.revision) {
+        now.follow(theirs);
+        queries.invalidateQueries({ queryKey: ['models'] });
+        toast('Someone else saved this model', {
+          description: 'You are looking at their version. Undo takes it back.',
+        });
+      }
+      return theirs.revision;
+    },
+    refetchInterval: 2000,
+    staleTime: 0,
+    gcTime: 0,
+    retry: false,
+  });
+  const behind = dirty && !saving && !!onDisk.data && onDisk.data !== revision;
 
   const checked = useLive(
     model,
@@ -84,6 +120,7 @@ function Workbench({ reload }: { reload: () => Promise<unknown> }) {
       const done =
         text === null ? await api.save(id, model, revision) : await api.saveText(id, text, revision);
       markSaved(model, done.revision);
+      queries.setQueryData(['revision', id], done.revision);
       queries.invalidateQueries({ queryKey: ['models'] });
       toast.success('Saved', { duration: 1500 });
     } catch (e) {
@@ -153,6 +190,7 @@ function Workbench({ reload }: { reload: () => Promise<unknown> }) {
         <h1 className="min-w-0 truncate text-[14px] font-semibold">{model.name}</h1>
         <span className="mr-auto pl-2 text-xs whitespace-nowrap text-dim" aria-live="polite">
           {readOnly ? 'Read only' : saving ? 'Saving' : dirty ? 'Not saved' : 'Saved'}
+          {behind && ', and the file has changed'}
         </span>
         <IconButton label={`Undo (${MOD}Z)`} disabled={!past.length} onClick={undo}>
           <Undo2 />
@@ -221,7 +259,7 @@ function Workbench({ reload }: { reload: () => Promise<unknown> }) {
         open={conflict}
         onOpenChange={setConflict}
         title="The file changed on disk"
-        description="Someone, or another tab, saved this model after you opened it."
+        description="Someone, an agent or another tab, saved this model after you opened it."
       >
         <div className="flex flex-wrap justify-end gap-2">
           <Button onClick={() => setConflict(false)}>Keep editing</Button>

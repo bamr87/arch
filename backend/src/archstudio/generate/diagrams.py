@@ -71,7 +71,17 @@ def _mm(text: str) -> str:
     return text.replace("&", "&amp;").replace('"', "&quot;").replace("<", "&lt;").replace(">", "&gt;")
 
 
-def mermaid_er(entities: list[Entity]) -> str:
+def mermaid_er(entities: list[Entity], around: str = "") -> str:
+    """All entities, or one with those it points at and those that point at it."""
+    if around:
+        near = {(f.ref or "").split(".")[0] for e in entities if e.id == around for f in e.fields}
+        entities = [
+            e
+            for e in entities
+            if e.id == around or e.id in near or any((f.ref or "").split(".")[0] == around for f in e.fields)
+        ]
+        if around not in {e.id for e in entities}:
+            raise ValueError(f"no entity has the id '{around}'")
     out = ["erDiagram"]
     for e in entities:
         out.append(f'  {_ident(e.id)}["{_q(e.name)}"] {{')

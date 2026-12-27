@@ -297,6 +297,49 @@
         }
       }
     },
+    "/api/v1/models/{model_id}/revision": {
+      "get": {
+        "tags": [
+          "models"
+        ],
+        "summary": "Read Revision",
+        "description": "Enough to notice that somebody else saved.",
+        "operationId": "read_revision_api_v1_models__model_id__revision_get",
+        "parameters": [
+          {
+            "name": "model_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Model Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Revision"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/models/{model_id}/text": {
       "get": {
         "tags": [
@@ -477,6 +520,90 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Text"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/edits": {
+      "post": {
+        "tags": [
+          "model"
+        ],
+        "summary": "Edit Model",
+        "description": "The model with these edits applied, every reference still valid.",
+        "operationId": "edit_model_api_v1_edits_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Change"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Model"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/adoptions": {
+      "post": {
+        "tags": [
+          "model"
+        ],
+        "summary": "Adopt Differences",
+        "description": "The model with the code's side of these differences taken over.",
+        "operationId": "adopt_differences_api_v1_adoptions_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Adopt"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Model"
                 }
               }
             }
@@ -1039,6 +1166,59 @@
   },
   "components": {
     "schemas": {
+      "Accept": {
+        "properties": {
+          "op": {
+            "type": "string",
+            "const": "accept",
+            "title": "Op"
+          },
+          "finding": {
+            "type": "string",
+            "title": "Finding",
+            "description": "The `key` of the finding."
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Reason"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "op",
+          "finding",
+          "reason"
+        ],
+        "title": "Accept",
+        "description": "Accept a finding of the checks on purpose. The reason is kept in the model."
+      },
+      "Adopt": {
+        "properties": {
+          "model": {
+            "$ref": "#/components/schemas/Model"
+          },
+          "found": {
+            "$ref": "#/components/schemas/Model",
+            "description": "What the code says, as the comparison returned it."
+          },
+          "differences": {
+            "items": {
+              "$ref": "#/components/schemas/Difference"
+            },
+            "type": "array",
+            "title": "Differences"
+          }
+        },
+        "type": "object",
+        "required": [
+          "model",
+          "found",
+          "differences"
+        ],
+        "title": "Adopt"
+      },
       "Box": {
         "properties": {
           "key": {
@@ -1093,6 +1273,56 @@
         ],
         "title": "Box",
         "description": "One drawn element. `x` and `y` are relative to the parent box, as React Flow wants them."
+      },
+      "Change": {
+        "properties": {
+          "model": {
+            "$ref": "#/components/schemas/Model"
+          },
+          "edits": {
+            "items": {
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/Describe"
+                },
+                {
+                  "$ref": "#/components/schemas/Put"
+                },
+                {
+                  "$ref": "#/components/schemas/Remove"
+                },
+                {
+                  "$ref": "#/components/schemas/Rename"
+                },
+                {
+                  "$ref": "#/components/schemas/Accept"
+                },
+                {
+                  "$ref": "#/components/schemas/Reopen"
+                }
+              ],
+              "discriminator": {
+                "propertyName": "op",
+                "mapping": {
+                  "accept": "#/components/schemas/Accept",
+                  "describe": "#/components/schemas/Describe",
+                  "put": "#/components/schemas/Put",
+                  "remove": "#/components/schemas/Remove",
+                  "rename": "#/components/schemas/Rename",
+                  "reopen": "#/components/schemas/Reopen"
+                }
+              }
+            },
+            "type": "array",
+            "title": "Edits"
+          }
+        },
+        "type": "object",
+        "required": [
+          "model",
+          "edits"
+        ],
+        "title": "Change"
       },
       "Checked": {
         "properties": {
@@ -1300,6 +1530,55 @@
         ],
         "title": "Decision"
       },
+      "Describe": {
+        "properties": {
+          "op": {
+            "type": "string",
+            "const": "describe",
+            "title": "Op"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "owner": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Owner"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "op"
+        ],
+        "title": "Describe",
+        "description": "Change what the model says about itself."
+      },
       "Difference": {
         "properties": {
           "what": {
@@ -1332,6 +1611,12 @@
           "source": {
             "type": "string",
             "title": "Source",
+            "default": ""
+          },
+          "field": {
+            "type": "string",
+            "title": "Field",
+            "description": "The field that differs, for an element that changed.",
             "default": ""
           }
         },
@@ -2377,7 +2662,8 @@
             "enum": [
               "choice",
               "view",
-              "element"
+              "element",
+              "entity"
             ],
             "title": "Kind"
           },
@@ -2498,6 +2784,52 @@
           "direction"
         ],
         "title": "Picture"
+      },
+      "Put": {
+        "properties": {
+          "op": {
+            "type": "string",
+            "const": "put",
+            "title": "Op"
+          },
+          "section": {
+            "type": "string",
+            "enum": [
+              "elements",
+              "relations",
+              "entities",
+              "fields",
+              "operations",
+              "flows",
+              "views",
+              "decisions",
+              "qualities",
+              "constraints"
+            ],
+            "title": "Section"
+          },
+          "id": {
+            "type": "string",
+            "title": "Id",
+            "description": "The item's id. A relation is `from:kind:to`, an operation is `element:METHOD:/path`, a field is `entity.field`. Leave it out to add something and have an id made from its name.",
+            "default": ""
+          },
+          "fields": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Fields",
+            "description": "Fields of the item, as in the model schema."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "op",
+          "section",
+          "fields"
+        ],
+        "title": "Put",
+        "description": "Add an item, or change only the named fields of the one that is there."
       },
       "Quality": {
         "properties": {
@@ -2622,6 +2954,129 @@
           "to"
         ],
         "title": "Relation"
+      },
+      "Remove": {
+        "properties": {
+          "op": {
+            "type": "string",
+            "const": "remove",
+            "title": "Op"
+          },
+          "section": {
+            "type": "string",
+            "enum": [
+              "elements",
+              "relations",
+              "entities",
+              "fields",
+              "operations",
+              "flows",
+              "views",
+              "decisions",
+              "qualities",
+              "constraints"
+            ],
+            "title": "Section"
+          },
+          "id": {
+            "type": "string",
+            "title": "Id",
+            "description": "The item's id. A relation is `from:kind:to`, an operation is `element:METHOD:/path`, a field is `entity.field`."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "op",
+          "section",
+          "id"
+        ],
+        "title": "Remove",
+        "description": "Remove an item, everything inside it, and everything that pointed at it."
+      },
+      "Rename": {
+        "properties": {
+          "op": {
+            "type": "string",
+            "const": "rename",
+            "title": "Op"
+          },
+          "section": {
+            "type": "string",
+            "enum": [
+              "elements",
+              "relations",
+              "entities",
+              "fields",
+              "operations",
+              "flows",
+              "views",
+              "decisions",
+              "qualities",
+              "constraints"
+            ],
+            "title": "Section"
+          },
+          "id": {
+            "type": "string",
+            "title": "Id",
+            "description": "The item's id. A relation is `from:kind:to`, an operation is `element:METHOD:/path`, a field is `entity.field`."
+          },
+          "to": {
+            "type": "string",
+            "title": "To",
+            "description": "The new id. For a field, its new name."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "op",
+          "section",
+          "id",
+          "to"
+        ],
+        "title": "Rename",
+        "description": "Give an item another id, everywhere it is named."
+      },
+      "Reopen": {
+        "properties": {
+          "op": {
+            "type": "string",
+            "const": "reopen",
+            "title": "Op"
+          },
+          "finding": {
+            "type": "string",
+            "title": "Finding"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "op",
+          "finding"
+        ],
+        "title": "Reopen",
+        "description": "Take back the acceptance of a finding."
+      },
+      "Revision": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "revision": {
+            "type": "string",
+            "title": "Revision"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "revision"
+        ],
+        "title": "Revision"
       },
       "Rule": {
         "properties": {

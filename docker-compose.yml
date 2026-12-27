@@ -16,6 +16,7 @@ services:
       ARCH_ALLOWED_HOSTS: ${ARCH_ALLOWED_HOSTS:-localhost,127.0.0.1,[::1],archstudio}
       ARCH_ALLOWED_ORIGINS: ${ARCH_ALLOWED_ORIGINS:-}
       ARCH_READ_ONLY: ${ARCH_READ_ONLY:-false}
+      ARCH_PUBLIC_URL: ${ARCH_PUBLIC_URL:-http://127.0.0.1:${ARCH_PORT:-8121}}
       ARCH_MAX_BODY_MB: ${ARCH_MAX_BODY_MB:-20}
     ports:
       - "127.0.0.1:${ARCH_PORT:-8121}:8121"
