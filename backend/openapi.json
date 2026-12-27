@@ -549,7 +549,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/Change"
+                "$ref": "#/components/schemas/Change-Input"
               }
             }
           },
@@ -732,6 +732,132 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Checked"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/changes": {
+      "post": {
+        "tags": [
+          "model"
+        ],
+        "summary": "Compare Versions",
+        "description": "What changed between two versions of a design, what it breaks, and which change still needs a decision.",
+        "operationId": "compare_versions_api_v1_changes_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Versions"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Changes"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/briefs": {
+      "post": {
+        "tags": [
+          "repository"
+        ],
+        "summary": "Brief Repository",
+        "description": "What to know before working on a repository: technical, functional, contextual and governance.",
+        "operationId": "brief_repository_api_v1_briefs_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/About"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Brief"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/lookups": {
+      "post": {
+        "tags": [
+          "repository"
+        ],
+        "summary": "Look Up Entries",
+        "description": "What a repository has about a question, best first, and what each is tied to.",
+        "operationId": "look_up_entries_api_v1_lookups_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Question"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Answers"
                 }
               }
             }
@@ -937,6 +1063,59 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Drift"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/models/{model_id}/designs": {
+      "post": {
+        "tags": [
+          "extract"
+        ],
+        "summary": "Populate Designs",
+        "description": "The design of each system of a landscape, against its code.",
+        "operationId": "populate_designs_api_v1_models__model_id__designs_post",
+        "parameters": [
+          {
+            "name": "model_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Model Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Populate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Designs"
                 }
               }
             }
@@ -1166,6 +1345,40 @@
   },
   "components": {
     "schemas": {
+      "About": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id",
+            "description": "A saved model. Its landscape, if it has one, says what is around it.",
+            "default": ""
+          },
+          "model": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Model"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "A model that is not saved, or has unsaved changes."
+          },
+          "code": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Source"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "title": "About",
+        "description": "A repository: its design, its code, or both. Without a design, it is read from the code."
+      },
       "Accept": {
         "properties": {
           "op": {
@@ -1218,6 +1431,69 @@
           "differences"
         ],
         "title": "Adopt"
+      },
+      "Answer": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id",
+            "description": "Ask for this to get exactly this one."
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "says": {
+            "type": "string",
+            "title": "Says",
+            "default": ""
+          },
+          "path": {
+            "type": "string",
+            "title": "Path",
+            "default": ""
+          },
+          "ties": {
+            "additionalProperties": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "type": "object",
+            "title": "Ties",
+            "description": "How it is tied, to the ids it is tied to."
+          },
+          "text": {
+            "type": "string",
+            "title": "Text",
+            "description": "Its full text, for the best answer.",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "title"
+        ],
+        "title": "Answer",
+        "description": "One thing a repository has, and what it is tied to."
+      },
+      "Answers": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/Answer"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "title": "Answers"
       },
       "Box": {
         "properties": {
@@ -1274,7 +1550,41 @@
         "title": "Box",
         "description": "One drawn element. `x` and `y` are relative to the parent box, as React Flow wants them."
       },
-      "Change": {
+      "Brief": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "summary": {
+            "type": "string",
+            "title": "Summary"
+          },
+          "technical": {
+            "$ref": "#/components/schemas/Technical"
+          },
+          "functional": {
+            "$ref": "#/components/schemas/Functional"
+          },
+          "contextual": {
+            "$ref": "#/components/schemas/Contextual"
+          },
+          "governance": {
+            "$ref": "#/components/schemas/Governance"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "summary",
+          "technical",
+          "functional",
+          "contextual",
+          "governance"
+        ],
+        "title": "Brief"
+      },
+      "Change-Input": {
         "properties": {
           "model": {
             "$ref": "#/components/schemas/Model"
@@ -1324,6 +1634,107 @@
         ],
         "title": "Change"
       },
+      "Change-Output": {
+        "properties": {
+          "what": {
+            "type": "string",
+            "enum": [
+              "element",
+              "relation",
+              "entity",
+              "operation",
+              "flow",
+              "decision",
+              "quality",
+              "constraint"
+            ],
+            "title": "What"
+          },
+          "change": {
+            "type": "string",
+            "enum": [
+              "added",
+              "removed",
+              "changed"
+            ],
+            "title": "Change"
+          },
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "weight": {
+            "type": "string",
+            "enum": [
+              "breaks",
+              "structure",
+              "detail"
+            ],
+            "title": "Weight",
+            "description": "`breaks`: others rely on what is gone. `structure`: the shape of the system.",
+            "default": "detail"
+          },
+          "elements": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Elements",
+            "description": "The parts it is about."
+          },
+          "decide": {
+            "type": "boolean",
+            "title": "Decide",
+            "description": "Hard to undo, so a decision should say why.",
+            "default": false
+          },
+          "decisions": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Decisions",
+            "description": "The new or changed decisions that say why."
+          }
+        },
+        "type": "object",
+        "required": [
+          "what",
+          "change",
+          "id",
+          "message"
+        ],
+        "title": "Change"
+      },
+      "Changes": {
+        "properties": {
+          "changes": {
+            "items": {
+              "$ref": "#/components/schemas/Change-Output"
+            },
+            "type": "array",
+            "title": "Changes"
+          },
+          "unexplained": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Unexplained",
+            "description": "Changes that are hard to undo and that no decision explains.",
+            "readOnly": true
+          }
+        },
+        "type": "object",
+        "required": [
+          "unexplained"
+        ],
+        "title": "Changes"
+      },
       "Checked": {
         "properties": {
           "findings": {
@@ -1347,6 +1758,24 @@
           "threats"
         ],
         "title": "Checked"
+      },
+      "CheckedRule": {
+        "properties": {
+          "says": {
+            "type": "string",
+            "title": "Says"
+          },
+          "kept": {
+            "type": "boolean",
+            "title": "Kept"
+          }
+        },
+        "type": "object",
+        "required": [
+          "says",
+          "kept"
+        ],
+        "title": "CheckedRule"
       },
       "Compare": {
         "properties": {
@@ -1442,6 +1871,40 @@
         "title": "Constraint",
         "description": "A rule of this architecture, checked with the built-in ones."
       },
+      "Contextual": {
+        "properties": {
+          "facts": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Facts"
+          },
+          "read_first": {
+            "items": {
+              "$ref": "#/components/schemas/Item"
+            },
+            "type": "array",
+            "title": "Read First"
+          },
+          "takes_from": {
+            "items": {
+              "$ref": "#/components/schemas/Item"
+            },
+            "type": "array",
+            "title": "Takes From"
+          },
+          "gives_to": {
+            "items": {
+              "$ref": "#/components/schemas/Item"
+            },
+            "type": "array",
+            "title": "Gives To"
+          }
+        },
+        "type": "object",
+        "title": "Contextual"
+      },
       "Create": {
         "properties": {
           "id": {
@@ -1520,6 +1983,12 @@
             },
             "type": "array",
             "title": "Elements"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source",
+            "description": "The record it was read from. Empty for a decision made here.",
+            "default": ""
           }
         },
         "additionalProperties": false,
@@ -1579,6 +2048,72 @@
         "title": "Describe",
         "description": "Change what the model says about itself."
       },
+      "Design": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "made",
+              "missing",
+              "current",
+              "differs",
+              "updated",
+              "no code"
+            ],
+            "title": "State"
+          },
+          "differences": {
+            "type": "integer",
+            "title": "Differences",
+            "default": 0
+          },
+          "folder": {
+            "type": "string",
+            "title": "Folder",
+            "description": "Where its code is, below the folder of the landscape.",
+            "default": ""
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Warnings"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "state"
+        ],
+        "title": "Design",
+        "description": "What happened to the design of one system."
+      },
+      "Designs": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/Design"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "title": "Designs"
+      },
       "Difference": {
         "properties": {
           "what": {
@@ -1587,7 +2122,8 @@
               "element",
               "relation",
               "entity",
-              "operation"
+              "operation",
+              "decision"
             ],
             "title": "What"
           },
@@ -1663,6 +2199,14 @@
             },
             "type": "array",
             "title": "Warnings"
+          },
+          "unread": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Unread",
+            "description": "Elements whose code was not there to read."
           }
         },
         "type": "object",
@@ -1699,6 +2243,7 @@
               "service",
               "webapp",
               "mobile",
+              "desktop",
               "cli",
               "worker",
               "job",
@@ -1706,6 +2251,7 @@
               "gateway",
               "pipeline",
               "model",
+              "library",
               "database",
               "cache",
               "queue",
@@ -1866,6 +2412,19 @@
             "type": "string",
             "title": "Url",
             "default": ""
+          },
+          "design": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z0-9][a-z0-9_-]{0,79}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Design",
+            "description": "The model that shows what is inside this system."
           },
           "source": {
             "type": "string",
@@ -2098,6 +2657,14 @@
             "type": "array",
             "title": "Unread",
             "description": "Elements whose own code was not there to read."
+          },
+          "folders": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Folders",
+            "description": "The element that each folder is the code of."
           }
         },
         "type": "object",
@@ -2160,7 +2727,8 @@
           },
           "content": {
             "type": "string",
-            "title": "Content"
+            "title": "Content",
+            "description": "Empty for a picture or a font. An archive has those too."
           }
         },
         "type": "object",
@@ -2307,6 +2875,46 @@
         ],
         "title": "Folders"
       },
+      "Functional": {
+        "properties": {
+          "people": {
+            "items": {
+              "$ref": "#/components/schemas/Item"
+            },
+            "type": "array",
+            "title": "People"
+          },
+          "features": {
+            "items": {
+              "$ref": "#/components/schemas/Item"
+            },
+            "type": "array",
+            "title": "Features"
+          },
+          "planned": {
+            "type": "integer",
+            "title": "Planned",
+            "description": "Features that are not there yet.",
+            "default": 0
+          },
+          "flows": {
+            "items": {
+              "$ref": "#/components/schemas/Item"
+            },
+            "type": "array",
+            "title": "Flows"
+          },
+          "goals": {
+            "items": {
+              "$ref": "#/components/schemas/Item"
+            },
+            "type": "array",
+            "title": "Goals"
+          }
+        },
+        "type": "object",
+        "title": "Functional"
+      },
       "Generate": {
         "properties": {
           "model": {
@@ -2322,6 +2930,17 @@
             },
             "type": "object",
             "title": "Options"
+          },
+          "code": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Source"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The repository, for a generator that reads its documents too."
           }
         },
         "type": "object",
@@ -2366,6 +2985,12 @@
             },
             "type": "array",
             "title": "Options"
+          },
+          "reads": {
+            "type": "boolean",
+            "title": "Reads",
+            "description": "Takes the documents and facts of a repository too.",
+            "default": false
           }
         },
         "type": "object",
@@ -2392,6 +3017,83 @@
           "items"
         ],
         "title": "Generators"
+      },
+      "Governance": {
+        "properties": {
+          "owner": {
+            "type": "string",
+            "title": "Owner",
+            "default": ""
+          },
+          "reviewers": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Reviewers",
+            "description": "Who reviews what."
+          },
+          "documents": {
+            "items": {
+              "$ref": "#/components/schemas/Item"
+            },
+            "type": "array",
+            "title": "Documents",
+            "description": "Its constitution, guides and records."
+          },
+          "rules": {
+            "items": {
+              "$ref": "#/components/schemas/CheckedRule"
+            },
+            "type": "array",
+            "title": "Rules",
+            "description": "Checked by a program, on every change."
+          },
+          "decided": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Decided",
+            "description": "Decisions by status."
+          },
+          "waiting": {
+            "items": {
+              "$ref": "#/components/schemas/Item"
+            },
+            "type": "array",
+            "title": "Waiting",
+            "description": "Decisions that wait for an answer."
+          },
+          "open_points": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Open Points"
+          },
+          "differences": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Differences",
+            "description": "Between the design and the code. Empty when not compared."
+          },
+          "to_change": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "To Change"
+          }
+        },
+        "type": "object",
+        "title": "Governance"
       },
       "HTTPValidationError": {
         "properties": {
@@ -2429,6 +3131,35 @@
           "status"
         ],
         "title": "Health"
+      },
+      "Item": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id",
+            "default": ""
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "says": {
+            "type": "string",
+            "title": "Says",
+            "default": ""
+          },
+          "path": {
+            "type": "string",
+            "title": "Path",
+            "description": "A file of the repository, or an address.",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "title"
+        ],
+        "title": "Item"
       },
       "Line": {
         "properties": {
@@ -2663,7 +3394,8 @@
               "choice",
               "view",
               "element",
-              "entity"
+              "entity",
+              "text"
             ],
             "title": "Kind"
           },
@@ -2785,6 +3517,41 @@
         ],
         "title": "Picture"
       },
+      "Populate": {
+        "properties": {
+          "path": {
+            "type": "string",
+            "title": "Path",
+            "description": "The folder with the registry and the systems' code, under a source root."
+          },
+          "systems": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Systems",
+            "description": "Only these. All of them when empty."
+          },
+          "take": {
+            "type": "boolean",
+            "title": "Take",
+            "description": "Write the code's side of every difference into the designs.",
+            "default": false
+          },
+          "dry_run": {
+            "type": "boolean",
+            "title": "Dry Run",
+            "description": "Say what would happen, and save nothing.",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "path"
+        ],
+        "title": "Populate",
+        "description": "Compare the designs inside a landscape with their code, make the missing ones, or take the code's side."
+      },
       "Put": {
         "properties": {
           "op": {
@@ -2880,6 +3647,49 @@
         ],
         "title": "Quality",
         "description": "A quality-attribute scenario with a measure, so a design can be judged against it."
+      },
+      "Question": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id",
+            "description": "A saved model. Its landscape, if it has one, says what is around it.",
+            "default": ""
+          },
+          "model": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Model"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "A model that is not saved, or has unsaved changes."
+          },
+          "code": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Source"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "query": {
+            "type": "string",
+            "maxLength": 400,
+            "minLength": 1,
+            "title": "Query",
+            "description": "Words, or the id of one thing."
+          }
+        },
+        "type": "object",
+        "required": [
+          "query"
+        ],
+        "title": "Question"
       },
       "Relation": {
         "properties": {
@@ -3169,6 +3979,7 @@
                   "service",
                   "webapp",
                   "mobile",
+                  "desktop",
                   "cli",
                   "worker",
                   "job",
@@ -3176,6 +3987,7 @@
                   "gateway",
                   "pipeline",
                   "model",
+                  "library",
                   "database",
                   "cache",
                   "queue",
@@ -3421,9 +4233,40 @@
             "title": "Relations",
             "default": 0
           },
+          "entities": {
+            "type": "integer",
+            "title": "Entities",
+            "default": 0
+          },
+          "operations": {
+            "type": "integer",
+            "title": "Operations",
+            "default": 0
+          },
+          "flows": {
+            "type": "integer",
+            "title": "Flows",
+            "default": 0
+          },
+          "qualities": {
+            "type": "integer",
+            "title": "Qualities",
+            "default": 0
+          },
+          "constraints": {
+            "type": "integer",
+            "title": "Constraints",
+            "default": 0
+          },
           "decisions": {
             "type": "integer",
             "title": "Decisions",
+            "default": 0
+          },
+          "proposed": {
+            "type": "integer",
+            "title": "Proposed",
+            "description": "Decisions that wait for an answer.",
             "default": 0
           },
           "findings": {
@@ -3452,6 +4295,42 @@
           "name"
         ],
         "title": "Summary"
+      },
+      "Technical": {
+        "properties": {
+          "parts": {
+            "items": {
+              "$ref": "#/components/schemas/Item"
+            },
+            "type": "array",
+            "title": "Parts",
+            "description": "The systems and containers of its own."
+          },
+          "outside": {
+            "items": {
+              "$ref": "#/components/schemas/Item"
+            },
+            "type": "array",
+            "title": "Outside",
+            "description": "What it relies on and does not control."
+          },
+          "made_with": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Made With"
+          },
+          "counts": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Counts"
+          }
+        },
+        "type": "object",
+        "title": "Technical"
       },
       "Text": {
         "properties": {
@@ -3607,6 +4486,22 @@
           "source_roots"
         ],
         "title": "Version"
+      },
+      "Versions": {
+        "properties": {
+          "before": {
+            "$ref": "#/components/schemas/Model"
+          },
+          "after": {
+            "$ref": "#/components/schemas/Model"
+          }
+        },
+        "type": "object",
+        "required": [
+          "before",
+          "after"
+        ],
+        "title": "Versions"
       },
       "View": {
         "properties": {

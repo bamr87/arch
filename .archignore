@@ -1,0 +1,4 @@
+# What is in this repository and says nothing about its own design. The same patterns as in .gitignore.
+
+# In a fork for another owner: documents that were generated about their repositories.
+instance/docs/

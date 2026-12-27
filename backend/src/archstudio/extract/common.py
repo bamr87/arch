@@ -5,12 +5,13 @@ from __future__ import annotations
 import fnmatch
 import os
 import re
-from collections.abc import Iterable, Iterator
+from collections.abc import Callable, Iterable, Iterator
 from contextlib import contextmanager
+from functools import cache
 from pathlib import Path, PurePosixPath
 from typing import Any
 
-from ..model import Element, Entity, EntityField, Model, Operation, Relation, is_secret, slug
+from ..model import Decision, Element, Entity, EntityField, Model, Operation, Relation, is_secret, slug
 
 SKIP_DIRS = frozenset(
     (
@@ -21,15 +22,76 @@ SKIP_DIRS = frozenset(
 )
 # Folders whose files describe something other than the system: what tests it, and how others might use it.
 ASIDE = re.compile(r"(^|/)(tests?|e2e|__tests__|fixtures|examples?|evidence)/")
+# A file to copy from is not the system either. A Helm chart keeps its real manifests under this name.
+TEMPLATES = re.compile(r"(^|/)templates?/")
 MAX_FILE = 1_000_000
 MAX_FILES = 20_000
 NAME = 120  # the longest name the model takes
 
 
+@cache
+def _any(patterns: tuple[str, ...]) -> Callable[[str], object] | None:
+    return re.compile("|".join(map(fnmatch.translate, patterns))).match if patterns else None
+
+
+class Ignore:
+    """One `.gitignore`: the last line that matches decides, and `!` takes a path back in."""
+
+    def __init__(self, place: str, text: str):
+        self.place = place
+        self.rules: list[tuple[re.Pattern[str], bool, bool]] = []
+        for line in text.splitlines():
+            x = re.sub(r"(?<!\\)\s+$", "", line)
+            if not x or x.startswith("#"):
+                continue
+            back, x = x.startswith("!"), x.removeprefix("!")
+            folder, x = x.endswith("/"), x.rstrip("/")
+            start = "" if "/" in x else "(?:.*/)?"  # a slash ties a pattern to the folder of the file
+            if x:
+                self.rules.append((re.compile(start + _shape(x.lstrip("/"))), folder, not back))
+        self.any = re.compile("|".join(f"(?:{r.pattern})" for r, _, _ in self.rules)) if self.rules else None
+
+    def says(self, path: str) -> bool | None:
+        """Whether a path is ignored, or None when no line is about it. A folder ends in a slash."""
+        x = path.removeprefix(self.place)
+        name = x.rstrip("/")
+        if self.any is None or not self.any.fullmatch(name):
+            return None
+        return next(
+            (out for r, folder, out in reversed(self.rules) if (x != name or not folder) and r.fullmatch(name)), None
+        )
+
+
+def _shape(pattern: str) -> str:
+    """A pattern of git as a regular expression: a star stops at a slash, and two of them do not."""
+    out = ""
+    for x in re.findall(r"^\*\*/|/\*\*/|/\*\*$|\*+|\?|\[[!^]?\]?[^\]]*\]|\\.|.", pattern):
+        if x in ("**/", "/**/"):
+            out += "(?:.*/)?" if x == "**/" else "/(?:.*/)?"
+        elif x == "/**":
+            out += "/.*"
+        elif x[0] == "*":
+            out += "[^/]*"
+        elif x == "?":
+            out += "[^/]"
+        elif x[0] == "[" and len(x) > 2:
+            out += "[" + re.sub(r"^[!^]", "^", x[1:-1]).replace("[", r"\[") + "]"
+        else:
+            out += re.escape(x[1:] if len(x) == 2 and x[0] == "\\" else x)
+    return out
+
+
+def _ignored(held: list[Ignore], path: str) -> bool:
+    """The file nearest to the path decides."""
+    return next((said for x in reversed(held) if (said := x.says(path)) is not None), False)
+
+
 class SourceTree:
     """Read-only text files by relative path, from a folder or from an upload.
 
-    A folder is walked without following symlinks, and nothing outside it is ever opened.
+    A folder is walked without following symlinks, and nothing outside it is ever opened. What git ignores is
+    not part of a repository: a laptop then reads the same files as CI, and nobody's notes end up on a site.
+    `.archignore` lists, in the same way, what is in a repository and not a part of its design.
     """
 
     def __init__(self, root: Path | None = None, files: dict[str, str] | None = None):
@@ -49,36 +111,58 @@ class SourceTree:
 
     def _walk(self, root: Path) -> list[str]:
         out: list[str] = []
+        rules: dict[str, list[Ignore]] = {}
         for folder, dirs, names in os.walk(root, followlinks=False):
             here = Path(folder)
+            place = "" if here == root else f"{here.relative_to(root).as_posix()}/"
+            above = rules.get(place.rstrip("/").rpartition("/")[0], []) if place else []
+            said = "\n".join(self.read(place + n) for n in (".gitignore", ".archignore") if n in names)
+            own = Ignore(place, said) if said else None
+            rules[place.rstrip("/")] = held = [*above, own] if own else above
             # A nested repository is somebody else's code: model it from its own root.
-            dirs[:] = sorted(d for d in dirs if d not in SKIP_DIRS and not (here / d / ".git").exists())
+            dirs[:] = sorted(
+                d
+                for d in dirs
+                if d not in SKIP_DIRS and not _ignored(held, f"{place}{d}/") and not (here / d / ".git").exists()
+            )
             for n in sorted(names):
+                if n == ".git" or _ignored(held, place + n):
+                    continue
                 if len(out) >= MAX_FILES:
                     self.truncated = True
                     return out
-                out.append((here / n).relative_to(root).as_posix())
+                out.append(place + n)
         return out
 
     def glob(self, *patterns: str) -> list[str]:
         """Paths whose file name, or whole path when the pattern has a slash, matches."""
-        return [
-            p
-            for p in self.paths()
-            if any(fnmatch.fnmatch(p if "/" in x else p.rsplit("/", 1)[-1], x) for x in patterns)
-        ]
+        whole = _any(tuple(x for x in patterns if "/" in x))
+        name = _any(tuple(x for x in patterns if "/" not in x))
+        return [p for p in self.paths() if (name and name(p.rsplit("/", 1)[-1])) or (whole and whole(p))]
 
-    def read(self, path: str) -> str:
+    def read(self, path: str, limit: int = MAX_FILE) -> str:
         """The text of a file, or an empty string when it is missing, binary, linked out or too big."""
         if self.root is None:
             return self._files.get(path, "")
         full = self.root / path
         try:
-            if full.is_symlink() or not full.resolve().is_relative_to(self.root) or full.stat().st_size > MAX_FILE:
+            if full.is_symlink() or not full.resolve().is_relative_to(self.root) or full.stat().st_size > limit:
                 return ""
             return full.read_text(encoding="utf-8")
         except (OSError, UnicodeDecodeError):
             return ""
+
+    def data(self, path: str, limit: int = MAX_FILE) -> bytes:
+        """The bytes of a file, under the same rules. An upload holds text only."""
+        if self.root is None:
+            return self._files.get(path, "").encode()
+        full = self.root / path
+        try:
+            if full.is_symlink() or not full.resolve().is_relative_to(self.root) or full.stat().st_size > limit:
+                return b""
+            return full.read_bytes()
+        except OSError:
+            return b""
 
     def folders(self, path: str) -> list[str]:
         """Names of the folders directly inside a path, without walking the whole tree."""
@@ -99,6 +183,7 @@ class Builder:
         self.relations: dict[str, Relation] = {}
         self.entities: dict[str, Entity] = {}
         self.operations: dict[str, Operation] = {}
+        self.decisions: dict[str, Decision] = {}
         self.folders: dict[str, str] = {}
         self.warnings: list[str] = []
         self.unread: list[str] = []
@@ -117,7 +202,13 @@ class Builder:
 
     def sources(self, *patterns: str) -> list[str]:
         """Matching files that describe the system itself, not its tests, fixtures or examples."""
-        return [p for p in self.tree.glob(*patterns) if not ASIDE.search(p)]
+        charts = {p.rpartition("/")[0] for p in self.tree.glob("Chart.yaml")}
+
+        def aside(path: str) -> bool:
+            m = TEMPLATES.search(path)
+            return bool(ASIDE.search(path) or (m and path[: m.start()] not in charts))
+
+        return [p for p in self.tree.glob(*patterns) if not aside(p)]
 
     def element(self, id: str, **fields: Any) -> str:
         """Add an element, or fill the gaps of the one already there. Returns its id."""
@@ -170,7 +261,11 @@ class Builder:
 
     def operation(self, **fields: Any) -> None:
         o = Operation(**fields)
-        self.operations.setdefault(o.key, o)
+        key = f"{o.element}:{operation_key(o.method, o.path)}"
+        if have := self.operations.get(key):
+            have.request, have.response = have.request or o.request, have.response or o.response
+            have.many = have.many or o.many
+        self.operations.setdefault(key, o)
 
     def owner_of(self, path: str) -> str | None:
         """The container whose folder holds this path, nearest folder first."""
@@ -198,7 +293,13 @@ class Builder:
         m.relations = sorted(self.relations.values(), key=lambda r: (r.from_, r.to, r.kind))
         m.entities = sorted(entities.values(), key=lambda e: e.id)
         m.operations = sorted(self.operations.values(), key=lambda o: (o.element, o.path, o.method))
+        m.decisions = sorted(self.decisions.values(), key=lambda d: d.source)
         return m
+
+
+def operation_key(method: str, path: str) -> str:
+    """One operation, whatever it calls its parameters: the code and its OpenAPI file may use two names."""
+    return f"{method}:{re.sub(r'{[^}]*}', '{}', '/' + path.lstrip('/')).rstrip('/')}"
 
 
 def whole(value: Any, low: int, high: int) -> int | None:
@@ -322,10 +423,10 @@ def from_name(name: str) -> str:
     """A role guessed from what someone called it. `service` when the name says nothing."""
     words = set(re.split(r"[-_.\s]+", name.lower()))
     for kind, hints in (
-        ("worker", {"worker", "consumer", "celery", "sidekiq", "processor"}),
+        ("worker", {"worker", "consumer", "celery", "sidekiq", "processor", "beat", "scheduler"}),
         (
             "job",
-            {"cron", "job", "migrate", "migration", "migrations", "seed", "beat", "scheduler", "init", "test", "e2e"},
+            {"cron", "job", "migrate", "migration", "migrations", "seed", "init", "test", "e2e"},
         ),
         ("webapp", {"web", "frontend", "ui", "client", "site", "www", "dashboard", "studio"}),
         ("gateway", {"gateway", "proxy", "ingress", "nginx", "edge"}),
@@ -366,6 +467,27 @@ def sql_type(name: str) -> str:
         if re.search(pattern, n):
             return kind
     return "string"
+
+
+def summary(tree: SourceTree) -> str:
+    """What the repository says it is: the first paragraph of its README, in plain text."""
+    text = re.sub(r"<!--.*?-->|^---\n.*?\n---\n", "", tree.read("README.md"), flags=re.S)
+    for block in re.split(r"\n\s*\n", text):
+        block = "\n".join(x for x in block.splitlines() if not re.match(r"\s*#", x)).strip()
+        plain = re.sub(r"!\[[^\]]*\]\([^)]*\)|\[!\[.*?\)\]\([^)]*\)", "", block)
+        plain = re.sub(r"\[([^\]]+)\]\([^)]*\)", r"\1", plain)
+        plain = re.sub(r"\s+", " ", re.sub(r"^>\s?|\*\*|__|`", "", plain, flags=re.M)).strip()
+        if len(plain) > 25 and plain[0] not in "<|-*{[=" and " " in plain:
+            return shorten(plain)
+    return ""
+
+
+def shorten(text: str, limit: int = 240) -> str:
+    """Whole sentences that fit, or the first words of one that does not."""
+    if len(text) <= limit:
+        return text
+    end = max(text.rfind(x, 0, limit) for x in (". ", "! ", "? "))
+    return text[: end + 1] if end > 40 else text[: text.rfind(" ", 0, limit - 1)] + "…"
 
 
 def fields(items: Iterable[dict[str, Any]]) -> list[EntityField]:

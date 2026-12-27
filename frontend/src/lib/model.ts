@@ -47,6 +47,7 @@ export function blankElement(
     replicas: null,
     env: {},
     url: '',
+    design: null,
     source: '',
     properties: {},
     ...fields,

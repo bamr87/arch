@@ -3,11 +3,12 @@
 from __future__ import annotations
 
 import re
+from collections.abc import Callable
 from html import escape
 from textwrap import wrap
 
 from ..model import STORES, Element, Entity, Flow, Index, Model, View
-from ..views import Box, Picture, default_views, picture
+from ..views import SCREEN, Box, Picture, default_views, layered, picture
 
 
 def views_of(model: Model, view_id: str) -> list[View]:
@@ -279,7 +280,7 @@ DARK = {
 ROOM = 40.0  # the least gap a line can bend in; the studio's geometry.ts says the same
 TONES = {
     "user": "people",
-    **dict.fromkeys(("webapp", "mobile", "cli", "gateway"), "edge"),
+    **dict.fromkeys(("webapp", "mobile", "desktop", "cli", "gateway"), "edge"),
     **dict.fromkeys(("database", "cache", "storage", "search"), "store"),
     "queue": "message",
 }
@@ -311,37 +312,72 @@ def _absolute(pic: Picture) -> dict[str, tuple[float, float, float, float]]:
     return at
 
 
-def svg_view(model: Model, view: View) -> str:
+Link = Callable[[Element], str]
+
+
+def _tip(id: str) -> str:
+    return (
+        f'<defs><marker id="{id}" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" orient="auto">'
+        '<path class="tip" d="M0 0L8 4L0 8z"/></marker></defs>'
+    )
+
+
+def _open(left: float, top: float, right: float, bottom: float, label: str, attributes: str = "") -> str:
+    return (
+        f'<svg xmlns="http://www.w3.org/2000/svg"{attributes} width="{right - left:.0f}" height="{bottom - top:.0f}"'
+        f' viewBox="{left:.0f} {top:.0f} {right - left:.0f} {bottom - top:.0f}" role="img" aria-label="{escape(label)}">'
+    )
+
+
+def svg_view(model: Model, view: View, link: Link | None = None) -> str:
+    """One view. With `link` it is for a page: the page has the colours, and every box leads somewhere."""
     index, pic = Index(model), picture(model, view)
     at = _absolute(pic)
-    left = min((v[0] for v in at.values()), default=0) - 32
-    top = min((v[1] for v in at.values()), default=0) - 64
-    right = max((v[0] + v[2] for v in at.values()), default=200) + 32
-    bottom = max((v[1] + v[3] for v in at.values()), default=100) + 32
-    out = [
-        f'<svg xmlns="http://www.w3.org/2000/svg" width="{right - left:.0f}" height="{bottom - top:.0f}"'
-        f' viewBox="{left:.0f} {top:.0f} {right - left:.0f} {bottom - top:.0f}"'
-        f' role="img" aria-label="{escape(model.name)}: {escape(view.name)}">',
-        f"<style>{STYLE}</style>",
-        '<defs><marker id="tip" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" orient="auto">'
-        '<path class="tip" d="M0 0L8 4L0 8z"/></marker></defs>',
-        f'<rect class="bg" x="{left:.0f}" y="{top:.0f}" width="{right - left:.0f}" height="{bottom - top:.0f}"/>',
-        f'<text class="name" x="{left + 32:.0f}" y="{top + 34:.0f}">{escape(model.name)}: {escape(view.name)}</text>',
-    ]
+    head = 64 if link is None else 24
+    side = 32 if link is None else 24
+    left = min((v[0] for v in at.values()), default=0) - side
+    top = min((v[1] for v in at.values()), default=0) - head
+    right = max((v[0] + v[2] for v in at.values()), default=200) + side
+    bottom = max((v[1] + v[3] for v in at.values()), default=100) + side
+    tip = "tip" if link is None else f"tip-{view.id}"
+    label = f"{model.name}: {view.name}"
+    if link is None:
+        out = [
+            _open(left, top, right, bottom, label),
+            f"<style>{STYLE}</style>",
+            _tip(tip),
+            f'<rect class="bg" x="{left:.0f}" y="{top:.0f}" width="{right - left:.0f}" height="{bottom - top:.0f}"/>',
+            f'<text class="name" x="{left + 32:.0f}" y="{top + 34:.0f}">{escape(model.name)}: {escape(view.name)}</text>',
+        ]
+    else:
+        # A picture with links in it is a group to a screen reader, not one image.
+        out = [_open(left, top, right, bottom, label).replace('role="img"', 'role="group"'), _tip(tip)]
+
+    def leads(e: Element, drawn: list[str]) -> list[str]:
+        to = link(e) if link else ""
+        return [f'<a href="{escape(to)}">', *drawn, "</a>"] if to else drawn
+
     for b in pic.boxes:
         if b.group:
             x, y, w, h = at[b.key]
+            e = index.by_id[b.element]
             out.append(f'<rect class="grp" x="{x:.0f}" y="{y:.0f}" width="{w:.0f}" height="{h:.0f}" rx="6"/>')
-            name = escape(index.by_id[b.element].name)
-            out.append(f'<text class="name" x="{x + 14:.0f}" y="{y + 26:.0f}">{name}</text>')
+            out += leads(e, [f'<text class="name" x="{x + 14:.0f}" y="{y + 26:.0f}">{escape(e.name)}</text>'])
     labels = []
+    taken = [at[b.key] for b in pic.boxes if not b.group]
     for line in pic.lines:
         path, mx, my, room = _curve(at[line.source], at[line.target], pic.direction)
         cls = "line async" if set(line.kinds) <= {"publishes", "subscribes"} else "line"
-        out.append(f'<path class="{cls}" d="{path}" marker-end="url(#tip)"/>')
+        # On a page, the whole label shows when the pointer rests on the line.
+        said = f"<title>{escape(line.label)}</title>" if link and line.label else ""
+        out.append(f'<path class="{cls}" d="{path}" marker-end="url(#{tip})"' + (f">{said}</path>" if said else "/>"))
         if line.label:
             text = _cut(line.label, room)
             w = len(text) * 6.2 + 8
+            if link and (spot := _free(path, w, taken)):
+                mx, my = spot
+            elif link:
+                continue
             labels.append(
                 f'<rect class="tag" x="{mx - w / 2:.0f}" y="{my - 9:.0f}" width="{w:.0f}" height="17" rx="3"/>'
             )
@@ -353,21 +389,114 @@ def svg_view(model: Model, view: View) -> str:
         x, y, w, h = at[b.key]
         tone = TONES.get(e.type, "compute")
         cls = " ".join(c for c in ("box", tone, "ext" if e.external else "") if c)
-        out.append(f'<rect class="{cls}" x="{x:.0f}" y="{y:.0f}" width="{w:.0f}" height="{h:.0f}" rx="6"/>')
-        out.append(f'<text class="name" x="{x + 14:.0f}" y="{y + 26:.0f}">{escape(_cut(e.name, 24))}</text>')
+        drawn = [
+            f'<rect class="{cls}" x="{x:.0f}" y="{y:.0f}" width="{w:.0f}" height="{h:.0f}" rx="6"/>',
+            f'<text class="name" x="{x + 14:.0f}" y="{y + 26:.0f}">{escape(_cut(e.name, 24))}</text>',
+        ]
         rows = [e.technology or ("person" if e.type == "user" else e.type), *wrap(e.description, 32)]
         if len(rows) > 3:
             rows = [*rows[:2], _cut(rows[2] + " …", 32)]
         for i, row in enumerate(rows):
             shade = "sub" if i else f"sub t-{tone}"
-            out.append(
+            drawn.append(
                 f'<text class="{shade}" x="{x + 14:.0f}" y="{y + 44 + i * 16:.0f}">{escape(_cut(row, 32))}</text>'
             )
+        out += leads(e, drawn)
     return "\n".join([*out, *labels, "</svg>"]) + "\n"
+
+
+LANE, ROW = 212.0, 15.0
+
+
+def svg_flow(model: Model, flow: Flow, link: Link) -> str:
+    """A flow as a sequence diagram, for a page: who talks to whom, from the top down."""
+    index = Index(model)
+    who = list(dict.fromkeys(x for s in flow.steps for x in (s.from_, s.to)))
+    at = {id: i * LANE + 90 for i, id in enumerate(who)}
+    tip = f"tip-{flow.id}"
+    y, drawn = 82.0, []
+    for n, s in enumerate(flow.steps, start=1):
+        x1, x2 = at[s.from_], at[s.to]
+        alone = x1 == x2
+        room = LANE - 40 if alone else abs(x2 - x1) - 24
+        rows = wrap(s.message, max(16, int(room / 6.2))) or [""]
+        middle = x1 + 30 if alone else (x1 + x2) / 2
+        for row in rows:
+            anchor = "start" if alone else "middle"
+            drawn.append(f'<text class="sub" x="{middle:.0f}" y="{y:.0f}" text-anchor="{anchor}">{escape(row)}</text>')
+            y += ROW
+        y -= 6
+        cls = "line async" if s.kind != "call" else "line"
+        path = f"M{x1:.0f} {y:.0f}h24v14h-20" if alone else f"M{x1:.0f} {y:.0f}H{x2 - (4 if x2 > x1 else -4):.0f}"
+        drawn.append(f'<path class="{cls}" d="{path}" marker-end="url(#{tip})"/>')
+        drawn.append(f'<circle class="num" cx="{x1:.0f}" cy="{y:.0f}" r="9"/>')
+        drawn.append(f'<text class="nr" x="{x1:.0f}" y="{y + 4:.0f}" text-anchor="middle">{n}</text>')
+        y += 44 if alone else 30
+    right = max(at.values(), default=90) + 100
+    out = [_open(-10, 0, right, y + 8, f"{model.name}: {flow.name}").replace('role="img"', 'role="group"'), _tip(tip)]
+    for id in who:
+        e, x = index.by_id[id], at[id]
+        out.append(f'<path class="life" d="M{x:.0f} 50V{y:.0f}"/>')
+        tone = TONES.get(e.type, "compute")
+        to = link(e)
+        out += [
+            f'<a href="{escape(to)}">' if to else "<g>",
+            f'<rect class="box {tone}" x="{x - 92:.0f}" y="8" width="184" height="42" rx="6"/>',
+            f'<text class="name" x="{x:.0f}" y="34" text-anchor="middle">{escape(_cut(e.name, 23))}</text>',
+            "</a>" if to else "</g>",
+        ]
+    return "\n".join([*out, *drawn, "</svg>"]) + "\n"
+
+
+def svg_entities(entities: list[Entity], link: Callable[[Entity], str]) -> str:
+    """The entities and what points at what, for a page. Their fields are in the tables below it."""
+    known = {e.id for e in entities}
+    ties = {(e.id, t) for e in entities for f in e.fields if (t := (f.ref or "").partition(".")[0]) in known}
+    edges = {(a, b) for a, b in ties if a != b}
+
+    def laid_out(direction: str) -> tuple[float, float, list[Box]]:
+        boxes = [Box(key=e.id, element=e.id, h=54) for e in entities]
+        return *layered(boxes, edges, direction), boxes
+
+    def scale(size: tuple[float, float, list[Box]]) -> float:
+        return min(1.0, SCREEN[0] / max(1.0, size[0]), SCREEN[1] / max(1.0, size[1]))
+
+    across, down = laid_out("LR"), laid_out("TB")
+    direction, (_, _, boxes) = ("TB", down) if scale(down) > 1.1 * scale(across) else ("LR", across)
+    at = {b.key: (b.x, b.y, b.w, b.h) for b in boxes}
+    left, top = min(b.x for b in boxes) - 24, min(b.y for b in boxes) - 24
+    right, bottom = max(b.x + b.w for b in boxes) + 24, max(b.y + b.h for b in boxes) + 24
+    out = [_open(left, top, right, bottom, "Data").replace('role="img"', 'role="group"'), _tip("tip-data")]
+    for a, b in sorted(edges):
+        path, *_ = _curve(at[a], at[b], direction)
+        out.append(f'<path class="line" d="{path}" marker-end="url(#tip-data)"/>')
+    for e in entities:
+        x, y, w, h = at[e.id]
+        out += [
+            f'<a href="{escape(link(e))}">',
+            f'<rect class="box store" x="{x:.0f}" y="{y:.0f}" width="{w:.0f}" height="{h:.0f}" rx="6"/>',
+            f'<text class="name" x="{x + 14:.0f}" y="{y + 24:.0f}">{escape(_cut(e.name, 24))}</text>',
+            f'<text class="sub" x="{x + 14:.0f}" y="{y + 41:.0f}">{len(e.fields)} fields</text>',
+            "</a>",
+        ]
+    return "\n".join([*out, "</svg>"]) + "\n"
 
 
 def _cut(text: str, n: int) -> str:
     return text if len(text) <= n else text[: n - 1].rstrip() + "…"
+
+
+def _free(path: str, width: float, taken: list[tuple[float, float, float, float]]) -> tuple[float, float] | None:
+    """A place on the curve where a label covers nothing: the middle if it is free, or the nearest that is."""
+    x1, y1, x2, y2, x3, y3, x4, y4 = (float(n) for n in re.findall(r"-?\d+", path))
+    for t in (0.5, 0.42, 0.58, 0.34, 0.66, 0.26, 0.74, 0.18, 0.82):
+        a, b, c, d = (1 - t) ** 3, 3 * t * (1 - t) ** 2, 3 * t * t * (1 - t), t**3
+        x, y = a * x1 + b * x2 + c * x3 + d * x4, a * y1 + b * y2 + c * y3 + d * y4
+        left, top = x - width / 2, y - 9
+        if all(left + width <= q[0] or left >= q[0] + q[2] or top + 17 <= q[1] or top >= q[1] + q[3] for q in taken):
+            taken.append((left, top, width, 17))
+            return x, y
+    return None
 
 
 def _curve(

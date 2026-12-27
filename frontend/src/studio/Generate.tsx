@@ -1,17 +1,19 @@
 import { useQuery } from '@tanstack/react-query';
-import { Check, Copy, Download, FileArchive } from 'lucide-react';
+import { Check, Copy, Download, FileArchive, FolderGit2 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { toast } from 'sonner';
-import { api, type GeneratedFile, type Generator } from '../lib/api';
+import { api, type Code, type GeneratedFile, type Generator } from '../lib/api';
 import { download } from '../lib/files';
 import { useLive } from '../lib/hooks';
 import { ApiError, explain } from '../lib/http';
 import { useModel } from '../lib/store';
 import { Markdown } from '../ui/lazy';
 import { Mermaid } from '../ui/Mermaid';
-import { Button, type Choice, Empty, IconButton, Problem, SelectField } from '../ui/ui';
+import { Button, type Choice, Dialog, Empty, IconButton, Problem, SelectField, TextField } from '../ui/ui';
+import { CodeSource } from './CodeSource';
 import { useStudioData } from './context';
 import { Page } from './ListPane';
+import { SitePreview } from './SitePreview';
 
 const GROUPS: Generator['group'][] = ['Diagrams', 'Code', 'Infrastructure', 'Documents'];
 
@@ -22,10 +24,17 @@ export function Generate() {
   const [id, setId] = useState('svg');
   const [options, setOptions] = useState<Record<string, string>>({});
   const [path, setPath] = useState('');
+  const [code, setCode] = useState<Code | null>(null);
+  const [choosing, setChoosing] = useState(false);
   const generator = generators.data?.find((g) => g.id === id);
 
-  const ask = useMemo(() => ({ model, id, options }), [model, id, options]);
-  const made = useLive(ask, ({ model, id, options }, signal) => api.files(model, id, options, signal), 80);
+  const from = generator?.reads ? code : null;
+  const ask = useMemo(() => ({ model, id, options, from }), [model, id, options, from]);
+  const made = useLive(
+    ask,
+    ({ model, id, options, from }, signal) => api.files(model, id, options, signal, from),
+    80,
+  );
   const files = made.data?.files ?? [];
   const file = files.find((f) => f.path === path) ?? files[0];
   const serving = [...new Set(model.operations.map((o) => o.element))];
@@ -43,7 +52,7 @@ export function Generate() {
   };
   const zip = async () => {
     try {
-      download(`${id}.zip`, await api.archive(model, id, options));
+      download(`${id}.zip`, await api.archive(model, id, options, from));
     } catch (e) {
       toast.error('The archive was not made', { description: explain(e) });
     }
@@ -85,14 +94,29 @@ export function Generate() {
               <h2 className="text-lg font-semibold">{generator.title}</h2>
               <p className="text-[13px] text-dim">{generator.makes}.</p>
             </div>
+            {generator.reads && (
+              <Button onClick={() => setChoosing(true)}>
+                <FolderGit2 /> {code ? code.name || 'Chosen files' : 'Add its repository'}
+              </Button>
+            )}
             {generator.options.map((o) => (
               <div key={o.id} className="w-44">
-                <SelectField
-                  label={o.title}
-                  value={options[o.id] ?? o.default}
-                  choices={choices(o)}
-                  onPick={(v) => setOptions({ ...options, [o.id]: v })}
-                />
+                {o.kind === 'text' ? (
+                  <TextField
+                    label={o.title}
+                    placeholder="https://"
+                    value={options[o.id] ?? ''}
+                    refuse={(v) => (v && !/^https?:\/\//.test(v) ? 'Start with https://' : undefined)}
+                    onCommit={(v) => setOptions({ ...options, [o.id]: v })}
+                  />
+                ) : (
+                  <SelectField
+                    label={o.title}
+                    value={options[o.id] ?? o.default}
+                    choices={choices(o)}
+                    onPick={(v) => setOptions({ ...options, [o.id]: v })}
+                  />
+                )}
               </div>
             ))}
             <Button variant="primary" onClick={zip} disabled={!files.length || !!made.error}>
@@ -100,6 +124,20 @@ export function Generate() {
             </Button>
           </header>
         )}
+        <Dialog
+          open={choosing}
+          onOpenChange={setChoosing}
+          title="The repository of this design"
+          description="Its documents, features and facts then come with the design."
+        >
+          <CodeSource value={code} onChange={setCode} />
+          <div className="mt-4 flex justify-end gap-2">
+            {code && <Button onClick={() => setCode(null)}>Without a repository</Button>}
+            <Button variant="primary" onClick={() => setChoosing(false)}>
+              Done
+            </Button>
+          </div>
+        </Dialog>
         {made.error ? (
           made.error instanceof ApiError && made.error.code === 'generate.not_possible' ? (
             <Empty title="This model is not ready for that">{explain(made.error)}</Empty>
@@ -109,7 +147,10 @@ export function Generate() {
         ) : (
           file && (
             <div className="grid grid-cols-[220px_minmax(0,1fr)] gap-4 max-lg:grid-cols-1">
-              <ul aria-label="Files" className="self-start overflow-x-auto font-mono text-xs">
+              <ul
+                aria-label="Files"
+                className="max-h-[75vh] self-start overflow-auto font-mono text-xs max-lg:max-h-48"
+              >
                 {files.map((f) => (
                   <li key={f.path}>
                     <button
@@ -123,7 +164,7 @@ export function Generate() {
                   </li>
                 ))}
               </ul>
-              <Preview key={file.path} file={file} />
+              <Preview key={file.path} file={file} files={files} onOpen={setPath} />
             </div>
           )
         )}
@@ -132,8 +173,17 @@ export function Generate() {
   );
 }
 
-function Preview({ file }: { file: GeneratedFile }) {
-  const drawable = /\.(svg|mmd|md)$/.test(file.path);
+function Preview({
+  file,
+  files,
+  onOpen,
+}: {
+  file: GeneratedFile;
+  files: GeneratedFile[];
+  onOpen: (path: string) => void;
+}) {
+  const site = file.path.endsWith('.html');
+  const drawable = site || /\.(svg|mmd|md)$/.test(file.path);
   const [raw, setRaw] = useState(false);
   const [copied, setCopied] = useState(false);
   return (
@@ -159,7 +209,9 @@ function Preview({ file }: { file: GeneratedFile }) {
           <Download />
         </IconButton>
       </header>
-      {drawable && !raw ? (
+      {site && !raw ? (
+        <SitePreview file={file} files={files} onOpen={onOpen} />
+      ) : drawable && !raw ? (
         <div className="max-h-[70vh] overflow-auto p-4">
           {file.path.endsWith('.svg') && (
             <img

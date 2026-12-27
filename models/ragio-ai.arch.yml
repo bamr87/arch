@@ -1,0 +1,1179 @@
+schema: arch-model/v1
+name: ragio-ai
+description: 'Fully local RAG engine over Radiolab episodes: Whisper transcription, Qdrant hybrid retrieval, LlamaIndex,
+  Ollama answers with timestamped citations, FastAPI UI.'
+owner: Amr
+elements:
+  - id: ragio-ai
+    kind: system
+    type: system
+    name: ragio-ai
+    description: 'Fully local RAG engine over Radiolab episodes: Whisper transcription, Qdrant hybrid retrieval,
+      LlamaIndex, Ollama answers with timestamped citations, FastAPI UI.'
+    url: https://github.com/bamr87/ragio-ai
+  - id: bamr87-bamr87
+    kind: system
+    type: system
+    name: bamr87/bamr87
+    external: true
+    design: hub
+    description: The fleet hub. Its reusable workflows run this repository's checks, reviews and releases.
+  - id: bamr87-github
+    kind: system
+    type: system
+    name: bamr87/.github
+    external: true
+    design: dot-github
+    description: The shared repository whose workflow publishes a release.
+  - id: ci
+    kind: container
+    type: pipeline
+    name: CI
+    description: Automation on GitHub, started by push, pull request, issue comment, pull request review 
+      comment.
+    technology: GitHub Actions
+    parent: ragio-ai
+  - id: wf-ci
+    kind: component
+    type: pipeline
+    name: CI
+    description: Runs on pull_request, push.
+    parent: ci
+    source: .github/workflows/ci.yml
+  - id: wf-claude
+    kind: component
+    type: pipeline
+    name: Claude
+    description: Runs on issue_comment, pull_request_review_comment, pull_request_review, issues.
+    parent: ci
+    source: .github/workflows/claude.yml
+  - id: wf-conformance
+    kind: component
+    type: pipeline
+    name: Conformance
+    description: Runs on pull_request, push.
+    parent: ci
+    source: .github/workflows/conformance.yml
+  - id: wf-evolve
+    kind: component
+    type: pipeline
+    name: evolve
+    description: Runs on schedule, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/evolve.yml
+  - id: wf-markdown-oneline
+    kind: component
+    type: pipeline
+    name: markdown-oneline
+    description: Runs on pull_request, push.
+    parent: ci
+    source: .github/workflows/markdown-oneline.yml
+  - id: wf-pr-review
+    kind: component
+    type: pipeline
+    name: PR review
+    description: Runs on workflow_run.
+    parent: ci
+    source: .github/workflows/pr-review.yml
+  - id: wf-release
+    kind: component
+    type: pipeline
+    name: Release
+    description: Runs on push.
+    parent: ci
+    source: .github/workflows/release.yml
+  - id: qdrant
+    kind: container
+    type: search
+    name: qdrant
+    technology: Vector store
+    parent: ragio-ai
+    image: qdrant/qdrant:latest
+    port: 6333
+    source: docker-compose.yml
+    description: Finds transcript passages by meaning and by words together. It can be rebuilt from the 
+      catalogue.
+    data: public
+  - id: ragio
+    kind: container
+    name: ragio
+    description: 'One application: the pipeline from feed to index, the command line, and the web page and API that
+      answer with citations and play the clip.'
+    technology: Python, FastAPI
+    parent: ragio-ai
+    source: ragio
+    data: public
+    zone: private
+  - id: ragio-audioscan
+    kind: component
+    type: module
+    name: audioscan
+    description: Stage 2b, the listening half — what the audio itself says about each second of an episode.
+    technology: Python
+    parent: ragio
+    source: ragio/audioscan.py
+  - id: ragio-catalog
+    kind: component
+    type: module
+    name: catalog
+    description: Stage 0/1 — build the episode catalog from the RSS feed and download audio.
+    technology: Python
+    parent: ragio
+    source: ragio/catalog.py
+  - id: ragio-chunk
+    kind: component
+    type: module
+    name: chunk
+    description: Stage 3 — turn fine-grained Whisper segments into retrieval windows (child nodes).
+    technology: Python
+    parent: ragio
+    source: ragio/chunk.py
+  - id: ragio-cite
+    kind: component
+    type: module
+    name: cite
+    description: 'Citations for a cited moment: plain text, Markdown, BibTeX or JSON (issue #26).'
+    technology: Python
+    parent: ragio
+    source: ragio/cite.py
+  - id: ragio-clips
+    kind: component
+    type: module
+    name: clips
+    description: Audio clips + the optional "deep listen" path.
+    technology: Python
+    parent: ragio
+    source: ragio/clips.py
+  - id: ragio-config
+    kind: component
+    type: module
+    name: config
+    description: Central configuration. Everything is overridable via environment variables (see 
+      .env.example).
+    technology: Python
+    parent: ragio
+    source: ragio/config.py
+  - id: ragio-context
+    kind: component
+    type: module
+    name: context
+    description: Stage 2b — who is speaking, and what else can be heard, at every second of an episode.
+    technology: Python
+    parent: ragio
+    source: ragio/context.py
+    tags:
+      - read-side
+  - id: ragio-db
+    kind: component
+    type: module
+    name: db
+    description: "SQLite catalog: the pipeline's source of truth and the 'parent' docstore."
+    technology: Python
+    parent: ragio
+    source: ragio/db.py
+  - id: ragio-evaluate
+    kind: component
+    type: module
+    name: evaluate
+    description: 'Retrieval evaluation: does the right episode show up in the top results, and does a passage from
+      it play the moment the answer is said?'
+    technology: Python
+    parent: ragio
+    source: ragio/evaluate.py
+  - id: ragio-index
+    kind: component
+    type: module
+    name: index
+    description: Stage 4 — embed windows into Qdrant through LlamaIndex.
+    technology: Python
+    parent: ragio
+    source: ragio/index.py
+    tags:
+      - llamaindex
+  - id: ragio-jobs
+    kind: component
+    type: module
+    name: jobs
+    description: 'Pipeline runs: what each step is doing, wherever it was started.'
+    technology: Python
+    parent: ragio
+    source: ragio/jobs.py
+    tags:
+      - read-side
+  - id: ragio-pipeline
+    kind: component
+    type: module
+    name: pipeline
+    description: "Where the archive stands: the overview behind the UI's Pipeline view (GET /api/pipeline)."
+    technology: Python
+    parent: ragio
+    source: ragio/pipeline.py
+    tags:
+      - read-side
+  - id: ragio-rag
+    kind: component
+    type: module
+    name: rag
+    description: 'Query layer: hybrid retrieval → neighbor expansion → grouped, timestamp-cited answer.'
+    technology: Python
+    parent: ragio
+    source: ragio/rag.py
+    tags:
+      - llamaindex
+  - id: ragio-repeats
+    kind: component
+    type: module
+    name: repeats
+    description: Stage 2c — material heard in many episodes, and which of it was inserted into the files at 
+      download.
+    technology: Python
+    parent: ragio
+    source: ragio/repeats.py
+  - id: ragio-textsearch
+    kind: component
+    type: module
+    name: textsearch
+    description: 'Exact-word search over every transcript, straight from SQLite FTS5: no Qdrant, no Ollama.'
+    technology: Python
+    parent: ragio
+    source: ragio/textsearch.py
+    tags:
+      - read-side
+  - id: ragio-transcribe
+    kind: component
+    type: module
+    name: transcribe
+    description: Stage 2 — local Whisper transcription with exact timestamps.
+    technology: Python
+    parent: ragio
+    source: ragio/transcribe.py
+  - id: ragio-transcript
+    kind: component
+    type: module
+    name: transcript
+    description: "The transcript as a document: an episode's Whisper segments read back as paragraphs, and rendered
+      as plain text, WebVTT or SRT."
+    technology: Python
+    parent: ragio
+    source: ragio/transcript.py
+    tags:
+      - read-side
+  - id: catalogue
+    kind: container
+    type: database
+    name: catalogue
+    description: Episodes, transcript segments and windows, exact-word search, voices, and the state of every 
+      pipeline step.
+    technology: SQLite, FTS5
+    parent: ragio-ai
+    zone: private
+    data: public
+  - id: media
+    kind: container
+    type: storage
+    name: media files
+    description: Downloaded audio, cached transcripts, cut clips and model weights, below `data/`.
+    technology: Files
+    parent: ragio-ai
+    zone: private
+    data: public
+  - id: researcher
+    kind: person
+    type: user
+    name: Researcher
+    description: Asks about the archive, checks the cited moment and keeps a notebook.
+  - id: feed
+    kind: system
+    type: system
+    name: Podcast feed
+    description: The public feed of Radiolab with the audio of each episode.
+    external: true
+    zone: public
+  - id: ollama
+    kind: system
+    type: system
+    name: Ollama on the machine
+    description: Embeds passages with `nomic-embed-text` and writes answers with `qwen2.5:14b`. The user 
+      starts it.
+    external: true
+    zone: private
+  - id: audio-model
+    kind: system
+    type: system
+    name: Audio model server
+    description: Answers a question about the sound of a clip with Qwen2-Audio. It is off by default.
+    external: true
+relations:
+  - from: ragio-audioscan
+    to: ragio-config
+    kind: depends
+    source: ragio/audioscan.py
+  - from: ragio-audioscan
+    to: ragio-transcribe
+    kind: depends
+    source: ragio/audioscan.py
+  - from: ragio-catalog
+    to: ragio-config
+    kind: depends
+    source: ragio/catalog.py
+  - from: ragio-catalog
+    to: ragio-db
+    kind: depends
+    source: ragio/catalog.py
+  - from: ragio-catalog
+    to: ragio-jobs
+    kind: depends
+    source: ragio/catalog.py
+  - from: ragio-chunk
+    to: ragio-config
+    kind: depends
+    source: ragio/chunk.py
+  - from: ragio-chunk
+    to: ragio-db
+    kind: depends
+    source: ragio/chunk.py
+  - from: ragio-chunk
+    to: ragio-jobs
+    kind: depends
+    source: ragio/chunk.py
+  - from: ragio-chunk
+    to: ragio-repeats
+    kind: depends
+    source: ragio/chunk.py
+  - from: ragio-clips
+    to: ragio-config
+    kind: depends
+    source: ragio/clips.py
+  - from: ragio-clips
+    to: ragio-db
+    kind: depends
+    source: ragio/clips.py
+  - from: ragio-context
+    to: ragio-audioscan
+    kind: depends
+    source: ragio/context.py
+  - from: ragio-context
+    to: ragio-config
+    kind: depends
+    source: ragio/context.py
+  - from: ragio-context
+    to: ragio-db
+    kind: depends
+    source: ragio/context.py
+  - from: ragio-context
+    to: ragio-jobs
+    kind: depends
+    source: ragio/context.py
+  - from: ragio-context
+    to: ragio-transcript
+    kind: depends
+    source: ragio/context.py
+  - from: ragio-db
+    to: ragio-config
+    kind: depends
+    source: ragio/db.py
+  - from: ragio-evaluate
+    to: ragio-rag
+    kind: depends
+    source: ragio/evaluate.py
+  - from: ragio-index
+    to: ragio-config
+    kind: depends
+    source: ragio/index.py
+  - from: ragio-index
+    to: ragio-context
+    kind: depends
+    source: ragio/index.py
+  - from: ragio-index
+    to: ragio-db
+    kind: depends
+    source: ragio/index.py
+  - from: ragio-index
+    to: ragio-jobs
+    kind: depends
+    source: ragio/index.py
+  - from: ragio-jobs
+    to: ragio-config
+    kind: depends
+    source: ragio/jobs.py
+  - from: ragio-jobs
+    to: ragio-db
+    kind: depends
+    source: ragio/jobs.py
+  - from: ragio-pipeline
+    to: ragio-config
+    kind: depends
+    source: ragio/pipeline.py
+  - from: ragio-pipeline
+    to: ragio-context
+    kind: depends
+    source: ragio/pipeline.py
+  - from: ragio-pipeline
+    to: ragio-db
+    kind: depends
+    source: ragio/pipeline.py
+  - from: ragio-pipeline
+    to: ragio-jobs
+    kind: depends
+    source: ragio/pipeline.py
+  - from: ragio-rag
+    to: ragio-clips
+    kind: depends
+    source: ragio/rag.py
+  - from: ragio-rag
+    to: ragio-config
+    kind: depends
+    source: ragio/rag.py
+  - from: ragio-rag
+    to: ragio-context
+    kind: depends
+    source: ragio/rag.py
+  - from: ragio-rag
+    to: ragio-db
+    kind: depends
+    source: ragio/rag.py
+  - from: ragio-rag
+    to: ragio-index
+    kind: depends
+    source: ragio/rag.py
+  - from: ragio-rag
+    to: ragio-transcript
+    kind: depends
+    source: ragio/rag.py
+  - from: ragio-repeats
+    to: ragio-context
+    kind: depends
+    source: ragio/repeats.py
+  - from: ragio-repeats
+    to: ragio-db
+    kind: depends
+    source: ragio/repeats.py
+  - from: ragio-repeats
+    to: ragio-jobs
+    kind: depends
+    source: ragio/repeats.py
+  - from: ragio-textsearch
+    to: ragio-db
+    kind: depends
+    source: ragio/textsearch.py
+  - from: ragio-textsearch
+    to: ragio-transcript
+    kind: depends
+    source: ragio/textsearch.py
+  - from: ragio-transcribe
+    to: ragio-clips
+    kind: depends
+    source: ragio/transcribe.py
+  - from: ragio-transcribe
+    to: ragio-config
+    kind: depends
+    source: ragio/transcribe.py
+  - from: ragio-transcribe
+    to: ragio-db
+    kind: depends
+    source: ragio/transcribe.py
+  - from: ragio-transcribe
+    to: ragio-jobs
+    kind: depends
+    source: ragio/transcribe.py
+  - from: ragio-transcript
+    to: ragio-config
+    kind: depends
+    source: ragio/transcript.py
+  - from: ragio-transcript
+    to: ragio-context
+    kind: depends
+    source: ragio/transcript.py
+  - from: ragio-transcript
+    to: ragio-db
+    kind: depends
+    source: ragio/transcript.py
+  - from: ragio-transcript
+    to: ragio-repeats
+    kind: depends
+    source: ragio/transcript.py
+  - from: wf-ci
+    to: bamr87-bamr87
+    label: standard-ci.yml
+    source: .github/workflows/ci.yml
+  - from: wf-conformance
+    to: bamr87-bamr87
+    label: fleet-conformance.yml
+    source: .github/workflows/conformance.yml
+  - from: wf-evolve
+    to: bamr87-bamr87
+    label: ai-lane.yml
+    source: .github/workflows/evolve.yml
+  - from: wf-pr-review
+    to: bamr87-bamr87
+    label: pr-review.yml
+    source: .github/workflows/pr-review.yml
+  - from: wf-release
+    to: bamr87-bamr87
+    label: release-please.yml
+    source: .github/workflows/release.yml
+  - from: wf-release
+    to: bamr87-github
+    label: publish.yml
+    source: .github/workflows/release.yml
+  - from: researcher
+    to: ragio
+    label: asks, searches and listens
+    technology: HTTP or CLI
+  - from: ragio
+    to: feed
+    kind: calls
+    label: reads the feed, downloads audio
+    technology: HTTPS
+    encrypted: true
+  - from: ragio
+    to: catalogue
+    label: keeps text and pipeline state
+    technology: SQL
+  - from: ragio
+    to: media
+    label: keeps audio, transcripts and clips
+  - from: ragio
+    to: qdrant
+    label: indexes and finds passages
+    technology: HTTP
+  - from: ragio
+    to: ollama
+    kind: calls
+    label: embeds and answers
+    technology: HTTP
+  - from: ragio
+    to: audio-model
+    kind: calls
+    label: asks about a clip
+    technology: OpenAI API
+views:
+  - id: landscape
+    name: Landscape
+    kind: landscape
+  - id: containers
+    name: Containers
+  - id: ci-components
+    name: CI components
+    kind: component
+    scope: ci
+  - id: ragio-components
+    name: ragio components
+    kind: component
+    scope: ragio
+decisions:
+  - id: record-architecture-decisions
+    title: Record architecture decisions
+    status: accepted
+    date: '2026-10-28'
+    context: Decisions that are hard to reverse (stack, data model, security model, public interfaces) get 
+      made in issues, PR threads and chat, and the reasoning is lost. New contributors, human or agent, then 
+      re-open settled questions or undo them by accident.
+    options:
+      - '**A single `DECISIONS.md` log** — harder to link, review and supersede one decision at a time.'
+      - '**Decisions in issues only** — not versioned with the code, and lost when the tracker changes.'
+    decision: Record every such decision as an Architecture Decision Record in `docs/adr/NNNN-slug.md`, in the
+      fleet format (decision D2 of the bamr87 SDLC harmonization), indexed in `docs/adr/README.md`, and merged
+      in or before the PR that implements it. `AGENTS.md § Conventions` points here.
+    consequences: "- The reason behind each lasting choice is one link away.\n- Agents can check a proposed change
+      against accepted ADRs before making it.\n\n- A small writing cost on the PRs that need an ADR."
+    source: docs/adr/0001-record-architecture-decisions.md
+  - id: sqlite-fts5-for-exact-word-search
+    title: SQLite FTS5 for exact-word search
+    date: '2026-12-18'
+    context: 'The only search was `rag.search`: hybrid retrieval in Qdrant, which embeds the query through Ollama.
+      It finds passages by meaning, and it answers nothing when either service is down, which on a laptop is most
+      of the time the UI is open. It also cannot answer the plainest question a transcript archive gets, "where
+      did they say this exact phrase?", because a fused dense and sparse score has no notion of a phrase, a prefix
+      or an excluded word.'
+    options:
+      - "**Qdrant's BM25 sparse vectors only** — needs Qdrant up, and has no phrase, prefix or exclusion operators
+        and no snippets."
+      - "**`LIKE '%…%'` over `windows.text`** — no dependency at all, but a full scan per query, no ranking, no
+        stemming and no word boundaries (\"art\" finds \"part\")."
+      - '**Indexing Whisper segments instead of windows** — exact timestamps for free, but a phrase split across
+        two segments is missed and a two-word query almost never finds both words in one row.'
+      - "**A standalone FTS5 table with its own copy of the text** — immune to `VACUUM`, but doubles the text, and
+        deleting an episode's rows needs a scan of an unindexed column per row."
+      - '**A search service (Tantivy, Meilisearch, Elasticsearch)** — better ranking and typo tolerance, and one
+        more process to install and keep running, against the single-machine, one-file spirit of DESIGN.md § 12.'
+    decision: "Exact-word search runs in SQLite, on an FTS5 index over the retrieval windows.\n\n- `ragio/db.py`
+      creates `windows_fts`, an **external-content** FTS5 table over `windows.text` (`content='windows'`), so the
+      text is stored once. Three triggers on `windows` (insert, delete, update) keep the index in step with every
+      writer: `ragio chunk` today, and any later stage or manual repair.\n- The tokenizer is `porter unicode61 remove_diacritics
+      2`: words match by stem and without accents."
+    consequences: "- Search by words works with Qdrant and Ollama off, from the file the user already has. It adds
+      no service, no dependency and no network call (NFR1).\n- Phrases, prefixes, `OR` and exclusions, with highlighted
+      snippets and timestamps to the segment. On a synthetic corpus the size of the archive (26k windows, 490k segments)
+      a typical query answers in about 30 ms.\n- The index cannot drift from the windows: it changes in the same
+      transaction as they do.\n- A second, independent route to the evidence: when a by-meaning result looks wrong,
+      the exact words can be checked."
+    elements:
+      - ragio-db
+      - ragio-textsearch
+    source: docs/adr/0002-sqlite-fts5-for-exact-word-search.md
+  - id: speaker-and-sound-context
+    title: Speakers and sounds from small local models, as a layer beside the transcript
+    date: '2026-12-20'
+    context: Radiolab is made of voices, music and sound, and the transcript keeps only the words. A reader 
+      cannot see who is speaking, an answer cannot say who said what, and a stretch of music is a gap. 
+      DESIGN.md named WhisperX/pyannote for diarization, which brings PyTorch (over 2 GB) and a gated model 
+      that needs a Hugging Face account. The pipeline runs on a CPU as often as on a GPU, and transcribing the
+      archive already takes days, so whatever is added must be cheap, optional and possible to run later.
+    options:
+      - '**WhisperX / pyannote.audio** — PyTorch, and a gated model behind an account.'
+      - '**A larger audio-language model for every minute** (Qwen2-Audio) — hours per episode, and prose instead
+        of times. It stays the tool for a question about one clip.'
+      - '**A `speaker` column on `segments`** — a Whisper segment often holds two people.'
+      - '**Recognising the hosts by voice across episodes** — would name more turns, at the price of storing voiceprints
+        of real people.'
+    decision: "A separate stage, `python -m ragio context`, listens to each transcribed episode once.\n\n- **Models**
+      run on the CPU through `sherpa-onnx`: pyannote segmentation 3.0 and NeMo TitaNet-Small for who speaks when,
+      CED-small (AudioSet) for what is heard. They are fetched once into `data/models/` from the sherpa-onnx releases
+      and checked against a SHA-256 pinned in `ragio/audioscan.py`. Phone-quality audio needs no model: a telephone
+      line carries nothing above about 3.4 kHz, and the drop is measured."
+    consequences: "- Speakers and sound reach the reader, the downloads, the embeddings, the prompt and the source
+      cards from one place.\n- About 13× realtime on 4 CPU threads (Ryzen 9 9950X3D, transcription running beside
+      it), about 35 hours for the archive, and it can run at any time after transcription.\n\n- It is an estimate.
+      One person can appear as two voices (they are joined once both have the same name), short interjections get
+      voices of their own, and a change of voice can be a word off.\n- Sound labels are a hand-picked part of AudioSet,
+      because the rest was wrong too often on this show. Quiet or unusual sounds are missed."
+    elements:
+      - ragio-audioscan
+      - ragio-context
+    source: docs/adr/0003-speaker-and-sound-context.md
+  - id: run-pipeline-steps-from-the-page
+    title: Record every pipeline run in SQLite, and let the page start and stop steps
+    date: '2026-12-21'
+    context: "Taking the archive through the pipeline takes days: on a CPU, transcription runs at about four times
+      real time, and the archive holds about 500 hours of audio. Until now, progress was visible only as counts
+      per status (`python -m ragio status`, the Episodes view). Nothing said what was running, which episode it
+      was on, how fast it went, or when it would finish. Every step had to be started from a terminal, with flags
+      read from `--help`.\n\nThe server had no endpoint that changed anything. DESIGN.md counted that as a strength:
+      with nothing to change, there was no cross-site request to guard against. A page that starts steps ends that,
+      so the decision needs a record."
+    options:
+      - '**A task queue (Celery, RQ, Huey)** — needs a broker or a worker process for one researcher on one machine.
+        SQLite and a child process cover it.'
+      - "**Running steps in the server's own threads** — a transcription would share the server's memory and GIL.
+        It would also die with a `--reload`, and a crash in a model would take the API down with it."
+      - '**systemd units started by the server** — Linux-only, and they belong to the machine, not to the repo.'
+      - '**No Stop button, only progress** — a step started by mistake from the page would then have to be found
+        and killed by hand.'
+    decision: "**Every step records itself.** A `jobs` table in the same SQLite file holds one row per run of a
+      step (`ragio/jobs.py`, `track`). Each row holds:\n\n- what the step was asked to do;\n- how many episodes
+      it took on, and how many are done or failed;\n- the episode it is on now;\n- the seconds of audio finished
+      and the seconds spent on them, which give the speed;\n- where it was started (`RAGIO_JOB_ORIGIN`: terminal,
+      timer or page);\n- its pid, with the host and pid namespace that pid belongs to;\n- a heartbeat every 10 seconds."
+    consequences: "- One view answers the questions the terminal could not: what is running, what episode it is
+      on, how fast, and when the archive will be done. It covers runs started anywhere.\n- Every option a step takes
+      can be set on the page, which also shows the command that runs. The command line stays the one way to run
+      a step; the page runs the same command.\n- `python -m ragio status` prints the runs in progress too.\n- A
+      stopped step leaves no half-written transcript."
+    elements:
+      - ragio-jobs
+    source: docs/adr/0004-run-pipeline-steps-from-the-page.md
+  - id: transcribe-on-a-gpu-with-whisper-cpp
+    title: Transcribe on a GPU with whisper.cpp, large-v3-turbo by default
+    date: '2026-12-21'
+    context: 'Transcription is the long step. faster-whisper large-v3 (int8) on four threads of a 16-core desktop
+      CPU (Ryzen 9 9950X3D2) runs at about 4.4 times real time, so the 500-odd hours of the archive take about five
+      days. More CPU does not help: twelve threads were about 1.3 times faster than four, and three copies at once
+      got through about 1.5 times what one did, most likely because they share the memory bus.'
+    options:
+      - '**CTranslate2 (faster-whisper) built for ROCm**: it would keep one engine and code path, but it needs ROCm,
+        a several-gigabyte install the machine does not have, and a CTranslate2 build for it. Not tried.'
+      - '**PyTorch (openai-whisper or transformers) on ROCm**: the same install. Not tried.'
+      - "**large-v3 on whisper.cpp**: the model the archive was started with, at 9.1× (about two days for the rest).
+        The repo owner preferred turbo's speed."
+      - "**Rough token times, without alignment**: 12.8× instead of 9.1× for large-v3, but 16% of word starts were
+        more than half a second off once moved back to the audio's clock, too loose for the read-along."
+      - '**More CPU copies**: measured above; the memory bus, not the cores, is the limit.'
+    decision: "**A third transcription backend, `whispercpp`**, runs whisper.cpp's `whisper-cli` once per episode
+      (`ragio/transcribe.py`). The program and the model files are named by settings (`RAGIO_WHISPERCPP_BIN`, `_MODEL`,
+      `_VAD_MODEL`), because neither comes from pip: the README shows how to build and fetch them. ffmpeg decodes
+      the audio to a 16 kHz WAV first, as for faster-whisper, so every backend reads the same samples.\n\n**large-v3-turbo
+      is the default model for that backend.** It runs four times faster than large-v3 on the same card, for about
+      one more word in a hundred that differs. The repo owner chose it. faster-whisper's default stays large-v3."
+    consequences: "- The archive mixes models: episodes transcribed before keep faster-whisper large-v3, new ones
+      get whisper.cpp large-v3-turbo. Each transcript's `model` field records which one made it (`whisper.cpp/ggml-large-v3-turbo`).
+      Re-transcribing an episode means deleting its transcript JSON and setting it back to `downloaded`.\n- The
+      remaining archive takes hours, not days: about 12 h for the 420 hours left on the machine above, against about
+      4 days on its CPU.\n- whisper.cpp is a program to build outside pip, so ragio checks it up front: a run without
+      the program or its model fails before it touches an episode, and says which setting to fix."
+    elements:
+      - ragio-transcribe
+    source: docs/adr/0005-transcribe-on-a-gpu-with-whisper-cpp.md
+  - id: leave-inserted-material-out-of-search
+    title: Find what was inserted at download by repetition, and leave it out of search
+    date: '2026-12-22'
+    context: The feed's ad server inserts spots into each MP3 as it is downloaded, so what a file holds 
+      depends on when it was fetched, not when the episode was made. Every file in this archive was fetched in
+      December 2026, so a 2008 episode opens with a 2026 phone ad. The same AT&T spot for a Samsung Galaxy Z 
+      Fold is in 559 files.
+    options:
+      - "**Mark inserted spans in the index and filter at query time.** This is the facts plan's first wording.
+        A window that is half an ad still embeds the ad, so its vector points at phones whatever the filter says."
+      - "**Classify each segment on its own.** Blocks of spots split, and a spot's first line came out as produced,
+        because shingles that cross into it carry the line before. Joining whole blocks first swallowed the Sloan
+        underwriting that sits beside them."
+      - '**Year spread as min and max year,** as the facts plan first proposed ("repeated across five or more years,
+        up to the newest episode"). The credits and the ident span every year too, so they came out inserted, while
+        ad variants heard only in old files came out produced.'
+      - '**The sponsor sections alone (RAGIO-023).** They cannot tell underwriting from ads, and they miss spots
+        that never say "supported by". They are kept as a check, not as the finder.'
+      - '**Audio fingerprints.** Exact on identical audio, but they need the audio and a second model pass. Transcripts
+        are already there, and wording is what retrieval sees.'
+    decision: "**`ragio repeats` finds material heard in many episodes, from the transcripts alone.**\n\n- Every
+      transcript is cut into 8-word shingles (lowercased, without punctuation) and hashed. A shingle that 10 or
+      more episodes say is common.\n- A segment is repeated when common shingles cover half its words or more.\n\
+      - A run of repeated segments is judged by how its episodes spread over the archive, split into thirds by publication
+      date:\n  - heard in the oldest and the newest third alike (each 15% or more of its episodes): **everywhere**;\n\
+      \  - under 5% in either: **of an era**, which means produced by the show;\n  - anything else is unclear."
+    consequences: "Measured on this machine's archive (681 episodes, 508 h of audio):\n\n- **What was found:**\n\
+      \  - 1,268 inserted spans in 677 episodes, 41.8 h (8.2% of the audio);\n  - 1,501 spans as produced, 9.2 h;\n\
+      \  - the finder takes about 8.5 s, and chunking the archive about 5 s.\n- **The sponsor sections from `ragio
+      context`:**\n  - of 1,690, 1,311 are inserted;\n  - 262 are as produced: all of them Sloan, NSF and listener
+      reads;\n  - 117 are in no span: campaigns heard in fewer than 10 files.\n- **Read by hand:** 15 of 15 sampled
+      inserted spans were ads or promos, and 20 of 20 spans as produced were the show's own."
+    source: docs/adr/0006-leave-inserted-material-out-of-search.md
+flows:
+  - id: ask-a-question
+    name: Ask a question about the archive
+    description: 'The answer uses only passages that were found, and each source can be heard as a clip. Files:
+      app.py (/api/ask/stream, /api/clip), ragio/rag.py, ragio/index.py, ragio/clips.py.'
+    steps:
+      - from: researcher
+        to: ragio
+        message: asks a question
+      - from: ragio
+        to: ollama
+        message: embeds the question
+      - from: ragio
+        to: qdrant
+        message: finds passages by meaning and by words
+      - from: ragio
+        to: catalogue
+        message: adds the passages next to each hit
+      - from: ragio
+        to: ollama
+        message: asks for an answer from this evidence only
+      - from: ragio
+        to: researcher
+        message: sends the sources first, then the answer word by word
+        kind: return
+      - from: researcher
+        to: ragio
+        message: plays the source of a sentence
+      - from: ragio
+        to: media
+        message: cuts the clip once and keeps it
+  - id: add-episodes
+    name: New episodes become searchable
+    description: 'Each step saves its state, so a stopped run goes on where it was. Files: Makefile (pipeline),
+      ragio/catalog.py, ragio/transcribe.py, ragio/chunk.py, ragio/index.py, ragio/jobs.py.'
+    steps:
+      - from: researcher
+        to: ragio
+        message: starts the steps in a terminal or on the Pipeline page
+      - from: ragio
+        to: feed
+        message: reads the feed and downloads the audio
+      - from: ragio
+        to: media
+        message: keeps the audio, then transcribes it on this machine
+      - from: ragio
+        to: catalogue
+        message: saves the segments and cuts them into passages
+      - from: ragio
+        to: ollama
+        message: embeds each passage
+      - from: ragio
+        to: qdrant
+        message: writes the passages, then deletes the old ones
+      - from: ragio
+        to: catalogue
+        message: marks the episode as indexed
+qualities:
+  - id: right-episode
+    attribute: reliability
+    scenario: The full archive is indexed and the golden questions are asked.
+    measure: The right episode is in the first five results for at least 85 % of the questions. This is the 
+      target of phase 1 (PRD.md, FR14).
+    elements:
+      - ragio
+      - qdrant
+  - id: ready-or-not
+    attribute: reliability
+    scenario: Qdrant is down and somebody asks if the app is ready.
+    measure: /readyz answers 503 within 2 s and names the failed check (PRD.md:80).
+    elements:
+      - ragio
+  - id: evidence-fits
+    attribute: performance
+    scenario: A question matches many passages.
+    measure: The evidence in a prompt is cut at 24,000 characters, best passages first (DESIGN.md:95).
+    elements:
+      - ragio
+constraints:
+  - id: read-side-stays-light
+    description: Exact-word search, transcripts, speakers and the Pipeline page need only SQLite. They never 
+      import LlamaIndex, so they work while Qdrant and Ollama are down (AGENTS.md, Layout).
+    source:
+      tag: read-side
+    target:
+      tag: llamaindex
+entities:
+  - id: context_runs
+    name: context_runs
+    fields:
+      - name: episode_id
+        type: text
+        pk: true
+      - name: version
+        type: integer
+      - name: transcript_key
+        type: text
+      - name: scanned_at
+        type: text
+      - name: duration
+        type: float
+      - name: embedded
+        type: integer
+      - name: asked
+        type: integer
+    source: ragio/db.py:17
+    store: catalogue
+  - id: context_spans
+    name: context_spans
+    fields:
+      - name: episode_id
+        type: text
+      - name: layer
+        type: text
+      - name: start
+        type: float
+      - name: end
+        type: float
+      - name: label
+        type: text
+      - name: detail
+        type: text
+        nullable: true
+      - name: score
+        type: float
+        nullable: true
+    source: ragio/db.py:17
+    store: catalogue
+  - id: episodes
+    name: episodes
+    fields:
+      - name: id
+        type: text
+        pk: true
+      - name: guid
+        type: text
+        nullable: true
+        unique: true
+      - name: title
+        type: text
+      - name: published
+        type: text
+        nullable: true
+      - name: description
+        type: text
+        nullable: true
+      - name: page_url
+        type: text
+        nullable: true
+      - name: audio_url
+        type: text
+        nullable: true
+      - name: duration_sec
+        type: integer
+        nullable: true
+      - name: audio_path
+        type: text
+        nullable: true
+      - name: status
+        type: text
+      - name: error
+        type: text
+        nullable: true
+      - name: summary
+        type: text
+        nullable: true
+      - name: updated_at
+        type: text
+        nullable: true
+    source: ragio/db.py:17
+    store: catalogue
+  - id: jobs
+    name: jobs
+    fields:
+      - name: id
+        type: integer
+        pk: true
+      - name: stage
+        type: text
+      - name: options
+        type: text
+      - name: origin
+        type: text
+      - name: host
+        type: text
+        nullable: true
+      - name: pid
+        type: integer
+        nullable: true
+      - name: state
+        type: text
+      - name: total
+        type: integer
+        nullable: true
+      - name: done
+        type: integer
+      - name: failed
+        type: integer
+      - name: item_id
+        type: text
+        nullable: true
+      - name: item_title
+        type: text
+        nullable: true
+      - name: item_started
+        type: float
+        nullable: true
+      - name: audio
+        type: float
+      - name: busy
+        type: float
+      - name: started
+        type: float
+      - name: beat
+        type: float
+      - name: ended
+        type: float
+        nullable: true
+      - name: message
+        type: text
+        nullable: true
+      - name: log
+        type: text
+        nullable: true
+    source: ragio/db.py:17
+    store: catalogue
+  - id: repeats
+    name: repeats
+    fields:
+      - name: episode_id
+        type: text
+      - name: start
+        type: float
+      - name: end
+        type: float
+      - name: first_segment
+        type: integer
+      - name: last_segment
+        type: integer
+      - name: origin
+        type: text
+      - name: rule
+        type: text
+      - name: episodes
+        type: integer
+      - name: first_year
+        type: integer
+        nullable: true
+      - name: last_year
+        type: integer
+        nullable: true
+      - name: filled
+        type: float
+      - name: transcript_key
+        type: text
+      - name: version
+        type: integer
+    source: ragio/db.py:17
+    store: catalogue
+  - id: segments
+    name: segments
+    fields:
+      - name: episode_id
+        type: text
+        pk: true
+      - name: idx
+        type: integer
+        pk: true
+      - name: start
+        type: float
+      - name: end
+        type: float
+      - name: text
+        type: text
+    source: ragio/db.py:17
+    store: catalogue
+  - id: speakers
+    name: speakers
+    fields:
+      - name: episode_id
+        type: text
+        pk: true
+      - name: idx
+        type: integer
+        pk: true
+      - name: name
+        type: text
+        nullable: true
+      - name: source
+        type: text
+        nullable: true
+      - name: evidence
+        type: text
+        nullable: true
+      - name: evidence_start
+        type: float
+        nullable: true
+      - name: seconds
+        type: float
+    source: ragio/db.py:17
+    store: catalogue
+  - id: utterances
+    name: utterances
+    fields:
+      - name: episode_id
+        type: text
+        pk: true
+      - name: idx
+        type: integer
+        pk: true
+      - name: segment
+        type: integer
+      - name: from_char
+        type: integer
+      - name: to_char
+        type: integer
+      - name: start
+        type: float
+      - name: end
+        type: float
+      - name: speaker
+        type: integer
+        nullable: true
+    source: ragio/db.py:17
+    store: catalogue
+  - id: windows
+    name: windows
+    fields:
+      - name: episode_id
+        type: text
+        pk: true
+      - name: idx
+        type: integer
+        pk: true
+      - name: start
+        type: float
+      - name: end
+        type: float
+      - name: text
+        type: text
+      - name: part
+        type: integer
+    source: ragio/db.py:17
+    store: catalogue
+operations:
+  - element: ragio
+    method: GET
+    path: /
+    summary: Home
+    source: app.py:103
+  - element: ragio
+    method: POST
+    path: /api/ask
+    summary: Ask
+    source: app.py:284
+  - element: ragio
+    method: POST
+    path: /api/ask/stream
+    summary: Ask stream
+    source: app.py:301
+  - element: ragio
+    method: GET
+    path: /api/capabilities
+    summary: What this server is set up to do, for a client deciding which controls to offer.
+    source: app.py:162
+  - element: ragio
+    method: GET
+    path: /api/clip
+    summary: Clip
+    source: app.py:339
+  - element: ragio
+    method: GET
+    path: /api/episodes
+    summary: Episodes
+    source: app.py:179
+  - element: ragio
+    method: GET
+    path: /api/episodes/{episode_id}
+    summary: Episode
+    source: app.py:190
+  - element: ragio
+    method: GET
+    path: /api/episodes/{episode_id}/audio
+    summary: The downloaded audio, the very file the transcript's timestamps were measured on.
+    source: app.py:221
+  - element: ragio
+    method: GET
+    path: /api/episodes/{episode_id}/transcript
+    summary: The transcript as paragraphs of timestamped segments, or as a text or subtitle file.
+    source: app.py:201
+  - element: ragio
+    method: GET
+    path: /api/find
+    summary: Exact-word search over the transcripts (see ragio/textsearch.py for the query syntax).
+    source: app.py:238
+  - element: ragio
+    method: POST
+    path: /api/jobs
+    summary: 'Start a step as `python -m ragio <stage> ...`: 422 for an unknown step or option, 409 when a run'
+    source: app.py:398
+  - element: ragio
+    method: GET
+    path: /api/jobs/{job_id}/log
+    summary: "The last lines of a run's output: only a run the page started keeps one."
+    source: app.py:424
+  - element: ragio
+    method: POST
+    path: /api/jobs/{job_id}/stop
+    summary: Ask a step the page started to stop. 404 for an unknown run, 409 for one that is not running or
+    source: app.py:411
+  - element: ragio
+    method: POST
+    path: /api/listen
+    summary: 'Ask the audio model about a clip: 501 when none is configured, 503 when it does not answer.'
+    source: app.py:346
+  - element: ragio
+    method: GET
+    path: /api/pipeline
+    summary: Where the archive stands. Reads SQLite and the transcript files only.
+    source: app.py:392
+  - element: ragio
+    method: GET
+    path: /api/search
+    summary: Search
+    source: app.py:274
+  - element: ragio
+    method: GET
+    path: /healthz
+    summary: 'Liveness: the process answers. Touches no dependency.'
+    source: app.py:136
+  - element: ragio
+    method: GET
+    path: /readyz
+    summary: 'Readiness: SQLite answers SELECT 1 and Qdrant lists its collections. Ollama is not checked.'
+    source: app.py:142
+  - element: ragio
+    method: GET
+    path: /version
+    summary: "Build identity: the release-please version, plus the build's commit and time (null when unset)."
+    source: app.py:151

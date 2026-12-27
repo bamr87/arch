@@ -1,0 +1,2757 @@
+schema: arch-model/v1
+name: law-ai
+description: "Open legal-intelligence platform for prospective law students (LSAT lab), law students and practicing
+  lawyers: Django + CrewAI/LangGraph agents over a Neo4j knowledge graph, Claude-first provider chain with a local
+  Ollama tier. Runs the fleet's spec-driven loop by reference."
+owner: Amr
+elements:
+  - id: law-ai
+    kind: system
+    type: system
+    name: law-ai
+    description: "Open legal-intelligence platform for prospective law students (LSAT lab), law students and practicing
+      lawyers: Django + CrewAI/LangGraph agents over a Neo4j knowledge graph, Claude-first provider chain with a
+      local Ollama tier. Runs the fleet's spec-driven loop by reference."
+    url: https://bamr87.github.io/law-ai/
+  - id: backend
+    kind: container
+    name: backend
+    description: 'The API: accounts, matters, analysis, the graph explorer, LSAT and the live event stream. Agents
+      and the provider chain run inside it.'
+    technology: Python, Django
+    parent: law-ai
+    port: 8000
+    env:
+      DATABASE_URL: ${DATABASE_URL}
+      POSTGRES_URL: ${POSTGRES_URL}
+      NEO4J_URI: bolt://neo4j:7687
+      NEO4J_USER: neo4j
+      NEO4J_PASSWORD: ${NEO4J_PASSWORD}
+      OLLAMA_BASE_URL: http://ollama:11434
+      OLLAMA_REQUEST_TIMEOUT_S: ${OLLAMA_REQUEST_TIMEOUT_S}
+      REDIS_URL: redis://redis:6379
+      PHOENIX_COLLECTOR_ENDPOINT: http://phoenix:6006/v1/traces
+      PHOENIX_UI_URL: http://localhost:${LAW_AI_PHOENIX_PORT:-6006}
+      PHOENIX_PROJECT_NAME: law_ai
+      OBSERVABILITY_BACKEND: ${OBSERVABILITY_BACKEND}
+      LANGFUSE_HOST: ${LANGFUSE_HOST}
+      LANGFUSE_PUBLIC_KEY: ${LANGFUSE_PUBLIC_KEY}
+      LANGFUSE_SECRET_KEY: ${LANGFUSE_SECRET_KEY}
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT}
+      OTEL_EXPORTER_OTLP_HEADERS: ${OTEL_EXPORTER_OTLP_HEADERS}
+      LANGGRAPH_CHECKPOINTER: postgres
+      AUTONOMY_ENABLED: ${AUTONOMY_ENABLED}
+      AUTONOMY_ALLOWED_SOURCES: ${AUTONOMY_ALLOWED_SOURCES}
+      AUTONOMY_DIGEST_DIR: ${AUTONOMY_DIGEST_DIR}
+      AUTONOMY_MAX_INGEST_PER_CYCLE: ${AUTONOMY_MAX_INGEST_PER_CYCLE}
+      REPO_ROOT: /repo
+      OLLAMA_DEFAULT_MODEL: ${OLLAMA_DEFAULT_MODEL}
+    source: docker-compose.debug.yml
+    data: confidential
+    tags:
+      - runtime
+    zone: private
+  - id: backend-agents_runtime
+    kind: component
+    type: module
+    name: agents_runtime
+    technology: Python
+    parent: backend
+    source: backend/law_ai/agents_runtime
+    tags:
+      - feature
+  - id: backend-agentsapi
+    kind: component
+    type: module
+    name: agentsapi
+    technology: Python
+    parent: backend
+    source: backend/law_ai/agentsapi
+    tags:
+      - feature
+  - id: backend-analysis
+    kind: component
+    type: module
+    name: analysis
+    technology: Python
+    parent: backend
+    source: backend/law_ai/analysis
+    tags:
+      - feature
+  - id: backend-asgi
+    kind: component
+    type: module
+    name: asgi
+    description: ASGI entrypoint for Law AI (spec 011 FR-3, FR-12).
+    technology: Python
+    parent: backend
+    source: backend/law_ai/asgi.py
+  - id: backend-audit
+    kind: component
+    type: module
+    name: audit
+    technology: Python
+    parent: backend
+    source: backend/law_ai/audit
+  - id: backend-celery
+    kind: component
+    type: module
+    name: celery
+    description: Celery application factory (spec 011 FR-11).
+    technology: Python
+    parent: backend
+    source: backend/law_ai/celery.py
+  - id: backend-core
+    kind: component
+    type: module
+    name: core
+    technology: Python
+    parent: backend
+    source: backend/law_ai/core
+  - id: backend-eval
+    kind: component
+    type: module
+    name: eval
+    description: Law AI LegalBench evaluation harness (spec 018 T-002).
+    technology: Python
+    parent: backend
+    source: backend/law_ai/eval
+  - id: backend-graph
+    kind: component
+    type: module
+    name: graph
+    technology: Python
+    parent: backend
+    source: backend/law_ai/graph
+    tags:
+      - feature
+  - id: backend-ingestionapp
+    kind: component
+    type: module
+    name: ingestionapp
+    technology: Python
+    parent: backend
+    source: backend/law_ai/ingestionapp
+    tags:
+      - feature
+  - id: backend-lawmode
+    kind: component
+    type: module
+    name: lawmode
+    description: lawmode — advisory legal-risk review for source code, folded into Law AI.
+    technology: Python
+    parent: backend
+    source: backend/law_ai/lawmode
+    tags:
+      - feature
+  - id: backend-lsat
+    kind: component
+    type: module
+    name: lsat
+    technology: Python
+    parent: backend
+    source: backend/law_ai/lsat
+    tags:
+      - feature
+  - id: backend-matters
+    kind: component
+    type: module
+    name: matters
+    technology: Python
+    parent: backend
+    source: backend/law_ai/matters
+    tags:
+      - feature
+  - id: backend-settings
+    kind: component
+    type: module
+    name: settings
+    description: Settings package — pick the variant via ``DJANGO_SETTINGS_MODULE``.
+    technology: Python
+    parent: backend
+    source: backend/law_ai/settings
+  - id: backend-urls
+    kind: component
+    type: module
+    name: urls
+    description: Root URLconf (spec 011 FR-9).
+    technology: Python
+    parent: backend
+    source: backend/law_ai/urls.py
+  - id: backend-wsgi
+    kind: component
+    type: module
+    name: wsgi
+    description: WSGI entrypoint (kept for tooling that does not understand ASGI).
+    technology: Python
+    parent: backend
+    source: backend/law_ai/wsgi.py
+  - id: backend-e2e
+    kind: container
+    type: job
+    name: backend-e2e
+    parent: law-ai
+    env:
+      DATABASE_URL: ${DATABASE_URL}
+      POSTGRES_URL: ${POSTGRES_URL}
+      NEO4J_URI: bolt://neo4j:7687
+      NEO4J_USER: neo4j
+      NEO4J_PASSWORD: ${NEO4J_PASSWORD}
+      REDIS_URL: redis://redis:6379
+      LANGGRAPH_CHECKPOINTER: postgres
+      PHOENIX_COLLECTOR_ENDPOINT: ''
+      LLM_PROVIDER_CHAIN: ollama
+      OLLAMA_BASE_URL: http://127.0.0.1:9
+      OLLAMA_MAX_RETRIES: '0'
+      OLLAMA_REQUEST_TIMEOUT_S: '5'
+      AGENT_API_KEY: ${AGENT_API_KEY}
+      ANALYSIS_API_KEY: ${ANALYSIS_API_KEY}
+      GRAPH_API_KEY: ${GRAPH_API_KEY}
+      LSAT_API_KEY: ${LSAT_API_KEY}
+      DJANGO_SUPERUSER_USERNAME: ${DJANGO_SUPERUSER_USERNAME}
+      DJANGO_SUPERUSER_PASSWORD: ${DJANGO_SUPERUSER_PASSWORD}
+      REPO_ROOT: /repo
+    source: docker-compose.yml
+    description: The API for browser tests, with the model chain pointed at an address where nothing answers, 
+      so tests use no model.
+    tags:
+      - dev
+  - id: bamr87-bamr87
+    kind: system
+    type: system
+    name: bamr87/bamr87
+    external: true
+    design: hub
+    description: The fleet hub. Its reusable workflows run this repository's checks, reviews and releases.
+  - id: ci
+    kind: container
+    type: pipeline
+    name: CI
+    description: Automation on GitHub, started by push, pull request, workflow dispatch, issue comment.
+    technology: GitHub Actions
+    parent: law-ai
+  - id: wf-ci
+    kind: component
+    type: pipeline
+    name: CI
+    description: Runs on push, pull_request.
+    parent: ci
+    source: .github/workflows/ci.yml
+  - id: wf-claude
+    kind: component
+    type: pipeline
+    name: Claude
+    description: Runs on issue_comment, pull_request_review_comment, pull_request_review, issues.
+    parent: ci
+    source: .github/workflows/claude.yml
+  - id: wf-codeql
+    kind: component
+    type: pipeline
+    name: CodeQL
+    description: Runs on push, pull_request, schedule.
+    parent: ci
+    source: .github/workflows/codeql.yml
+  - id: wf-deploy-lsat-pages
+    kind: component
+    type: pipeline
+    name: deploy-lsat-pages
+    description: Runs on push, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/deploy-lsat-pages.yml
+  - id: wf-integration-tests
+    kind: component
+    type: pipeline
+    name: Integration Tests
+    description: Runs on push, pull_request.
+    parent: ci
+    source: .github/workflows/integration-tests.yml
+  - id: wf-markdown-oneline
+    kind: component
+    type: pipeline
+    name: markdown-oneline
+    description: Runs on pull_request, push.
+    parent: ci
+    source: .github/workflows/markdown-oneline.yml
+  - id: wf-nightly-tests
+    kind: component
+    type: pipeline
+    name: Nightly Tests & Autonomy
+    description: Runs on workflow_dispatch.
+    parent: ci
+    source: .github/workflows/nightly-tests.yml
+  - id: wf-pr-review
+    kind: component
+    type: pipeline
+    name: PR review
+    description: Runs on workflow_run.
+    parent: ci
+    source: .github/workflows/pr-review.yml
+  - id: wf-refresh-lsat-content
+    kind: component
+    type: pipeline
+    name: refresh-lsat-content
+    description: Runs on push, pull_request, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/refresh-lsat-content.yml
+  - id: wf-release
+    kind: component
+    type: pipeline
+    name: Release
+    description: Runs on push, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/release.yml
+  - id: wf-verify
+    kind: component
+    type: pipeline
+    name: Verify
+    description: Runs on pull_request, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/verify.yml
+  - id: dcgm-exporter
+    kind: container
+    name: dcgm-exporter
+    parent: law-ai
+    image: nvidia/dcgm-exporter:3.3.9-3.6.1-ubuntu22.04
+    port: 9400
+    source: docker-compose.observability.yml
+    description: Turns the load, memory and temperature of an NVIDIA GPU into metrics. It starts only with the
+      `gpu-metrics` profile.
+    zone: private
+  - id: e2e
+    kind: container
+    type: job
+    name: e2e
+    parent: law-ai
+    env:
+      E2E_FRONTEND_UPSTREAM: ${E2E_FRONTEND_UPSTREAM}
+      E2E_BACKEND_UPSTREAM: ${E2E_BACKEND_UPSTREAM}
+      E2E_AGENT_API_KEY: ${E2E_AGENT_API_KEY}
+      E2E_ADMIN_USERNAME: ${E2E_ADMIN_USERNAME}
+      E2E_ADMIN_PASSWORD: ${E2E_ADMIN_PASSWORD}
+      E2E_A11Y_UPDATE_BASELINE: ${E2E_A11Y_UPDATE_BASELINE}
+      CI: ${CI}
+    source: docker-compose.yml
+    description: Runs the browser tests against the test API and the web app.
+    tags:
+      - dev
+  - id: frontend
+    kind: container
+    type: webapp
+    name: frontend
+    technology: TypeScript, Next.js
+    parent: law-ai
+    port: 3000
+    env:
+      NEXT_PUBLIC_API_BASE_URL: /api/backend
+      BACKEND_INTERNAL_URL: ${BACKEND_INTERNAL_URL}
+      NEXT_PUBLIC_WS_URL: ${FRONTEND_WS_URL:-ws://localhost:${LAW_AI_API_PORT:-8000}}
+      AGENT_API_KEY: ${AGENT_API_KEY}
+      NODE_OPTIONS: --inspect=0.0.0.0:9229
+    source: docker-compose.debug.yml
+    description: The web app for analysis, matters, the graph and LSAT. A same-origin proxy adds the 
+      server-only API key, so the browser never holds it.
+    zone: dmz
+  - id: frontend-app
+    kind: component
+    type: module
+    name: app
+    technology: TypeScript
+    parent: frontend
+    source: frontend/app
+  - id: frontend-components
+    kind: component
+    type: module
+    name: components
+    technology: TypeScript
+    parent: frontend
+    source: frontend/components
+  - id: frontend-lib
+    kind: component
+    type: module
+    name: lib
+    technology: TypeScript
+    parent: frontend
+    source: frontend/lib
+  - id: frontend-mocks
+    kind: component
+    type: module
+    name: mocks
+    technology: TypeScript
+    parent: frontend
+    source: frontend/mocks/server.ts
+  - id: frontend-public
+    kind: component
+    type: module
+    name: public
+    technology: TypeScript
+    parent: frontend
+    source: frontend/public
+  - id: grafana
+    kind: container
+    name: grafana
+    parent: law-ai
+    image: grafana/grafana:11.5.1
+    port: 3000
+    env:
+      GF_SECURITY_ADMIN_USER: ${GF_SECURITY_ADMIN_USER}
+      GF_SECURITY_ADMIN_PASSWORD: ${GF_SECURITY_ADMIN_PASSWORD}
+      GF_USERS_ALLOW_SIGN_UP: 'false'
+      GF_ANALYTICS_REPORTING_ENABLED: 'false'
+      GF_ANALYTICS_CHECK_FOR_UPDATES: 'false'
+    source: docker-compose.observability.yml
+    description: Shows the Prometheus metrics as dashboards. It starts only with the `observability` profile.
+    zone: private
+  - id: langgraph-api
+    kind: container
+    name: langgraph-api
+    parent: law-ai
+    port: 8000
+    env:
+      LANGSMITH_API_KEY: ${LANGSMITH_API_KEY}
+      LANGSMITH_TRACING: ${LANGSMITH_TRACING}
+      DATABASE_URI: ${DATABASE_URI}
+      REDIS_URI: redis://redis:6379/1
+      DJANGO_SETTINGS_MODULE: law_ai.settings.dev
+      POSTGRES_URL: ${POSTGRES_URL}
+      NEO4J_URI: bolt://neo4j:7687
+      NEO4J_USER: neo4j
+      NEO4J_PASSWORD: ${NEO4J_PASSWORD}
+      OLLAMA_BASE_URL: http://ollama:11434
+      REDIS_URL: redis://redis:6379
+      PHOENIX_COLLECTOR_ENDPOINT: http://phoenix:6006/v1/traces
+      LLM_PROVIDER_CHAIN: ${LLM_PROVIDER_CHAIN}
+    source: docker-compose.yml
+    description: Serves the same agent graphs to LangGraph Studio for debugging. It starts only with the 
+      `studio` profile and pins the model chain to Ollama.
+    tags:
+      - dev
+  - id: langgraph-db-init
+    kind: container
+    type: job
+    name: langgraph-db-init
+    parent: law-ai
+    image: postgres:16-alpine
+    env:
+      PGPASSWORD: ${PGPASSWORD}
+    source: docker-compose.yml
+    description: Creates the separate `langgraph` database once, before langgraph-api starts.
+    tags:
+      - dev
+  - id: law-ai-ui
+    kind: container
+    type: library
+    name: law-ai-ui
+    description: Law AI shared UI surface — synthesized design-system entry over frontend/ and lsat-static/.
+    technology: TypeScript
+    parent: law-ai
+    source: .design-sync/ds/package.json
+    tags:
+      - dev
+  - id: lawmode
+    kind: container
+    type: cli
+    name: lawmode
+    description: The imported review tool for developers, on the command line. The backend is taking over its 
+      work, and this copy is to be retired.
+    technology: Python, Click
+    parent: law-ai
+    image: lawmode:latest
+    env:
+      OPENAI_API_KEY: ${OPENAI_API_KEY}
+      XAI_API_KEY: ${XAI_API_KEY}
+      GROK_API_KEY: ${GROK_API_KEY}
+      LAWMODE_LLM_PROVIDER: ${LAWMODE_LLM_PROVIDER}
+      LAWMODE_LLM_MODEL: ${LAWMODE_LLM_MODEL}
+    source: lawmode/docker-compose.yml
+  - id: lawmode-chains
+    kind: component
+    type: module
+    name: chains
+    description: Multi-chain legal reasoning pipeline.
+    technology: Python
+    parent: lawmode
+    source: lawmode/lawmode/chains
+  - id: lawmode-cli
+    kind: component
+    type: module
+    name: cli
+    description: CLI interface for LawMode.
+    technology: Python
+    parent: lawmode
+    source: lawmode/lawmode/cli.py
+  - id: lawmode-client
+    kind: component
+    type: module
+    name: client
+    technology: TypeScript
+    parent: lawmode
+    source: lawmode/vscode-extension/src/client.ts
+  - id: lawmode-config
+    kind: component
+    type: module
+    name: config
+    description: Configuration management for LawMode.
+    technology: Python
+    parent: lawmode
+    source: lawmode/lawmode/config.py
+  - id: lawmode-core
+    kind: component
+    type: module
+    name: core
+    description: Core LawMode agent orchestrator.
+    technology: Python
+    parent: lawmode
+    source: lawmode/lawmode/core.py
+  - id: lawmode-diagnostics
+    kind: component
+    type: module
+    name: diagnostics
+    technology: TypeScript
+    parent: lawmode
+    source: lawmode/vscode-extension/src/diagnostics.ts
+  - id: lawmode-extension
+    kind: component
+    type: module
+    name: extension
+    technology: TypeScript
+    parent: lawmode
+    source: lawmode/vscode-extension/src/extension.ts
+  - id: lawmode-github
+    kind: component
+    type: module
+    name: github
+    description: GitHub integration for LawMode.
+    technology: Python
+    parent: lawmode
+    source: lawmode/lawmode/github
+  - id: lawmode-llm
+    kind: component
+    type: module
+    name: llm
+    description: LLM backend abstraction layer.
+    technology: Python
+    parent: lawmode
+    source: lawmode/lawmode/llm
+  - id: lawmode-models
+    kind: component
+    type: module
+    name: models
+    description: Data models for LawMode.
+    technology: Python
+    parent: lawmode
+    source: lawmode/lawmode/models.py
+  - id: lawmode-tools
+    kind: component
+    type: module
+    name: tools
+    description: Legal research tools for LawMode.
+    technology: Python
+    parent: lawmode
+    source: lawmode/lawmode/tools
+  - id: lawmode-types
+    kind: component
+    type: module
+    name: types
+    technology: TypeScript
+    parent: lawmode
+    source: lawmode/vscode-extension/src/types.ts
+  - id: lsat-static
+    kind: container
+    type: webapp
+    name: lsat-static
+    description: Static, serverless LSAT practice site (Next.js static export) — LSAT exercises only, driven 
+      by the HITL-approved content.json bank. Deployed to GitHub Pages.
+    technology: TypeScript, Next.js
+    parent: law-ai
+    source: lsat-static/package.json
+    zone: public
+    data: public
+  - id: lsat-static-app
+    kind: component
+    type: module
+    name: app
+    technology: TypeScript
+    parent: lsat-static
+    source: lsat-static/app
+  - id: lsat-static-components
+    kind: component
+    type: module
+    name: components
+    technology: TypeScript
+    parent: lsat-static
+    source: lsat-static/components
+  - id: lsat-static-lib
+    kind: component
+    type: module
+    name: lib
+    technology: TypeScript
+    parent: lsat-static
+    source: lsat-static/lib
+  - id: neo4j
+    kind: container
+    type: database
+    name: neo4j
+    technology: Neo4j
+    parent: law-ai
+    image: neo4j:5-community
+    port: 7474
+    env:
+      NEO4J_AUTH: neo4j/law_ai-dev
+      NEO4J_PLUGINS: '["apoc", "graph-data-science"]'
+      NEO4J_server_memory_heap_initial__size: 1G
+      NEO4J_server_memory_heap_max__size: 2G
+      NEO4J_server_memory_pagecache_size: 1G
+    source: docker-compose.yml
+    description: The case-law citation graph with vector indexes, used to retrieve authorities for an answer.
+    zone: private
+    data: public
+  - id: ollama
+    kind: container
+    type: model
+    name: ollama
+    technology: Local LLM
+    parent: law-ai
+    image: ollama/ollama:0.12.6
+    port: 11434
+    env:
+      OLLAMA_KEEP_ALIVE: ${OLLAMA_KEEP_ALIVE}
+      OLLAMA_BOOTSTRAP_MODELS: ${OLLAMA_BOOTSTRAP_MODELS}
+      OLLAMA_OFFLINE: ${OLLAMA_OFFLINE}
+      OLLAMA_NUM_PARALLEL: ${OLLAMA_NUM_PARALLEL}
+    source: docker-compose.gpu.yml
+    description: The local language model and the embedder. It is the last tier of the provider chain, and the
+      only one that keeps prompt text on the host.
+    zone: private
+    tags:
+      - model-provider
+  - id: phoenix
+    kind: container
+    name: phoenix
+    parent: law-ai
+    image: arizephoenix/phoenix:12.9.0
+    port: 6006
+    env:
+      PHOENIX_WORKING_DIR: /data
+    source: docker-compose.yml
+    description: Collects traces of agent runs and shows them in a browser.
+    zone: private
+  - id: postgres
+    kind: container
+    type: database
+    name: postgres
+    technology: PostgreSQL
+    parent: law-ai
+    image: postgres:16-alpine
+    port: 5432
+    env:
+      POSTGRES_USER: law_ai
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: law_ai
+    source: docker-compose.yml
+    description: Accounts, matters, saved analyses, the audit log and LangGraph checkpoints.
+    zone: private
+    data: confidential
+  - id: prometheus
+    kind: container
+    type: database
+    name: prometheus
+    technology: Prometheus
+    parent: law-ai
+    image: prom/prometheus:v3.1.0
+    port: 9090
+    source: docker-compose.observability.yml
+    description: 'Scrapes and keeps metrics: queue length, vLLM and the GPU. It starts only with the `observability`
+      profile.'
+    zone: private
+  - id: redis
+    kind: container
+    type: cache
+    name: redis
+    technology: Redis
+    parent: law-ai
+    image: redis:8-alpine
+    port: 6379
+    source: docker-compose.yml
+    description: Carries the task queue, the live-event channel layer and the cache.
+    zone: private
+    data: internal
+  - id: redis-exporter
+    kind: container
+    name: redis-exporter
+    parent: law-ai
+    image: oliver006/redis_exporter:v1.67.0
+    port: 9121
+    env:
+      REDIS_ADDR: redis://redis:6379
+      REDIS_EXPORTER_CHECK_KEYS: celery,autonomy
+    source: docker-compose.observability.yml
+    description: Turns the length of the task queues in Redis into metrics.
+    zone: private
+  - id: vllm
+    kind: container
+    type: model
+    name: vllm
+    technology: Local LLM
+    parent: law-ai
+    image: vllm/vllm-openai:v0.11.0
+    port: 8000
+    env:
+      HUGGING_FACE_HUB_TOKEN: ${HUGGING_FACE_HUB_TOKEN}
+    source: docker-compose.gpu.yml
+    description: Serves a model for benchmarks on a GPU host. It is not in the provider chain and starts only 
+      with the `vllm` profile.
+    tags:
+      - dev
+  - id: worker
+    kind: container
+    type: worker
+    name: worker
+    parent: law-ai
+    port: 5679
+    env:
+      DATABASE_URL: ${DATABASE_URL}
+      POSTGRES_URL: ${POSTGRES_URL}
+      REDIS_URL: redis://redis:6379
+      NEO4J_URI: bolt://neo4j:7687
+      NEO4J_USER: neo4j
+      NEO4J_PASSWORD: ${NEO4J_PASSWORD}
+      OLLAMA_BASE_URL: http://ollama:11434
+      DJANGO_SETTINGS_MODULE: law_ai.settings.dev
+      AUTONOMY_ENABLED: ${AUTONOMY_ENABLED}
+      AUTONOMY_ALLOWED_SOURCES: ${AUTONOMY_ALLOWED_SOURCES}
+      AUTONOMY_DIGEST_DIR: ${AUTONOMY_DIGEST_DIR}
+      AUTONOMY_MAX_INGEST_PER_CYCLE: ${AUTONOMY_MAX_INGEST_PER_CYCLE}
+      REPO_ROOT: /repo
+      OLLAMA_DEFAULT_MODEL: ${OLLAMA_DEFAULT_MODEL}
+    source: docker-compose.debug.yml
+    description: 'Runs background tasks from the queues and the schedule: autonomy cycles, audit events, quarantine
+      and the digest. Autonomy is off by default.'
+    tags:
+      - runtime
+    zone: private
+  - id: law-student
+    kind: person
+    type: user
+    name: Law student
+    description: Prepares for the LSAT or studies cases.
+    zone: public
+  - id: lawyer
+    kind: person
+    type: user
+    name: Practising lawyer
+    description: Researches a question and keeps the results in a matter.
+    zone: public
+  - id: reviewer
+    kind: person
+    type: user
+    name: Reviewer
+    description: Approves or rejects what the agents generate before it is published.
+    zone: public
+  - id: anthropic
+    kind: system
+    type: system
+    name: Anthropic API
+    description: Claude, the first two tiers of the default provider chain. Prompt text leaves the host.
+    external: true
+    tags:
+      - model-provider
+    zone: public
+  - id: xai
+    kind: system
+    type: system
+    name: xAI API
+    description: Grok, the third tier. It does nothing until somebody signs in with `make xai-login`.
+    external: true
+    tags:
+      - model-provider
+    zone: public
+  - id: courtlistener
+    kind: system
+    type: system
+    name: CourtListener
+    description: Public court opinions and their citations.
+    external: true
+    zone: public
+    data: public
+  - id: justia
+    kind: system
+    type: system
+    name: Justia
+    description: The text of the Colorado statutes.
+    external: true
+    zone: public
+    data: public
+  - id: langsmith
+    kind: system
+    type: system
+    name: LangSmith
+    description: Checks the licence key when langgraph-api starts, and hosts the Studio page.
+    external: true
+    zone: public
+  - id: slack
+    kind: system
+    type: system
+    name: Slack
+    description: Receives the daily digest of the autonomy cycles. It is off by default.
+    external: true
+    zone: public
+  - id: ocrmd
+    kind: system
+    type: system
+    name: ocrmd
+    description: The fleet scanner. It posts scanned pages for LSAT questions and for a matter.
+    external: true
+  - id: openai
+    kind: system
+    type: system
+    name: OpenAI API
+    description: The default model provider of the imported lawmode tool.
+    external: true
+    zone: public
+  - id: lawmode-vscode-extension
+    kind: container
+    type: desktop
+    name: lawmode extension
+    description: 'The same review inside VS Code: warnings beside the code. To be retired with the command line.'
+    technology: TypeScript, VS Code extension
+    parent: law-ai
+    source: lawmode/vscode-extension/package.json
+relations:
+  - from: backend
+    to: neo4j
+    technology: Bolt
+    source: docker-compose.yml
+  - from: backend
+    to: ollama
+    kind: calls
+    source: docker-compose.yml
+    label: makes vectors, and answers when Claude and Grok do not
+    technology: HTTP
+  - from: backend
+    to: phoenix
+    kind: calls
+    source: docker-compose.yml
+  - from: backend
+    to: postgres
+    technology: SQL
+    source: docker-compose.yml
+  - from: backend
+    to: redis
+    technology: RESP
+    source: docker-compose.yml
+  - from: backend-agents_runtime
+    to: backend-agentsapi
+    kind: depends
+    source: backend/law_ai/agents_runtime/crews/legal_analyst.py
+  - from: backend-agents_runtime
+    to: backend-core
+    kind: depends
+    source: backend/law_ai/agents_runtime/checkpointer.py
+  - from: backend-agents_runtime
+    to: backend-ingestionapp
+    kind: depends
+    source: backend/law_ai/agents_runtime/registry.py
+  - from: backend-agents_runtime
+    to: backend-lawmode
+    kind: depends
+    source: backend/law_ai/agents_runtime/graphs/code_legal_review.py
+  - from: backend-agents_runtime
+    to: backend-lsat
+    kind: depends
+    source: backend/law_ai/agents_runtime/crews/lsat_content_author.py
+  - from: backend-agents_runtime
+    to: backend-matters
+    kind: depends
+    source: backend/law_ai/agents_runtime/tools/graph_rag.py
+  - from: backend-agentsapi
+    to: backend-agents_runtime
+    kind: depends
+    source: backend/law_ai/agentsapi/urls.py
+  - from: backend-agentsapi
+    to: backend-audit
+    kind: depends
+    source: backend/law_ai/agentsapi/autonomy_views.py
+  - from: backend-agentsapi
+    to: backend-core
+    kind: depends
+    source: backend/law_ai/agentsapi/autonomy_views.py
+  - from: backend-agentsapi
+    to: backend-eval
+    kind: depends
+    source: backend/law_ai/agentsapi/autonomy_views.py
+  - from: backend-agentsapi
+    to: backend-ingestionapp
+    kind: depends
+    source: backend/law_ai/agentsapi/autonomy_views.py
+  - from: backend-analysis
+    to: backend-agents_runtime
+    kind: depends
+    source: backend/law_ai/analysis/urls.py
+  - from: backend-analysis
+    to: backend-agentsapi
+    kind: depends
+    source: backend/law_ai/analysis/urls.py
+  - from: backend-analysis
+    to: backend-core
+    kind: depends
+    source: backend/law_ai/analysis/urls.py
+  - from: backend-analysis
+    to: backend-matters
+    kind: depends
+    source: backend/law_ai/analysis/urls.py
+  - from: backend-asgi
+    to: backend-agentsapi
+    kind: depends
+    source: backend/law_ai/asgi.py
+  - from: backend-core
+    to: backend-agents_runtime
+    kind: depends
+    source: backend/law_ai/core/apps.py
+  - from: backend-core
+    to: backend-agentsapi
+    kind: depends
+    source: backend/law_ai/core/autonomy.py
+  - from: backend-core
+    to: backend-analysis
+    kind: depends
+    source: backend/law_ai/core/accounts/deletion.py
+  - from: backend-core
+    to: backend-audit
+    kind: depends
+    source: backend/law_ai/core/autonomy.py
+  - from: backend-core
+    to: backend-ingestionapp
+    kind: depends
+    source: backend/law_ai/core/management/commands/list_sources.py
+  - from: backend-core
+    to: backend-lsat
+    kind: depends
+    source: backend/law_ai/core/accounts/deletion.py
+  - from: backend-core
+    to: backend-matters
+    kind: depends
+    source: backend/law_ai/core/urls_account.py
+  - from: backend-e2e
+    to: backend
+    kind: calls
+    source: docker-compose.yml
+  - from: backend-e2e
+    to: neo4j
+    technology: Bolt
+    source: docker-compose.yml
+  - from: backend-e2e
+    to: ollama
+    kind: calls
+  - from: backend-e2e
+    to: postgres
+    technology: SQL
+    source: docker-compose.yml
+  - from: backend-e2e
+    to: redis
+    technology: RESP
+    source: docker-compose.yml
+  - from: backend-eval
+    to: backend-core
+    kind: depends
+    source: backend/law_ai/eval/legalbench.py
+  - from: backend-graph
+    to: backend-core
+    kind: depends
+    source: backend/law_ai/graph/urls.py
+  - from: backend-ingestionapp
+    to: backend-audit
+    kind: depends
+    source: backend/law_ai/ingestionapp/tasks.py
+  - from: backend-ingestionapp
+    to: backend-core
+    kind: depends
+    source: backend/law_ai/ingestionapp/urls.py
+  - from: backend-ingestionapp
+    to: backend-lsat
+    kind: depends
+    source: backend/law_ai/ingestionapp/urls.py
+  - from: backend-ingestionapp
+    to: backend-matters
+    kind: depends
+    source: backend/law_ai/ingestionapp/urls.py
+  - from: backend-lawmode
+    to: backend-core
+    kind: depends
+    source: backend/law_ai/lawmode/policy.py
+  - from: backend-lawmode
+    to: backend-ingestionapp
+    kind: depends
+    source: backend/law_ai/lawmode/services/hitl.py
+  - from: backend-lsat
+    to: backend-agents_runtime
+    kind: depends
+    source: backend/law_ai/lsat/urls.py
+  - from: backend-lsat
+    to: backend-agentsapi
+    kind: depends
+    source: backend/law_ai/lsat/services/tutor.py
+  - from: backend-lsat
+    to: backend-audit
+    kind: depends
+    source: backend/law_ai/lsat/services/regression.py
+  - from: backend-lsat
+    to: backend-core
+    kind: depends
+    source: backend/law_ai/lsat/urls.py
+  - from: backend-lsat
+    to: backend-ingestionapp
+    kind: depends
+    source: backend/law_ai/lsat/services/ocr_intake.py
+  - from: backend-matters
+    to: backend-analysis
+    kind: depends
+    source: backend/law_ai/matters/services/export.py
+  - from: backend-matters
+    to: backend-core
+    kind: depends
+    source: backend/law_ai/matters/urls.py
+  - from: backend-matters
+    to: backend-ingestionapp
+    kind: depends
+    source: backend/law_ai/matters/urls.py
+  - from: backend-matters
+    to: backend-lsat
+    kind: depends
+    source: backend/law_ai/matters/urls.py
+  - from: backend-urls
+    to: backend-core
+    kind: depends
+    source: backend/law_ai/urls.py
+  - from: e2e
+    to: backend-e2e
+    source: docker-compose.yml
+  - from: e2e
+    to: frontend
+    kind: calls
+    source: docker-compose.yml
+  - from: frontend
+    to: backend
+    kind: calls
+    source: docker-compose.yml
+  - from: frontend-app
+    to: frontend-components
+    kind: depends
+    source: frontend/app/layout.tsx
+  - from: frontend-app
+    to: frontend-lib
+    kind: depends
+    source: frontend/app/(app)/layout.tsx
+  - from: frontend-components
+    to: frontend-lib
+    kind: depends
+    source: frontend/components/AgentDashboard.tsx
+  - from: grafana
+    to: prometheus
+    source: docker-compose.observability.yml
+  - from: langgraph-api
+    to: langgraph-db-init
+    source: docker-compose.yml
+  - from: langgraph-api
+    to: neo4j
+    technology: Bolt
+    source: docker-compose.yml
+  - from: langgraph-api
+    to: ollama
+    kind: calls
+    technology: HTTP
+  - from: langgraph-api
+    to: phoenix
+    kind: calls
+    technology: HTTP
+  - from: langgraph-api
+    to: postgres
+    technology: SQL
+    source: docker-compose.yml
+  - from: langgraph-api
+    to: redis
+    technology: RESP
+    source: docker-compose.yml
+  - from: langgraph-db-init
+    to: postgres
+    source: docker-compose.yml
+  - from: lawmode-chains
+    to: lawmode-llm
+    kind: depends
+    source: lawmode/lawmode/chains/chain_builder.py
+  - from: lawmode-chains
+    to: lawmode-tools
+    kind: depends
+    source: lawmode/lawmode/chains/chain_builder.py
+  - from: lawmode-cli
+    to: lawmode-config
+    kind: depends
+    source: lawmode/lawmode/cli.py
+  - from: lawmode-cli
+    to: lawmode-core
+    kind: depends
+    source: lawmode/lawmode/cli.py
+  - from: lawmode-cli
+    to: lawmode-models
+    kind: depends
+    source: lawmode/lawmode/cli.py
+  - from: lawmode-client
+    to: lawmode-types
+    kind: depends
+    source: lawmode/vscode-extension/src/client.ts
+  - from: lawmode-core
+    to: lawmode-chains
+    kind: depends
+    source: lawmode/lawmode/core.py
+  - from: lawmode-core
+    to: lawmode-config
+    kind: depends
+    source: lawmode/lawmode/core.py
+  - from: lawmode-core
+    to: lawmode-llm
+    kind: depends
+    source: lawmode/lawmode/core.py
+  - from: lawmode-core
+    to: lawmode-models
+    kind: depends
+    source: lawmode/lawmode/core.py
+  - from: lawmode-diagnostics
+    to: lawmode-types
+    kind: depends
+    source: lawmode/vscode-extension/src/diagnostics.ts
+  - from: lawmode-extension
+    to: lawmode-client
+    kind: depends
+    source: lawmode/vscode-extension/src/extension.ts
+  - from: lawmode-extension
+    to: lawmode-diagnostics
+    kind: depends
+    source: lawmode/vscode-extension/src/extension.ts
+  - from: lawmode-github
+    to: lawmode-core
+    kind: depends
+    source: lawmode/lawmode/github/app.py
+  - from: lawmode-github
+    to: lawmode-models
+    kind: depends
+    source: lawmode/lawmode/github/pr_reviewer.py
+  - from: lawmode-llm
+    to: lawmode-config
+    kind: depends
+    source: lawmode/lawmode/llm/factory.py
+  - from: lsat-static-app
+    to: lsat-static-components
+    kind: depends
+    source: lsat-static/app/page.tsx
+  - from: lsat-static-app
+    to: lsat-static-lib
+    kind: depends
+    source: lsat-static/app/page.tsx
+  - from: lsat-static-components
+    to: lsat-static-lib
+    kind: depends
+    source: lsat-static/components/Concepts.tsx
+  - from: wf-ci
+    to: bamr87-bamr87
+    label: spec-gate.yml
+    source: .github/workflows/ci.yml
+  - from: wf-nightly-tests
+    to: bamr87-bamr87
+    label: spec-gate.yml
+    source: .github/workflows/nightly-tests.yml
+  - from: wf-pr-review
+    to: bamr87-bamr87
+    label: pr-review.yml
+    source: .github/workflows/pr-review.yml
+  - from: wf-release
+    to: bamr87-bamr87
+    label: release-please.yml
+    source: .github/workflows/release.yml
+  - from: wf-verify
+    to: bamr87-bamr87
+    label: fleet-verify.yml
+    source: .github/workflows/verify.yml
+  - from: worker
+    to: neo4j
+    technology: Bolt
+  - from: worker
+    to: ollama
+    kind: calls
+    technology: HTTP
+  - from: worker
+    to: postgres
+    technology: SQL
+    source: docker-compose.yml
+  - from: worker
+    to: redis
+    technology: RESP
+    source: docker-compose.yml
+  - from: law-student
+    to: frontend
+    label: practises and studies
+    technology: HTTPS
+  - from: law-student
+    to: lsat-static
+    label: practises without an account
+    technology: HTTPS
+  - from: lawyer
+    to: frontend
+    label: researches and keeps matters
+    technology: HTTPS
+  - from: reviewer
+    to: frontend
+    label: approves or rejects drafts
+    technology: HTTPS
+  - from: backend
+    to: anthropic
+    kind: calls
+    label: asks the model first
+    technology: HTTPS
+    encrypted: true
+    authenticated: true
+  - from: worker
+    to: anthropic
+    kind: calls
+    label: asks the model first
+    technology: HTTPS
+    encrypted: true
+    authenticated: true
+  - from: backend
+    to: xai
+    kind: calls
+    label: asks when Claude fails
+    technology: HTTPS
+    encrypted: true
+    authenticated: true
+  - from: worker
+    to: xai
+    kind: calls
+    label: asks when Claude fails
+    technology: HTTPS
+    encrypted: true
+    authenticated: true
+  - from: backend
+    to: courtlistener
+    kind: calls
+    label: imports opinions
+    technology: REST
+    encrypted: true
+  - from: backend
+    to: justia
+    kind: calls
+    label: imports statutes
+    technology: HTTPS
+    encrypted: true
+  - from: worker
+    to: slack
+    kind: calls
+    label: sends the digest
+    technology: Webhook
+  - from: ocrmd
+    to: backend
+    kind: calls
+    label: posts scanned pages
+    technology: REST
+  - from: langgraph-api
+    to: langsmith
+    kind: calls
+    label: checks its licence
+    technology: HTTPS
+  - from: lawmode
+    to: openai
+    kind: calls
+    label: asks the model
+    technology: HTTPS
+  - from: lawmode
+    to: xai
+    kind: calls
+    label: asks the model
+    technology: HTTPS
+  - from: prometheus
+    to: redis-exporter
+    kind: calls
+    label: scrapes queue length
+    technology: HTTP
+  - from: prometheus
+    to: vllm
+    kind: calls
+    label: scrapes model metrics
+    technology: HTTP
+  - from: prometheus
+    to: dcgm-exporter
+    kind: calls
+    label: scrapes GPU metrics
+    technology: HTTP
+  - from: redis-exporter
+    to: redis
+    kind: reads
+    label: reads queue length
+    technology: RESP
+  - from: law-ai-ui
+    to: frontend
+    kind: depends
+    label: bundles its components
+  - from: law-ai-ui
+    to: lsat-static
+    kind: depends
+    label: bundles its components
+  - from: worker
+    to: courtlistener
+    kind: calls
+    label: fetches opinions for the corpus sweep
+    technology: REST
+    encrypted: true
+  - from: backend-core
+    to: anthropic
+    kind: calls
+    label: sends every model request, first tier
+    technology: HTTPS
+    encrypted: true
+    authenticated: true
+  - from: backend-core
+    to: ollama
+    kind: calls
+    label: sends model requests on the last tier, makes vectors
+    technology: HTTP
+  - from: backend-lsat
+    to: ollama
+    kind: calls
+    label: makes vectors to find near-duplicate questions
+    technology: HTTP
+  - from: backend-eval
+    to: ollama
+    kind: calls
+    label: runs the benchmark on one fixed model
+    technology: HTTP
+  - from: wf-refresh-lsat-content
+    to: wf-deploy-lsat-pages
+    kind: calls
+    label: starts the deploy
+    technology: GitHub Actions
+  - from: wf-deploy-lsat-pages
+    to: lsat-static
+    kind: writes
+    label: builds and publishes the site
+    technology: GitHub Pages
+entities:
+  - id: analysis_run
+    name: AnalysisRun
+    store: postgres
+    description: One completed Analysis Studio run, keyed by its ``analysis_id``.
+    fields:
+      - name: analysis_id
+        pk: true
+      - name: request
+        type: json
+      - name: response
+        type: json
+      - name: trace_id
+      - name: child_trace_ids
+        type: json
+      - name: engine
+      - name: confidence
+        type: float
+      - name: requires_human_review
+        type: boolean
+      - name: created_by_id
+        type: bigint
+        nullable: true
+      - name: created_at
+        type: datetime
+      - name: archived_at
+        type: datetime
+        nullable: true
+      - name: shareable
+        type: boolean
+    source: backend/law_ai/analysis/models.py:32
+  - id: api_token
+    name: ApiToken
+    store: postgres
+    description: An issued API key. ``key_hash`` is the only persisted form.
+    fields:
+      - name: id
+        type: bigint
+        pk: true
+      - name: scope
+      - name: name
+      - name: key_hash
+        unique: true
+      - name: created_at
+        type: datetime
+      - name: revoked_at
+        type: datetime
+        nullable: true
+      - name: user_id
+        type: bigint
+        nullable: true
+      - name: rate_limit
+    source: backend/law_ai/core/models.py:15
+  - id: audit_event
+    name: AuditEvent
+    store: postgres
+    description: One row per provenance event.
+    fields:
+      - name: id
+        type: bigint
+        pk: true
+      - name: kind
+      - name: timestamp
+        type: datetime
+      - name: trace_id
+      - name: agent_version
+      - name: payload
+        type: json
+    source: backend/law_ai/audit/models.py:13
+  - id: autonomy_run
+    name: AutonomyRun
+    store: postgres
+    description: One row per autonomy cycle (BL-20260511-04).
+    fields:
+      - name: id
+        type: bigint
+        pk: true
+      - name: cycle_id
+      - name: kind
+      - name: source
+      - name: trace_id
+      - name: started_at
+        type: datetime
+      - name: ended_at
+        type: datetime
+        nullable: true
+      - name: status
+      - name: duration_ms
+        type: float
+        nullable: true
+      - name: error
+        type: text
+      - name: summary
+        type: json
+    source: backend/law_ai/audit/models.py:44
+  - id: lsat_article_read
+    name: LsatArticleRead
+    store: postgres
+    description: Current read state of one library article for one reader (BL-20260905-39).
+    fields:
+      - name: id
+        type: bigint
+        pk: true
+      - name: reader
+      - name: article_id
+      - name: read
+        type: boolean
+      - name: sections
+        type: json
+      - name: kind
+      - name: created_at
+        type: datetime
+      - name: updated_at
+        type: datetime
+    source: backend/law_ai/lsat/models.py:158
+  - id: lsat_attempt
+    name: LsatAttempt
+    store: postgres
+    description: One graded LSAT answer by a signed-in learner (BL-20260503-05).
+    fields:
+      - name: id
+        type: bigint
+        pk: true
+      - name: user_id
+        type: bigint
+      - name: question_id
+      - name: section
+      - name: difficulty
+      - name: choice
+      - name: correct
+        type: boolean
+      - name: hints_used
+        type: integer
+      - name: shuffled
+        type: boolean
+      - name: concepts
+        type: json
+      - name: created_at
+        type: datetime
+    source: backend/law_ai/lsat/models.py:55
+  - id: lsat_diagnosis_attempt
+    name: LsatDiagnosisAttempt
+    store: postgres
+    description: One question-type diagnosis by a signed-in learner (spec 053).
+    fields:
+      - name: id
+        type: bigint
+        pk: true
+      - name: user_id
+        type: bigint
+      - name: question_id
+      - name: section
+      - name: archetype_id
+      - name: chosen_archetype
+      - name: archetype_correct
+        type: boolean
+      - name: family_correct
+        type: boolean
+      - name: chosen_strategy
+      - name: strategy_correct
+        type: boolean
+        nullable: true
+      - name: created_at
+        type: datetime
+    source: backend/law_ai/lsat/models.py:209
+  - id: lsat_proposal
+    name: LsatProposal
+    store: postgres
+    description: Current state of one HITL proposal; ``payload`` is the replayed row.
+    fields:
+      - name: id
+        pk: true
+      - name: proposal_kind
+      - name: status
+      - name: section
+      - name: difficulty
+      - name: agent_trace_id
+      - name: model
+      - name: confidence
+        type: float
+      - name: reviewer
+      - name: note
+        type: text
+      - name: question_id
+      - name: created_at
+        type: datetime
+      - name: updated_at
+        type: datetime
+        nullable: true
+      - name: payload
+        type: json
+    source: backend/law_ai/lsat/models.py:27
+  - id: lsat_writing_attempt
+    name: LsatWritingAttempt
+    store: postgres
+    description: One evaluated Argumentative Writing response by a signed-in learner.
+    fields:
+      - name: id
+        type: bigint
+        pk: true
+      - name: user_id
+        type: bigint
+      - name: prompt_id
+      - name: rubric_id
+      - name: weighted_band
+        type: float
+        nullable: true
+      - name: criteria
+        type: json
+      - name: response_chars
+        type: integer
+      - name: model
+      - name: prompt_version
+      - name: degraded
+        type: boolean
+      - name: created_at
+        type: datetime
+    source: backend/law_ai/lsat/models.py:105
+  - id: matter
+    name: Matter
+    store: postgres
+    description: One legal question a user is working, with its journey stage.
+    fields:
+      - name: id
+        type: bigint
+        pk: true
+      - name: slug
+      - name: name
+      - name: description
+        type: text
+      - name: issue_tags
+        type: json
+      - name: jurisdiction
+      - name: stage
+      - name: owner_id
+        type: bigint
+      - name: created_at
+        type: datetime
+      - name: updated_at
+        type: datetime
+      - name: archived_at
+        type: datetime
+        nullable: true
+    source: backend/law_ai/matters/models.py:40
+  - id: matter_artifact
+    name: MatterArtifact
+    store: postgres
+    description: 'Something produced while working a matter: a note, an analysis, a draft.'
+    fields:
+      - name: id
+        type: bigint
+        pk: true
+      - name: matter_id
+        type: bigint
+        ref: matter.id
+      - name: kind
+      - name: title
+      - name: body
+        type: json
+      - name: trace_id
+      - name: analysis_id
+      - name: source
+      - name: confidence
+        type: float
+      - name: created_by_id
+        type: bigint
+        nullable: true
+      - name: created_at
+        type: datetime
+      - name: archived_at
+        type: datetime
+        nullable: true
+    source: backend/law_ai/matters/models.py:114
+  - id: matter_authority
+    name: MatterAuthority
+    store: postgres
+    description: An authority (case, statute section) this matter relies on.
+    fields:
+      - name: id
+        type: bigint
+        pk: true
+      - name: matter_id
+        type: bigint
+        ref: matter.id
+      - name: node_id
+      - name: node_label
+      - name: citation
+      - name: title
+      - name: note
+        type: text
+      - name: source
+      - name: confidence
+        type: float
+      - name: verified_at
+        type: datetime
+        nullable: true
+      - name: verified_by_id
+        type: bigint
+        nullable: true
+      - name: created_at
+        type: datetime
+      - name: archived_at
+        type: datetime
+        nullable: true
+    source: backend/law_ai/matters/models.py:166
+  - id: matter_task
+    name: MatterTask
+    store: postgres
+    description: A dated piece of work in a matter's action stage (BL-20260817-02).
+    fields:
+      - name: id
+        type: bigint
+        pk: true
+      - name: matter_id
+        type: bigint
+        ref: matter.id
+      - name: title
+      - name: detail
+        type: text
+      - name: due_at
+        type: datetime
+        nullable: true
+      - name: status
+      - name: source_artifact_id
+        type: bigint
+        nullable: true
+        ref: matter_artifact.id
+      - name: reminded_at
+        type: datetime
+        nullable: true
+      - name: completed_at
+        type: datetime
+        nullable: true
+      - name: created_by_id
+        type: bigint
+        nullable: true
+      - name: created_at
+        type: datetime
+      - name: archived_at
+        type: datetime
+        nullable: true
+    source: backend/law_ai/matters/models.py:227
+  - id: oauth_refresh_token
+    name: OAuthRefreshToken
+    store: postgres
+    description: A rotating refresh credential for the OAuth2 grant (BL-20260503-13).
+    fields:
+      - name: id
+        type: bigint
+        pk: true
+      - name: handle
+        unique: true
+      - name: secret_hash
+      - name: api_token_id
+        type: bigint
+        ref: api_token.id
+      - name: created_at
+        type: datetime
+      - name: expires_at
+        type: datetime
+      - name: revoked_at
+        type: datetime
+        nullable: true
+      - name: rotated_to
+    source: backend/law_ai/core/models.py:124
+  - id: pending_review
+    name: PendingReview
+    store: postgres
+    description: An extraction quarantined for human approval.
+    fields:
+      - name: id
+        type: text
+        pk: true
+      - name: source
+        type: text
+      - name: kind
+      - name: payload
+        type: json
+      - name: confidence
+        type: float
+      - name: reason
+        type: text
+      - name: created_at
+        type: datetime
+      - name: reviewed_at
+        type: datetime
+        nullable: true
+      - name: approved
+        type: boolean
+        nullable: true
+      - name: reviewer
+        type: text
+      - name: review_note
+        type: text
+      - name: reviewer_user_id
+        type: bigint
+        nullable: true
+      - name: committed_at
+        type: datetime
+        nullable: true
+      - name: commit_error
+        type: text
+    source: backend/law_ai/ingestionapp/models.py:13
+  - id: setting_value
+    name: SettingValue
+    store: postgres
+    description: A server-persisted setting override (BL-20260830-07 / spec 040).
+    fields:
+      - name: id
+        type: bigint
+        pk: true
+      - name: scope_type
+      - name: scope_id
+      - name: key
+      - name: value
+        type: json
+        nullable: true
+      - name: locked
+        type: boolean
+      - name: updated_by_id
+        type: bigint
+        nullable: true
+      - name: updated_at
+        type: datetime
+    source: backend/law_ai/core/models.py:66
+  - id: share_link
+    name: ShareLink
+    store: postgres
+    description: 'A "save & share" bookmark: one slug that resolves to one analysis.'
+    fields:
+      - name: slug
+        pk: true
+      - name: analysis_id
+        type: bigint
+        ref: analysis_run.analysis_id
+      - name: label
+      - name: created_by_id
+        type: bigint
+        nullable: true
+      - name: created_at
+        type: datetime
+      - name: revoked_at
+        type: datetime
+        nullable: true
+    source: backend/law_ai/analysis/models.py:88
+views:
+  - id: landscape
+    name: Landscape
+    kind: landscape
+  - id: containers
+    name: Containers
+  - id: backend-components
+    name: backend components
+    kind: component
+    scope: backend
+  - id: ci-components
+    name: CI components
+    kind: component
+    scope: ci
+  - id: frontend-components
+    name: frontend components
+    kind: component
+    scope: frontend
+  - id: lawmode-components
+    name: lawmode components
+    kind: component
+    scope: lawmode
+  - id: lsat-static-components
+    name: lsat-static components
+    kind: component
+    scope: lsat-static
+decisions:
+  - id: confidential-matters-stay-local
+    title: Pin a confidential matter to the local model
+    date: '2026-12-26'
+    context: The default model chain sends prompts to Anthropic and xAI before Ollama (`.env.example:14`). 
+      `docs/constitution.md:30` requires the local pin for a matter that must not reach a third party. Spec 
+      036 promised that pin per matter, enforced in code (`specs/036-legal-journey-platform/spec.md:41`, FR-3 
+      at line 69, FR-8 at line 74). Matters have shipped without it. `Matter` has no `confidential` field 
+      (`backend/law_ai/matters/models.py:40`). The helper from task T-006 does not exist 
+      (`specs/036-legal-journey-platform/tasks.md:84`). An analysis carries `matter_id` 
+      (`backend/law_ai/analysis/urls.py:75`), but its model calls name no providers 
+      (`backend/law_ai/agents_runtime/graphs/legal_workflow.py:209`, 
+      `backend/law_ai/agents_runtime/crews/legal_analyst.py:660`). Only a pin for the whole deployment works 
+      today, so one confidential matter means no Claude for any matter.
+    options:
+      - Add the `confidential` flag to `Matter`, and one helper that turns it into `providers=("ollama",)` for
+        every call made for a matter.
+      - Keep only the deployment pin, drop FR-8 from the spec, and refuse to create matters while the chain 
+        has a hosted tier.
+      - Run a second deployment, pinned to Ollama, for confidential work.
+    decision: Take the first option. The router already accepts `providers=` on each call 
+      (`backend/law_ai/core/llm/router.py:735`), so the missing parts are the flag, the helper and the call 
+      sites. The plan of spec 036 describes the same design.
+    consequences: A lawyer can keep one matter local and use Claude for the rest, and the audit log shows 
+      which was used. The local model gives weaker answers for that matter. Every new call site for a matter 
+      must use the helper, so it needs the test that T-006 describes. The change needs one migration.
+    elements:
+      - backend-matters
+      - backend-agents_runtime
+      - backend-analysis
+      - anthropic
+      - xai
+      - ollama
+  - id: adopt-django-backend
+    title: Adopt Django as the backend HTTP / orchestration framework
+    status: accepted
+    date: '2026-05-03'
+    context: "Through specs 001 → 010, the Law AI backend was a FastAPI application under `backend/app/` — five
+      routers (`backend/app/api/health.py`, `backend/app/api/agents.py`, `backend/app/api/analysis.py`, `backend/app/api/graph.py`,
+      `backend/app/api/lsat.py`), an env-driven API-key middleware in `backend/app/core/security.py`, JSONL audit
+      logging in `backend/app/core/audit_store.py`, and ad-hoc SQL/Cypher migrations in `backend/app/db/postgres_migrations/`
+      and `backend/app/db/neo4j_migrations/`. FastAPI delivered the surface area we needed quickly, but four pressures
+      have accumulated:\n\n1. **No first-class admin UI for HITL queues.** Spec 004's `pending_review` table and
+      the audit log have no review surface; BL-20260429-15 (HITL approve/reject) and BL-20260429-14 (run drill-down)…"
+    decision: "Replace FastAPI with **Django 5 (ASGI via daphne) + Django REST Framework + Channels + Celery** as
+      the backend HTTP / orchestration layer. The product runtime LLM remains Ollama (local-first, open weights)
+      per docs/constitution.md §1 — this ADR concerns the backend platform, not the product runtime. Specifically:\n\
+      \n1. **HTTP layer**: Django + DRF replaces FastAPI routers. `drf-pydantic` lets us reuse the existing Pydantic
+      request/response models so frontend/lib/api.ts sees zero JSON-shape change."
+    consequences: "- Django admin lights up `PendingReview` triage and audit browsing for free, unblocking BL-20260429-15
+      and BL-20260429-14.\n- `django.contrib.auth` is the foundation for future JWT/OAuth (BL-20260503-13) and per-token
+      rate limiting (BL-20260503-12).\n- Celery (Redis broker) standardizes background work; ingestion quarantine
+      moves out of the request path.\n- Channels gives us one consumer pattern for all future agent-trace streaming
+      work (BL-20260429-24, BL-20260503-03, BL-20260429-16).\n- Django migrations replace ad-hoc SQL files; `manage.py
+      check --deploy` adds an explicit production hardening gate."
+    elements:
+      - backend-agents_runtime
+      - backend-core
+    source: docs/adr/0001-adopt-django-backend.md
+  - id: autonomy-orchestrator
+    title: Autonomy Orchestrator (Two-Pillar Loop, Strict Level-2)
+    status: accepted
+    date: '2026-05-11'
+    context: The repo's only autonomous loop today is the weekly `/evolve` audit (`scripts/evolve_audit.py` + 
+      `.github/workflows/evolve.yml` — both moved to the fleet hub's spec-driven kit on 2026-10-25, see 
+      docs/spec-driven.md) that appends BACKLOG candidates from grep + coverage parsing. It does not measure 
+      reasoning quality (the backend/law_ai/eval/ LegalBench harness referenced from docs/legalbench.md is 
+      empty), and it does not grow the corpus — every ingestion run is hand-driven via `make ingest`.
+    options:
+      - '**Self-hosted GitHub Actions runner for content sweeps.** Rejected for MVP — adds operator burden without
+        unlocking new behavior; `make autonomy-up` on operator hardware is sufficient. May revisit if multiple operators
+        need shared cadence.'
+      - '**Append TestSynthesizer output directly into the real test file.** Rejected — defeats the propose-only
+        stance; reviewer cannot easily distinguish autonomy-generated tests from human-authored ones; risk of breaking
+        CI on a typo.'
+      - '**Allow auto-merge for low-risk PR classes (test additions, doc backfills).** Rejected — would require
+        constitution amendment per §10 and an explicit policy matrix; user explicitly chose strict Level 2 for legal-accuracy
+        reasons.'
+      - '**Free-form web scraping in TopicFrontier.** Rejected — constitution §5 makes "ingestion of a new public
+        data source" a HITL gate; recursion expands within a closed `SOURCE_REGISTRY` whose names appear in `AUTONOMY_ALLOWED_SOURCES`.
+        Adding a new source is its own `/specify` cycle.'
+      - '**Promote `AutonomyRun` to its own Postgres table immediately.** Deferred — `audit.AuditEvent` carries
+        enough JSON payload for v1 digest queries. Recorded as BL-20260511-04.'
+    decision: "Add an **AutonomyOrchestrator** that coordinates two cooperating loops on top of the existing `/evolve`
+      infrastructure:\n\n1. **TestPilot** (Pillar A, kind=`test`): runs LegalBench, parses coverage, and a `TestSynthesizer`
+      crew proposes pytest cases for the lowest-coverage modules. Proposals are written to `*.proposed.py` files
+      decorated with `@pytest.mark.skip(\"autonomy-proposed\")` and surfaced via a draft PR (label `autonomy`) —
+      never executed by default, never merged automatically."
+    consequences: "- Reasoning regressions become visible per-night (currently never).\n- Coverage debt becomes
+      a steady stream of reviewable proposals instead of an annual cleanup.\n- Ingestion plan is data-driven: \"\
+      you have N orphan citations, here are the M registered adapters that could resolve them\" rather than ad-hoc.\n\
+      - One audited entry point (`run_cycle` → `audit.AuditEvent`) means one digest, one review surface.\n\n**Negative
+      / risks**\n\n- LegalBench latency on Mistral 7B may exceed 30 minutes/night on weak hardware. Mitigation:
+      `--limit 20` default; full set monthly.\n- TestSynthesizer noise. Mitigation: `*.proposed.py` + `@pytest.mark.skip`
+      make every proposal opt-in."
+    elements:
+      - worker
+      - wf-nightly-tests
+    source: docs/adr/0003-autonomy-orchestrator.md
+  - id: jurisprudential-stance
+    title: Jurisprudential Stance (Thrasymachus as Descriptive Premise)
+    status: accepted
+    date: '2026-08-03'
+    context: "Law AI's stated principles (AGENTS.md § \"Core Principles\") cover openness, privacy, auditability,
+      legal accuracy, graph-native retrieval, and HITL. They describe *how* the system should behave but never state
+      *what the project believes legal data is*. That gap has practical consequences for a graph-native retrieval
+      system:\n\n- Citation centrality (in-degree, PageRank) is trivially computable over the `(:Case)-[:CITES]->(:Case)`
+      network described in data-model.md, and reads naturally as an authority score. It is more accurately a measure
+      of which litigants could afford to litigate and appeal."
+    options:
+      - '**Do nothing — leave the principles as-is.** Rejected: the citation-centrality confusion is a live risk
+        in a graph-native product, and "legal accuracy" alone does not catch it.'
+      - '**Adopt the thesis wholesale, normatively.** Rejected: as a norm it licenses building a tool that serves
+        whoever holds it, which contradicts the mission and inverts §5/§6 (HITL, human authority). The descriptive/normative
+        split is what makes the thesis usable.'
+      - '**Add a bullet to AGENTS.md and stop there.** Rejected as insufficient — the reasoning is what makes the
+        obligations reviewable, and a single bullet cannot carry the descriptive/normative distinction without reading
+        as cynicism.'
+      - '**Encode it as an agent output filter (down-rank "powerful" parties).** Rejected as actively harmful: it
+        installs a different stronger party and violates the "no political filter" limit in philosophy.md §6. Labelling,
+        not filtering.'
+      - "**Write it as a spec package under `specs/`.** Rejected: there is no code surface. The constitution's own
+        amendment clause names an ADR as the mechanism for changing it; the implied code work is backlogged for
+        a future `/specify` cycle."
+    decision: "Adopt the Thrasymachean thesis **as a descriptive premise about the legal record, and explicitly
+      reject it as a normative goal for the system**, recording the full argument in a new docs/philosophy.md —
+      now the philosophical source of record, sitting above constitution.md in the same way AGENTS.md sits above
+      it for standards.\n\nThe split is the substance of the decision:\n\n- **Descriptive half (adopted).** The
+      corpus is the record of what the stronger parties have gotten courts to say. Selection effects, repeat-player
+      advantage, victor-authored opinions, and coverage gaps are properties of our input data, not distortions to
+      be assumed away."
+    consequences: "- **Reviewers gain a concrete test.** Spec review and PR review now ask the §13 question. Two
+      feature shapes are rejectable on sight: authority-as-correctness ranking, and unattributed statements of law.\n\
+      - **Existing rules are re-grounded, not changed.** §1 (open-source runtime), §4 (provenance, soft-delete),
+      §5 and §12-I1 (HITL, no auto-merge) keep their current text; philosophy.md §5 records why each is a consequence
+      of the stance. No gate is loosened and no tech-stack lock moves."
+    source: docs/adr/0004-jurisprudential-stance.md
+  - id: claude-default-runtime
+    title: Claude-default LLM provider chain
+    status: accepted
+    date: '2026-08-11'
+    context: 'Constitution §1 previously rejected any spec that wired a closed-source model into the product runtime;
+      the runtime was pinned to a local 7B open-weights model served by Ollama. A Claude transport already existed
+      (backend/law_ai/core/claude_code.py) but was deliberately unreachable in production — gated on `is_development()`
+      — because of that rule. The result was a two-tier product (good answers on a laptop, degraded answers everywhere
+      else) and three separate ad-hoc `if claude_code.is_active(): … else: ollama` branches in the analyst, tutor,
+      and content-author agents, each reimplementing provider selection slightly differently.'
+    decision: "Replace the single local-model runtime with an **ordered provider chain**, configured by `LLM_PROVIDER_CHAIN`
+      and implemented in backend/law_ai/core/llm/ (`router.py` resolves the chain and writes the `llm_call` provenance
+      event; `providers.py` holds the three transports):\n\n1. `claude_code` — Claude over a subscription OAuth
+      token.\n2. `anthropic_api` — Claude over `ANTHROPIC_API_KEY`.\n3. `ollama` — the local open-weights model."
+    consequences: "- One router owns every model call; the three duplicated per-agent fallback branches are deleted.\n\
+      - Answer quality on the platform's core reasoning work is no longer capped by a 7B local model, while every
+      deployment keeps a fully local, zero-egress option available by pinning the chain.\n- `GET /api/agents/health/local-ai`
+      and the agent dashboard now show the ordered chain and which tier is live, closing a visibility gap the old
+      single-provider setup never had.\n- Provenance gets a new event type (`llm_call`) carrying provider, model,
+      latency, and the full attempt chain — auditable per-request, not just per-deployment-config.\n\n**Negative
+      / Risks**"
+    elements:
+      - ollama
+    source: docs/adr/0005-claude-default-runtime.md
+  - id: first-party-design-system
+    title: First-party design system (replace the shadcn/ui lock)
+    date: '2026-08-30'
+    context: "Constitution §2 locks the frontend kit to \"Next.js 15 App Router, TypeScript strict, Tailwind, shadcn/ui,
+      Cytoscape.js, TanStack Query.\" On disk:\n\n- Both UI apps run **Next.js 16**.\n- **shadcn/ui is not installed**
+      — no `components.json`, no Radix, no `components/ui/`.\n- **TanStack Query is declared and unused.**\n- Styling
+      is split across two idioms: Tailwind utilities in `frontend/` (blue/indigo accent, almost no CSS variables)
+      and a hand-written semantic CSS system in `lsat-static/` (amber accent, 11 tokens). See docs/ui-ux.md."
+    decision: "Replace the fictional shadcn/ui lock with a **first-party design system** owned at `frontend/ui/`:\n\
+      \n1. **CSS custom properties** (`tokens.css`) are the only palette. Both apps import them. Tailwind v4 `@theme`
+      in `frontend/app/globals.css` maps tokens to utilities; `lsat-static` stays Tailwind-free and consumes `semantic.css`.\n\
+      2. **React primitives** (Button, Card, Input, Badge, Banner, Empty, Choice, Pill) live under `frontend/ui/components/`.
+      Feature screens compose them. No new top-level `packages/` directory.\n3. **Do not add shadcn, Storybook,
+      or a third CSS-in-JS runtime.** Catalog is `frontend/ui/README.md` plus Vitest. `.design-sync/` is retargeted
+      as a consumer, not a source of truth."
+    consequences: "- Docs match the repo. Agents stop generating shadcn imports.\n- One token file, two renderers
+      (utilities + semantic classes) — the static LSAT export stays small.\n- Legal-specific primitives (Choice
+      radiogroup, UPL Banner, authority labels) have a home that shadcn would not have given us.\n- Visual drift
+      becomes a testable contract (no raw hex in migrated files).\n\n**Negative / Risks**\n\n- We forgo shadcn's
+      prebuilt a11y patterns and must own focus/keyboard ourselves. Mitigated by lifting `QuestionCard`'s radiogroup
+      as the `Choice` primitive and requiring `:focus-visible` on every primitive (spec 039 NFR-A11Y-1)."
+    elements:
+      - frontend
+      - lsat-static
+      - frontend-app
+    source: docs/adr/0006-first-party-design-system.md
+  - id: xai-runtime-provider
+    title: xAI as a sanctioned runtime provider
+    status: accepted
+    date: '2026-09-04'
+    context: 'ADR 0005 replaced the Ollama-only runtime with an ordered provider chain and, in the same breath,
+      closed the door behind it: "Only Anthropic and Ollama are sanctioned; adding OpenAI, Gemini, or any other
+      provider needs a further amendment to §1." That clause was restated verbatim in CLAUDE.md, AGENTS.md, AO-SDLC_Outline_Guide.md,
+      and the `constitution-reviewer` agent, which was instructed to reject any spec adding a third vendor.'
+    decision: "**xAI is a sanctioned product-runtime vendor.** `xai` becomes the third default tier of `LLM_PROVIDER_CHAIN`
+      — below both Anthropic tiers, above `ollama`:\n\nclaude_code, anthropic_api, xai, ollama\n\nFour terms bound
+      it:\n\n1. **OAuth-first auth.** The tier takes an xAI subscription OAuth token, mirroring `claude_code`'s
+      auth mode rather than the API-key mode of `anthropic_api`. This is the authorised design, not a shipped one."
+    consequences: "- The chain gains a hosted fallback between \"Anthropic is down/rate-limited\" and \"drop to
+      a 7B local model,\" which is the gap ADR 0005 left: today an Anthropic outage costs the deployment most of
+      its answer quality.\n- The amendment is recorded before any code exists, so the implementing spec has a constitution
+      clause to cite instead of arguing the policy inside a PR.\n\n**Negative / Risks**"
+    elements:
+      - ollama
+      - backend-core
+    source: docs/adr/0007-xai-runtime-provider.md
+  - id: retire-test-pillar
+    title: Retire the test pillar (autonomous test synthesis)
+    status: accepted
+    date: '2026-10-26'
+    context: 'Spec 018 gave the autonomy loop two pillars. Pillar B grows the *product*: `TopicFrontier` walks the
+      knowledge graph and dispatches known sources through the ingestion quarantine. Pillar A grew the *repository*:
+      `TestSynthesizer` read `coverage.xml` from `make test-coverage`, asked a model for pytest skeletons for the
+      five thinnest-tested modules, and wrote them to `backend/tests/autonomy/proposed/` as `*.proposed.py`, skip-decorated,
+      for a human to promote.'
+    options:
+      - '**Keep the pillar, hide the UI.** Rejected: the view, the beat entry and the proposals directory would
+        still be product code whose subject is the repository, and a hidden surface is the one nobody maintains.'
+      - "**Port `TestSynthesizer` into the hub kit.** Rejected: it is a Django management-command runner over a
+        CrewAI/Ollama call with a Law AI-specific coverage path. The hub's evolution loop is already a generic \"\
+        improve the repo\" agent with a brief; a coverage line in the brief is the right size."
+      - "**Keep only the lowest-coverage panel as a read-only operator view.** Rejected: it exists to point the
+        pillar at its targets; without the pillar it is a `coverage.xml` viewer, which `make test-coverage`'s `htmlcov/`
+        already is."
+    decision: "1. **Remove Pillar A end to end**: the `TestSynthesizer` crew and its prompt, the `test_pillar` cycle
+      kind, the `autonomy-nightly-tests` beat entry, `law_ai.eval.coverage_audit`, `GET /api/agents/proposed-tests`,
+      `GET /api/agents/autonomy/lowest-coverage`, `backend/tests/autonomy/proposed/`, the `ProposedTestReview` component,
+      the lowest-coverage panel, and the nightly workflow's synthesis step and \"proposed tests\" draft-PR half.
+      `run_autonomy` and `autonomy_cycle` default to `digest`, the one kind that is safe without a source.\n2. **Retire
+      constitution §12 I5** rather than delete it: the clause records that any future test synthesis returns under
+      the same propose-only rule."
+    consequences: "- The Agent Ops page loses the proposed-test queue and `/autonomy` drops from four panels to
+      three. `AutonomyRun` rows with `kind = \"test_pillar\"` remain readable history; no migration.\n- `GET /api/agents/proposed-tests`
+      and `GET /api/agents/autonomy/lowest-coverage` return 404. The API contract fixture (`frontend/__tests__/fixtures/api-schema.json`)
+      is regenerated in the same change.\n- The nightly draft PR carries only the discovery audit's `BACKLOG.md`
+      entries.\n- `AUTONOMY_ENABLED` and the other §12 invariants are untouched; nothing about ingestion, HITL or
+      provenance changes.\n- Autonomy Level stays 2 (§10)."
+    source: docs/adr/0008-retire-test-pillar.md
+  - id: git-record-store
+    title: Git as the record for the core-schema layer
+    date: '2026-11-13'
+    context: Law AI's system of record today is Neo4j for the knowledge graph, Postgres for the 
+      `PendingReview` quarantine and the `AuditEvent` mirror, and an append-only JSONL log behind both 
+      (data-model.md). Nodes are updated in place with `MERGE`; nothing keeps a node's earlier states.
+    options:
+      - "**Version inside Neo4j** (snapshot nodes, version chains). Rejected: it rebuilds history, diff and tagging
+        by hand, and the result is not verifiable outside the platform. LAWAI-016's as-of-date queries still sit
+        on top of the projection."
+      - '**Postgres temporal tables or an event-sourced log.** Viable. Rejected because it gives no blame, no tags
+        and no signed history for free, and the tamper-evidence phase would have to invent what git commits already
+        are.'
+      - '**Dolt** (git-style versioned SQL database, Apache-2.0). Rejected for now as a new stack component under
+        §2; revisit if file count becomes a constraint.'
+      - '**Records in this repository.** Rejected: AGENTS.md forbids committing generated artifacts, and every ingestion
+        run would land in code review.'
+      - '**GitHub pull requests as the review queue.** Rejected as a runtime dependency: §1 requires a fully local
+        run. Kept as an optional mirror (Decision 7).'
+    decision: 1. **Records are files in a separate data repository.** One JSON document per entity — 
+      Authority, Instrument, Action, GovernanceLink, OfficialSource, CommentPeriod — validated against the 
+      JSON Schema generated from the spec 058 Pydantic models. The repository's path is configured 
+      (`LAW_AI_DATA_REPO`); it is never this code repository, because AGENTS.md forbids committing generated 
+      artifacts and data churn would swamp code review.
+    consequences: "- History, diff, blame and tags come with the store; the versioning design in core-schema.md
+      needs no bespoke snapshot model.\n- Any analysis can be re-run against the tag it recorded.\n- The record
+      becomes verifiable outside the platform: anyone with the repository can check a commit's hash, and the tamper-evidence
+      phase can sign and timestamp those commits.\n- Two stores must agree. Projection drift is possible, so the
+      git-record-store spec ships a check that compares the main branch against the graph and reports differences
+      instead of fixing them silently."
+    source: docs/adr/0009-git-record-store.md
+accepted:
+  shared-database:postgres+backend+langgraph-api: docker-compose.yml gives langgraph-api its own database, so 
+    its tables never share a schema with Django. It is an opt-in debugging tool that runs the same graph code.
+  shared-database:neo4j+backend+langgraph-api: langgraph-api is an opt-in debugging tool. docker-compose.yml 
+    gives it the same app settings as the API, because it runs the same graph code.
+operations:
+  - element: backend
+    method: GET
+    path: /
+    summary: Service banner for the API root.
+    source: backend/law_ai/urls.py:18
+  - element: backend
+    method: POST
+    path: /api/account/delete
+    summary: '``POST /api/account/delete`` — de-identify this account.'
+    source: backend/law_ai/core/urls_account.py:62
+  - element: backend
+    method: GET
+    path: /api/account/export
+    summary: '``GET /api/account/export`` — every matter the caller owns, in one file.'
+    source: backend/law_ai/core/urls_account.py:41
+  - element: backend
+    method: GET
+    path: /api/agents
+    summary: Agent list
+    source: backend/law_ai/agentsapi/urls.py:216
+  - element: backend
+    method: GET
+    path: /api/agents/autonomy/legalbench-history
+    summary: Accuracy over time, one series per LegalBench subset.
+    source: backend/law_ai/agentsapi/autonomy_views.py:163
+  - element: backend
+    method: GET
+    path: /api/agents/autonomy/recent-quarantine
+    summary: The ten newest quarantined documents still waiting on a human (§5).
+    source: backend/law_ai/agentsapi/autonomy_views.py:258
+  - element: backend
+    method: GET
+    path: /api/agents/autonomy/runs
+    summary: 'The last N autonomy cycles: kind, status, duration (BL-20260906-23).'
+    source: backend/law_ai/agentsapi/autonomy_views.py:202
+  - element: backend
+    method: GET
+    path: /api/agents/backlog
+    summary: Agent backlog
+    source: backend/law_ai/agentsapi/urls.py:325
+  - element: backend
+    method: GET
+    path: /api/agents/health/local-ai
+    summary: Local aihealth
+    source: backend/law_ai/agentsapi/urls.py:361
+  - element: backend
+    method: GET
+    path: /api/agents/metrics
+    summary: Aggregate per-agent metrics from the last N audit events.
+    source: backend/law_ai/agentsapi/urls.py:251
+  - element: backend
+    method: GET
+    path: /api/agents/runs
+    summary: Agent runs
+    source: backend/law_ai/agentsapi/urls.py:226
+  - element: backend
+    method: GET
+    path: /api/agents/runs/{trace_id}
+    summary: Return all audit events sharing ``trace_id`` (parent + children).
+    source: backend/law_ai/agentsapi/urls.py:241
+  - element: backend
+    method: GET
+    path: /api/agents/specs
+    summary: Agent specs
+    source: backend/law_ai/agentsapi/urls.py:340
+  - element: backend
+    method: POST
+    path: /api/analysis
+    summary: Analysis
+    source: backend/law_ai/analysis/urls.py:428
+  - element: backend
+    method: GET
+    path: /api/analysis/threads/{thread_id}
+    summary: '``GET /api/analysis/threads/<thread_id>`` — inspect a LangGraph thread.'
+    source: backend/law_ai/analysis/urls.py:488
+  - element: backend
+    method: GET
+    path: /api/analysis/{analysis_id}
+    summary: '``GET /api/analysis/<analysis_id>`` — revisit a persisted run.'
+    source: backend/law_ai/analysis/urls.py:518
+  - element: backend
+    method: GET
+    path: /api/analysis/{analysis_id}/share
+    summary: Mint (POST) or list (GET) the share links of one analysis.
+    source: backend/law_ai/analysis/urls.py:590
+  - element: backend
+    method: POST
+    path: /api/analysis/{analysis_id}/share
+    summary: Mint (POST) or list (GET) the share links of one analysis.
+    source: backend/law_ai/analysis/urls.py:607
+  - element: backend
+    method: DELETE
+    path: /api/analysis/{analysis_id}/share/{slug}
+    summary: '``DELETE /api/analysis/<id>/share/<slug>`` — revoke one link.'
+    source: backend/law_ai/analysis/urls.py:657
+  - element: backend
+    method: GET
+    path: /api/auth/csrf
+    summary: Hand a browser client the CSRF cookie + token before it POSTs.
+    source: backend/law_ai/core/urls_auth.py:93
+  - element: backend
+    method: POST
+    path: /api/auth/login
+    summary: Login
+    source: backend/law_ai/core/urls_auth.py:101
+  - element: backend
+    method: POST
+    path: /api/auth/logout
+    summary: Logout
+    source: backend/law_ai/core/urls_auth.py:131
+  - element: backend
+    method: GET
+    path: /api/auth/me
+    summary: Me
+    source: backend/law_ai/core/urls_auth.py:143
+  - element: backend
+    method: POST
+    path: /api/auth/token
+    summary: RFC 6749 token endpoint (BL-20260503-13).
+    source: backend/law_ai/core/urls_auth.py:159
+  - element: backend
+    method: POST
+    path: /api/auth/token/revoke
+    summary: RFC 7009 revocation. Always 200 — an unknown token is a no-op.
+    source: backend/law_ai/core/urls_auth.py:219
+  - element: backend
+    method: GET
+    path: /api/graph/cases
+    summary: Cases
+    source: backend/law_ai/graph/urls.py:127
+  - element: backend
+    method: GET
+    path: /api/graph/courts
+    summary: '``/api/graph/courts`` — distinct ``Case.court`` values with counts.'
+    source: backend/law_ai/graph/urls.py:167
+  - element: backend
+    method: GET
+    path: /api/graph/neighborhood/{case_id}
+    summary: Neighborhood
+    source: backend/law_ai/graph/urls.py:182
+  - element: backend
+    method: GET
+    path: /api/graph/path
+    summary: '``/api/graph/path?from=&to=&max_hops=`` — precedent chain between two cases.'
+    source: backend/law_ai/graph/urls.py:205
+  - element: backend
+    method: GET
+    path: /api/graph/stats
+    summary: Stats
+    source: backend/law_ai/graph/urls.py:99
+  - element: backend
+    method: POST
+    path: /api/ingestion/ocrmd/scan
+    summary: '``POST /api/ingestion/ocrmd/scan`` — OCR an uploaded image or PDF here, then route.'
+    source: backend/law_ai/ingestionapp/urls.py:450
+  - element: backend
+    method: GET
+    path: /api/ingestion/ocrmd/status
+    summary: '``GET /api/ingestion/ocrmd/status`` — is the scanner library installed and on,'
+    source: backend/law_ai/ingestionapp/urls.py:316
+  - element: backend
+    method: GET
+    path: /api/ingestion/reviews
+    summary: '``GET /api/ingestion/reviews`` — the queue.'
+    source: backend/law_ai/ingestionapp/urls.py:134
+  - element: backend
+    method: POST
+    path: /api/ingestion/reviews/approve
+    summary: '``POST /api/ingestion/reviews/approve`` — approve, then commit inline.'
+    source: backend/law_ai/ingestionapp/urls.py:238
+  - element: backend
+    method: GET
+    path: /api/ingestion/reviews/detail
+    summary: '``GET /api/ingestion/reviews/detail?id=…`` — one row, payload included.'
+    source: backend/law_ai/ingestionapp/urls.py:179
+  - element: backend
+    method: POST
+    path: /api/ingestion/reviews/re-extract
+    summary: "``POST /api/ingestion/reviews/re-extract`` — re-score with today's extractor."
+    source: backend/law_ai/ingestionapp/urls.py:271
+  - element: backend
+    method: POST
+    path: /api/ingestion/reviews/reject
+    summary: '``POST /api/ingestion/reviews/reject`` — record a rejection + rationale.'
+    source: backend/law_ai/ingestionapp/urls.py:219
+  - element: backend
+    method: GET
+    path: /api/lsat/concepts
+    summary: Concepts
+    source: backend/law_ai/lsat/urls.py:176
+  - element: backend
+    method: GET
+    path: /api/lsat/concepts/{concept_id}
+    summary: Concept detail
+    source: backend/law_ai/lsat/urls.py:187
+  - element: backend
+    method: GET
+    path: /api/lsat/factory/status
+    summary: '``GET /api/lsat/factory/status`` — what the next batch will target.'
+    source: backend/law_ai/lsat/urls.py:1939
+  - element: backend
+    method: GET
+    path: /api/lsat/gaps
+    summary: '``GET /api/lsat/gaps`` — weakest `(section, concept)` pairs.'
+    source: backend/law_ai/lsat/urls.py:1998
+  - element: backend
+    method: POST
+    path: /api/lsat/grade
+    summary: Grade
+    source: backend/law_ai/lsat/urls.py:414
+  - element: backend
+    method: POST
+    path: /api/lsat/guides/generate
+    summary: '``POST /api/lsat/guides/generate`` — draft one solve guide (spec 045 FR-9).'
+    source: backend/law_ai/lsat/urls.py:1664
+  - element: backend
+    method: GET
+    path: /api/lsat/intake/ocr
+    summary: 'The sink descriptor (spec 055): what this door is and which options it'
+    source: backend/law_ai/lsat/urls.py:1880
+  - element: backend
+    method: POST
+    path: /api/lsat/intake/ocr
+    summary: '``POST /api/lsat/intake/ocr`` — a scanned page becomes pending proposals.'
+    source: backend/law_ai/lsat/urls.py:1885
+  - element: backend
+    method: GET
+    path: /api/lsat/library
+    summary: '``GET /api/lsat/library`` — the contents rail.'
+    source: backend/law_ai/lsat/urls.py:1158
+  - element: backend
+    method: GET
+    path: /api/lsat/library/health
+    summary: '``GET /api/lsat/library/health`` — the deterministic audit (FR-14).'
+    source: backend/law_ai/lsat/urls.py:1382
+  - element: backend
+    method: GET
+    path: /api/lsat/library/read
+    summary: '``GET|POST /api/lsat/library/read`` — which articles have been read.'
+    source: backend/law_ai/lsat/urls.py:1304
+  - element: backend
+    method: POST
+    path: /api/lsat/library/read
+    summary: '``GET|POST /api/lsat/library/read`` — which articles have been read.'
+    source: backend/law_ai/lsat/urls.py:1308
+  - element: backend
+    method: GET
+    path: /api/lsat/library/search
+    summary: '``GET /api/lsat/library/search?q=`` — ranked hits with snippets.'
+    source: backend/law_ai/lsat/urls.py:1363
+  - element: backend
+    method: GET
+    path: /api/lsat/library/tracks
+    summary: '``GET /api/lsat/library/tracks`` — curated reading paths.'
+    source: backend/law_ai/lsat/urls.py:1355
+  - element: backend
+    method: GET
+    path: /api/lsat/library/{article_id}
+    summary: '``GET /api/lsat/library/<id>`` — one article with its cross-references resolved.'
+    source: backend/law_ai/lsat/urls.py:1196
+  - element: backend
+    method: GET
+    path: /api/lsat/passages
+    summary: Passages
+    source: backend/law_ai/lsat/urls.py:215
+  - element: backend
+    method: GET
+    path: /api/lsat/passages/{passage_id}
+    summary: Passage detail
+    source: backend/law_ai/lsat/urls.py:241
+  - element: backend
+    method: GET
+    path: /api/lsat/playbooks
+    summary: "``GET /api/lsat/playbooks?section=`` — every question type's playbook."
+    source: backend/law_ai/lsat/urls.py:590
+  - element: backend
+    method: GET
+    path: /api/lsat/playbooks/{archetype_id}
+    summary: '``GET /api/lsat/playbooks/<archetype_id>`` — one type, with where to study it.'
+    source: backend/law_ai/lsat/urls.py:616
+  - element: backend
+    method: GET
+    path: /api/lsat/proposals
+    summary: '``GET /api/lsat/proposals`` — list proposals filtered by status.'
+    source: backend/law_ai/lsat/urls.py:1573
+  - element: backend
+    method: POST
+    path: /api/lsat/proposals/generate
+    summary: '``POST /api/lsat/proposals/generate`` — synchronously draft N questions.'
+    source: backend/law_ai/lsat/urls.py:1585
+  - element: backend
+    method: POST
+    path: /api/lsat/proposals/passages/approve
+    summary: '``POST /api/lsat/proposals/passages/approve`` — promote a parked passage.'
+    source: backend/law_ai/lsat/urls.py:1742
+  - element: backend
+    method: POST
+    path: /api/lsat/proposals/{proposal_id}/approve
+    summary: '``POST /api/lsat/proposals/<id>/approve`` — promote draft to bank.'
+    source: backend/law_ai/lsat/urls.py:1777
+  - element: backend
+    method: POST
+    path: /api/lsat/proposals/{proposal_id}/reject
+    summary: '``POST /api/lsat/proposals/<id>/reject`` — mark draft rejected.'
+    source: backend/law_ai/lsat/urls.py:1834
+  - element: backend
+    method: GET
+    path: /api/lsat/questions
+    summary: Questions
+    source: backend/law_ai/lsat/urls.py:289
+  - element: backend
+    method: GET
+    path: /api/lsat/questions/{question_id}
+    summary: Question detail
+    source: backend/law_ai/lsat/urls.py:329
+  - element: backend
+    method: GET
+    path: /api/lsat/questions/{question_id}/contrast
+    summary: "``GET /api/lsat/questions/<id>/contrast`` — the question's contrast set (spec 054)."
+    source: backend/law_ai/lsat/urls.py:647
+  - element: backend
+    method: POST
+    path: /api/lsat/questions/{question_id}/cross-check
+    summary: '``POST /api/lsat/questions/<id>/cross-check`` — spec 045 FR-14.'
+    source: backend/law_ai/lsat/urls.py:1129
+  - element: backend
+    method: GET
+    path: /api/lsat/questions/{question_id}/diagnose
+    summary: '``/api/lsat/questions/<id>/diagnose`` — the type-recognition exercise.'
+    source: backend/law_ai/lsat/urls.py:505
+  - element: backend
+    method: POST
+    path: /api/lsat/questions/{question_id}/diagnose
+    summary: '``/api/lsat/questions/<id>/diagnose`` — the type-recognition exercise.'
+    source: backend/law_ai/lsat/urls.py:520
+  - element: backend
+    method: GET
+    path: /api/lsat/questions/{question_id}/guide
+    summary: '``GET /api/lsat/questions/<id>/guide`` — progressive solve guide.'
+    source: backend/law_ai/lsat/urls.py:371
+  - element: backend
+    method: POST
+    path: /api/lsat/questions/{question_id}/hint
+    summary: '``POST /api/lsat/questions/<id>/hint`` — one revealed step (FR-6).'
+    source: backend/law_ai/lsat/urls.py:1074
+  - element: backend
+    method: POST
+    path: /api/lsat/questions/{question_id}/review
+    summary: '``POST /api/lsat/questions/<id>/review`` — judge one bank item; rewrite if needed.'
+    source: backend/law_ai/lsat/urls.py:731
+  - element: backend
+    method: POST
+    path: /api/lsat/questions/{question_id}/variations
+    summary: '``POST /api/lsat/questions/<id>/variations`` — draft one contrast variation.'
+    source: backend/law_ai/lsat/urls.py:680
+  - element: backend
+    method: GET
+    path: /api/lsat/sections
+    summary: Sections
+    source: backend/law_ai/lsat/urls.py:131
+  - element: backend
+    method: GET
+    path: /api/lsat/sections/{code}
+    summary: Section detail
+    source: backend/law_ai/lsat/urls.py:157
+  - element: backend
+    method: GET
+    path: /api/lsat/stats
+    summary: '``GET /api/lsat/stats`` — how practice is going.'
+    source: backend/law_ai/lsat/urls.py:960
+  - element: backend
+    method: POST
+    path: /api/lsat/tutor
+    summary: Tutor
+    source: backend/law_ai/lsat/urls.py:1025
+  - element: backend
+    method: GET
+    path: /api/lsat/validation
+    summary: '``GET /api/lsat/validation`` — spec 045 FR-15 accuracy report.'
+    source: backend/law_ai/lsat/urls.py:1393
+  - element: backend
+    method: POST
+    path: /api/lsat/writing/evaluate
+    summary: '``POST /api/lsat/writing/evaluate`` — rubric-scored feedback (FR-4).'
+    source: backend/law_ai/lsat/urls.py:1485
+  - element: backend
+    method: GET
+    path: /api/lsat/writing/prompts
+    summary: '``GET /api/lsat/writing/prompts`` — the prompt library, model-free.'
+    source: backend/law_ai/lsat/urls.py:1416
+  - element: backend
+    method: GET
+    path: /api/lsat/writing/prompts/{prompt_id}
+    summary: '``GET /api/lsat/writing/prompts/<id>`` — one prompt plus its rubric.'
+    source: backend/law_ai/lsat/urls.py:1445
+  - element: backend
+    method: GET
+    path: /api/lsat/writing/rubric
+    summary: '``GET /api/lsat/writing/rubric`` — the rubric, for offline self-scoring.'
+    source: backend/law_ai/lsat/urls.py:1463
+  - element: backend
+    method: GET
+    path: /api/matters
+    summary: '``GET /api/matters`` list · ``POST /api/matters`` create.'
+    source: backend/law_ai/matters/urls.py:94
+  - element: backend
+    method: POST
+    path: /api/matters
+    summary: '``GET /api/matters`` list · ``POST /api/matters`` create.'
+    source: backend/law_ai/matters/urls.py:98
+  - element: backend
+    method: GET
+    path: /api/matters/calendar
+    summary: '``GET /api/matters/calendar`` — every open dated task the caller owns.'
+    source: backend/law_ai/matters/urls.py:459
+  - element: backend
+    method: GET
+    path: /api/matters/{slug}
+    summary: '``GET/PATCH /api/matters/<slug>`` — read or update one owned matter.'
+    source: backend/law_ai/matters/urls.py:141
+  - element: backend
+    method: PATCH
+    path: /api/matters/{slug}
+    summary: '``GET/PATCH /api/matters/<slug>`` — read or update one owned matter.'
+    source: backend/law_ai/matters/urls.py:155
+  - element: backend
+    method: GET
+    path: /api/matters/{slug}/artifacts
+    summary: '``GET/POST /api/matters/<slug>/artifacts``.'
+    source: backend/law_ai/matters/urls.py:198
+  - element: backend
+    method: POST
+    path: /api/matters/{slug}/artifacts
+    summary: '``GET/POST /api/matters/<slug>/artifacts``.'
+    source: backend/law_ai/matters/urls.py:203
+  - element: backend
+    method: GET
+    path: /api/matters/{slug}/authorities
+    summary: "``GET/POST /api/matters/<slug>/authorities`` — the matter's cited law."
+    source: backend/law_ai/matters/urls.py:282
+  - element: backend
+    method: POST
+    path: /api/matters/{slug}/authorities
+    summary: "``GET/POST /api/matters/<slug>/authorities`` — the matter's cited law."
+    source: backend/law_ai/matters/urls.py:287
+  - element: backend
+    method: GET
+    path: /api/matters/{slug}/export
+    summary: '``GET /api/matters/<slug>/export`` — the portability bundle.'
+    source: backend/law_ai/matters/urls.py:472
+  - element: backend
+    method: GET
+    path: /api/matters/{slug}/intake/ocrmd
+    summary: '``GET/POST /api/matters/<slug>/intake/ocrmd`` — a scanned page filed on this matter.'
+    source: backend/law_ai/matters/urls.py:249
+  - element: backend
+    method: POST
+    path: /api/matters/{slug}/intake/ocrmd
+    summary: '``GET/POST /api/matters/<slug>/intake/ocrmd`` — a scanned page filed on this matter.'
+    source: backend/law_ai/matters/urls.py:253
+  - element: backend
+    method: GET
+    path: /api/matters/{slug}/memo
+    summary: '``GET /api/matters/<slug>/memo`` — a deterministic draft memo.'
+    source: backend/law_ai/matters/urls.py:494
+  - element: backend
+    method: GET
+    path: /api/matters/{slug}/study-plan
+    summary: '``GET /api/matters/<slug>/study-plan`` — doctrine gaps → LSAT material.'
+    source: backend/law_ai/matters/urls.py:527
+  - element: backend
+    method: GET
+    path: /api/matters/{slug}/tasks
+    summary: "``GET/POST /api/matters/<slug>/tasks`` — the action stage's to-do list."
+    source: backend/law_ai/matters/urls.py:366
+  - element: backend
+    method: POST
+    path: /api/matters/{slug}/tasks
+    summary: "``GET/POST /api/matters/<slug>/tasks`` — the action stage's to-do list."
+    source: backend/law_ai/matters/urls.py:374
+  - element: backend
+    method: PATCH
+    path: /api/matters/{slug}/tasks/{task_id}
+    summary: '``PATCH /api/matters/<slug>/tasks/<id>`` — complete, reschedule, archive.'
+    source: backend/law_ai/matters/urls.py:414
+  - element: backend
+    method: GET
+    path: /api/settings/values
+    summary: "``GET /api/settings/values`` — every row in the caller's scope chain."
+    source: backend/law_ai/core/urls_settings.py:105
+  - element: backend
+    method: DELETE
+    path: /api/settings/values/{scope_id}/{key}
+    summary: '``PUT``/``DELETE /api/settings/values/<scope_id>/<key>``.'
+    source: backend/law_ai/core/urls_settings.py:175
+  - element: backend
+    method: PUT
+    path: /api/settings/values/{scope_id}/{key}
+    summary: '``PUT``/``DELETE /api/settings/values/<scope_id>/<key>``.'
+    source: backend/law_ai/core/urls_settings.py:122
+  - element: backend
+    method: GET
+    path: /api/shared/{slug}
+    summary: Resolve a share slug to the analysis it bookmarks. Read-only.
+    source: backend/law_ai/analysis/urls_shared.py:41
+  - element: backend
+    method: GET
+    path: /health
+    summary: Health
+    source: backend/law_ai/core/urls_health.py:42
+  - element: backend
+    method: GET
+    path: /version
+    summary: Release version and build provenance of the running service.
+    source: backend/law_ai/core/urls_version.py:29
+  - element: frontend
+    method: DELETE
+    path: /api/backend/{path}
+    source: frontend/app/api/backend/[...path]/route.ts
+  - element: frontend
+    method: GET
+    path: /api/backend/{path}
+    source: frontend/app/api/backend/[...path]/route.ts
+  - element: frontend
+    method: PATCH
+    path: /api/backend/{path}
+    source: frontend/app/api/backend/[...path]/route.ts
+  - element: frontend
+    method: POST
+    path: /api/backend/{path}
+    source: frontend/app/api/backend/[...path]/route.ts
+  - element: frontend
+    method: PUT
+    path: /api/backend/{path}
+    source: frontend/app/api/backend/[...path]/route.ts
+  - element: frontend
+    method: GET
+    path: /api/ws-ticket
+    source: frontend/app/api/ws-ticket/route.ts
+flows:
+  - id: analyse-a-question
+    name: Analyse a legal question
+    description: A person sends facts and gets an answer that names its sources. Shown by 
+      frontend/app/api/backend/[...path]/route.ts, backend/law_ai/analysis/urls.py, 
+      agents_runtime/graphs/legal_workflow.py, agents_runtime/tools/graph_rag.py and core/llm/router.py. When 
+      Claude does not answer, the next provider of the chain is asked.
+    steps:
+      - from: lawyer
+        to: frontend
+        message: sends the facts and the jurisdiction
+      - from: frontend
+        to: backend
+        message: passes the request on and adds the server's API key
+      - from: backend
+        to: ollama
+        message: turns the question into a vector
+      - from: backend
+        to: neo4j
+        message: finds passages by words, by meaning and by citation
+      - from: backend
+        to: anthropic
+        message: asks for issue, rule, application and conclusion from those passages
+      - from: backend
+        to: neo4j
+        message: looks up each citation of the answer
+      - from: backend
+        to: redis
+        message: publishes progress when an agent finishes
+        kind: async
+      - from: backend
+        to: postgres
+        message: saves the run
+      - from: backend
+        to: frontend
+        message: the answer, its sources, a confidence and whether a person must review it
+        kind: return
+  - id: grow-the-corpus
+    name: Grow the case-law graph
+    description: The scheduled sweep looks for gaps in the graph and fills them. It runs only when 
+      AUTONOMY_ENABLED is on, and only for allowed sources. A person decides on what the program is unsure 
+      about. Shown by backend/law_ai/celery.py, core/tasks.py, agents_runtime/graphs/topic_frontier.py, 
+      ingestionapp/services/scout.py, ingestionapp/urls.py and ingestionapp/services/approval.py.
+    steps:
+      - from: worker
+        to: neo4j
+        message: looks for cited cases that are missing
+      - from: worker
+        to: anthropic
+        message: asks which gaps to fill first
+      - from: worker
+        to: courtlistener
+        message: fetches the opinions
+      - from: worker
+        to: neo4j
+        message: adds an opinion that scored high enough
+      - from: worker
+        to: redis
+        message: queues an opinion that did not
+        kind: async
+      - from: worker
+        to: postgres
+        message: stores it as waiting for review
+      - from: reviewer
+        to: frontend
+        message: approves or rejects it
+      - from: frontend
+        to: backend
+        message: sends the decision
+      - from: backend
+        to: neo4j
+        message: adds the approved opinion
+  - id: publish-the-practice-site
+    name: Publish the LSAT practice site
+    description: A change to the question bank reaches the public site without a server. Shown by 
+      .github/workflows/refresh-lsat-content.yml and .github/workflows/deploy-lsat-pages.yml.
+    steps:
+      - from: wf-refresh-lsat-content
+        to: wf-deploy-lsat-pages
+        message: exports the approved questions, commits them and starts the deploy
+      - from: wf-deploy-lsat-pages
+        to: lsat-static
+        message: builds the site, measures it in a browser and publishes it
+      - from: law-student
+        to: lsat-static
+        message: practises without an account
+qualities:
+  - id: person-reviews-doubt
+    attribute: safety
+    scenario: An opinion or a statute is read with low confidence.
+    measure: It waits for a person when it scores below 0.7 (backend/law_ai/ingestionapp/services/scout.py:41)
+    elements:
+      - worker
+      - neo4j
+      - reviewer
+  - id: reasoning-does-not-regress
+    attribute: reliability
+    scenario: A change touches how the agents reason.
+    measure: The LegalBench score drops by at most 1 percentage point on the listed tasks 
+      (docs/constitution.md:65)
+    elements:
+      - backend-agents_runtime
+      - backend-eval
+  - id: model-calls-are-limited
+    attribute: performance
+    scenario: One caller asks for analyses faster than the model can serve.
+    measure: 20 requests a minute without a key and 60 with one, by default 
+      (backend/law_ai/settings/base.py:550)
+    elements:
+      - backend
+  - id: backend-coverage
+    attribute: maintainability
+    scenario: Somebody changes the backend.
+    measure: The tests fail below 75% coverage (backend/pyproject.toml:197)
+    elements:
+      - backend
+constraints:
+  - id: one-door-to-the-models
+    description: Only core asks a language model. Every call is then logged in one place (docs/constitution.md
+      section 4).
+    source:
+      tag: feature
+    target:
+      tag: model-provider
+  - id: no-further-model-vendor
+    description: The running product uses Anthropic, xAI and Ollama only. Another vendor needs an amendment 
+      (docs/constitution.md section 1).
+    source:
+      tag: runtime
+    target:
+      id: openai
+  - id: browser-never-reads-the-graph
+    description: The web app reaches the graph only through the API (AGENTS.md, TypeScript rules).
+    source:
+      id: frontend
+    target:
+      id: neo4j

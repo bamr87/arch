@@ -14,6 +14,10 @@ mkdir -p schema docs
 "$python" -m archstudio reference >docs/reference.md
 if [[ -d frontend/node_modules ]]; then
   (cd frontend && npm run --silent types)
+  # The public site writes in the studio's font, and brings it along.
+  font=frontend/node_modules/@fontsource-variable/ibm-plex-sans
+  cp "$font/files/ibm-plex-sans-latin-wght-normal.woff2" backend/src/archstudio/generate/web/plex-sans.woff2
+  cp "$font/LICENSE" backend/src/archstudio/generate/web/plex-sans.LICENSE.txt
 fi
 "$python" -m archstudio generate models/arch.arch.yml arc42 -o docs
 "$python" -m archstudio generate models/arch.arch.yml svg -o docs/diagrams

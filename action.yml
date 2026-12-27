@@ -1,0 +1,62 @@
+name: Architecture site
+description: Write the public, read-only architecture site of a repository into a folder, ready for GitHub Pages.
+
+# To publish the site on its own, call .github/workflows/architecture.yml instead: it does the rest too.
+# Use this action when the repository has a site already. Let it write into a folder of that site's build,
+# such as `_site/architecture`, before the build is uploaded: a repository has one GitHub Pages site.
+
+inputs:
+  output:
+    description: Folder to write to.
+    default: _site
+  url:
+    description: Address the folder will have. Search engines need it, and it is where the last published version is read for the list of changes.
+    default: ""
+  home:
+    description: Address of the site this one is a part of, for a link back.
+    default: ""
+  design:
+    description: The design, when it is not found by itself. Without any, the site is read from the code.
+    default: ""
+  landscape:
+    description: A model of the systems around this one. Without it, that of the fleet this copy of arch is for, which only a repository of the fleet is found in.
+    default: ""
+  documents:
+    description: "`pages` shows every document on the site. `links` lists them and leads to GitHub."
+    default: pages
+  diagrams:
+    description: Whether to bring Mermaid along, to draw the diagrams in documents. Without it they stay text.
+    default: "true"
+
+runs:
+  using: composite
+  steps:
+    # A site on GitHub Pages is for everybody, even when the repository is not.
+    - name: Check that the repository is public
+      shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: |
+        seen="$(gh api "repos/$GITHUB_REPOSITORY" --jq .visibility)"
+        [[ "$seen" == public ]] || { echo "::error::This repository is $seen, so it gets no public site."; exit 1; }
+
+    - name: Install the studio
+      shell: bash
+      env:
+        ACTION: ${{ github.action_path }}
+      run: |
+        python3 -m venv "$RUNNER_TEMP/archstudio"
+        "$RUNNER_TEMP/archstudio/bin/pip" install --quiet "$ACTION/backend"
+
+    - name: Write the site
+      shell: bash
+      env:
+        ACTION: ${{ github.action_path }}
+        OUTPUT: ${{ inputs.output }}
+        URL: ${{ inputs.url }}
+        HOME_URL: ${{ inputs.home }}
+        DESIGN: ${{ inputs.design }}
+        LANDSCAPE: ${{ inputs.landscape }}
+        DOCUMENTS: ${{ inputs.documents }}
+        DIAGRAMS: ${{ inputs.diagrams }}
+      run: PATH="$RUNNER_TEMP/archstudio/bin:$PATH" "$ACTION/tools/site.sh"

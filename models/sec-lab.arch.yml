@@ -1,0 +1,149 @@
+schema: arch-model/v1
+name: sec-lab
+description: A deliberately vulnerable practice app with SAST/DAST pipelines and CTF-style challenges. Local 
+  use only.
+owner: Amr
+elements:
+  - id: sec-lab
+    kind: system
+    type: system
+    name: sec-lab
+    description: A deliberately vulnerable practice app with SAST/DAST pipelines and CTF-style challenges. 
+      Local use only.
+    url: https://github.com/bamr87/sec-lab
+  - id: bamr87-bamr87
+    kind: system
+    type: system
+    name: bamr87/bamr87
+    external: true
+    design: hub
+    description: The fleet hub. Its reusable workflows run this repository's checks, reviews and releases.
+  - id: ci
+    kind: container
+    type: pipeline
+    name: CI
+    description: Automation on GitHub, started by pull request, push, issue comment, pull request review 
+      comment.
+    technology: GitHub Actions
+    parent: sec-lab
+  - id: wf-ci
+    kind: component
+    type: pipeline
+    name: CI
+    description: Runs on pull_request, push.
+    parent: ci
+    source: .github/workflows/ci.yml
+  - id: wf-claude
+    kind: component
+    type: pipeline
+    name: Claude
+    description: Runs on issue_comment, pull_request_review_comment, pull_request_review, issues.
+    parent: ci
+    source: .github/workflows/claude.yml
+  - id: wf-conformance
+    kind: component
+    type: pipeline
+    name: Conformance
+    description: Runs on pull_request, push.
+    parent: ci
+    source: .github/workflows/conformance.yml
+  - id: wf-evolve
+    kind: component
+    type: pipeline
+    name: evolve
+    description: Runs on schedule, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/evolve.yml
+  - id: wf-markdown-oneline
+    kind: component
+    type: pipeline
+    name: markdown-oneline
+    description: Runs on pull_request, push.
+    parent: ci
+    source: .github/workflows/markdown-oneline.yml
+  - id: wf-pr-review
+    kind: component
+    type: pipeline
+    name: PR review
+    description: Runs on workflow_run.
+    parent: ci
+    source: .github/workflows/pr-review.yml
+  - id: seclab
+    kind: container
+    type: cli
+    name: seclab
+    description: Deliberately vulnerable practice app with SAST/DAST pipelines (local only)
+    technology: Python
+    parent: sec-lab
+    source: src/seclab
+    zone: private
+    data: public
+  - id: seclab-app
+    kind: component
+    type: module
+    name: app
+    description: sec-lab app. Deliberately vulnerable challenges arrive in later phases; it binds to loopback 
+      only.
+    technology: Python
+    parent: seclab
+    source: src/seclab/app.py
+  - id: learner
+    kind: person
+    type: user
+    name: Learner
+    description: Attacks the app on their own machine and reads how each hole is closed.
+    zone: private
+relations:
+  - from: wf-ci
+    to: bamr87-bamr87
+    label: standard-ci.yml
+    source: .github/workflows/ci.yml
+  - from: wf-conformance
+    to: bamr87-bamr87
+    label: fleet-conformance.yml
+    source: .github/workflows/conformance.yml
+  - from: wf-evolve
+    to: bamr87-bamr87
+    label: ai-lane.yml
+    source: .github/workflows/evolve.yml
+  - from: wf-pr-review
+    to: bamr87-bamr87
+    label: pr-review.yml
+    source: .github/workflows/pr-review.yml
+  - from: learner
+    to: seclab
+    label: practises on localhost
+    technology: HTTP
+views:
+  - id: landscape
+    name: Landscape
+    kind: landscape
+  - id: containers
+    name: Containers
+  - id: ci-components
+    name: CI components
+    kind: component
+    scope: ci
+decisions:
+  - id: record-architecture-decisions
+    title: Record architecture decisions
+    status: accepted
+    context: Decisions that are hard to reverse (stack, data model, security model, public interfaces) get 
+      made in issues, PR threads and chat, and the reasoning is lost. New contributors, human or agent, then 
+      re-open settled questions or undo them by accident.
+    options:
+      - '**A single `DECISIONS.md` log** — harder to link, review and supersede one decision at a time.'
+      - '**Decisions in issues only** — not versioned with the code, and lost when the tracker changes.'
+    decision: Record every such decision as an Architecture Decision Record in `docs/adr/NNNN-slug.md`, in the
+      fleet format (decision D2 of the bamr87 SDLC harmonization), indexed in `docs/adr/README.md`, and merged
+      in or before the PR that implements it. `AGENTS.md § Conventions` points here.
+    consequences: "- The reason behind each lasting choice is one link away.\n- Agents can check a proposed change
+      against accepted ADRs before making it.\n\n- A small writing cost on the PRs that need an ADR."
+    source: docs/adr/0001-record-architecture-decisions.md
+qualities:
+  - id: loopback-only
+    attribute: safety
+    scenario: Somebody starts the app on an address that other machines can reach.
+    measure: It refuses to start, unless --allow-public is given (src/seclab/app.py:14-16).
+    elements:
+      - seclab

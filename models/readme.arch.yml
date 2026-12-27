@@ -1,0 +1,828 @@
+schema: arch-model/v1
+name: README
+description: 'Context engine for the bamr87 fleet: crawlers and distillers that build queryable docs for every project,
+  incl. MCP.'
+owner: Amr
+elements:
+  - id: readme
+    kind: system
+    type: system
+    name: README
+    description: 'Context engine for the bamr87 fleet: crawlers and distillers that build queryable docs for every
+      project, incl. MCP.'
+    url: https://bamr87.github.io/README/
+  - id: bamr87-bamr87
+    kind: system
+    type: system
+    name: bamr87/bamr87
+    external: true
+    design: hub
+    description: "The fleet's hub: shared workflows, standards and the registry of projects."
+  - id: ci
+    kind: container
+    type: pipeline
+    name: CI
+    description: "GitHub Actions: the weekly rebuild of the corpus, the site's deploy to GitHub Pages and the checks
+      on both."
+    technology: GitHub Actions
+    parent: readme
+    zone: private
+  - id: wf-aggregate-docs
+    kind: component
+    type: pipeline
+    name: Aggregate Documentation
+    description: Runs on schedule, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/aggregate-docs.yaml
+  - id: wf-ci
+    kind: component
+    type: pipeline
+    name: CI
+    description: Runs on pull_request, push.
+    parent: ci
+    source: .github/workflows/ci.yml
+  - id: wf-claude
+    kind: component
+    type: pipeline
+    name: Claude
+    description: Runs on issue_comment, pull_request_review_comment, pull_request_review, issues.
+    parent: ci
+    source: .github/workflows/claude.yml
+  - id: wf-conformance
+    kind: component
+    type: pipeline
+    name: Conformance
+    description: Runs on pull_request, push.
+    parent: ci
+    source: .github/workflows/conformance.yml
+  - id: wf-deploy-pages
+    kind: component
+    type: pipeline
+    name: Deploy GitHub Pages
+    description: Runs on push, workflow_run, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/deploy-pages.yaml
+  - id: wf-docs-quality-check
+    kind: component
+    type: pipeline
+    name: Docs Quality Check
+    description: Runs on push, pull_request, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/docs-quality-check.yaml
+  - id: wf-markdown-oneline
+    kind: component
+    type: pipeline
+    name: markdown-oneline
+    description: Runs on pull_request, push.
+    parent: ci
+    source: .github/workflows/markdown-oneline.yml
+  - id: wf-pr-review
+    kind: component
+    type: pipeline
+    name: PR review
+    description: Runs on workflow_run.
+    parent: ci
+    source: .github/workflows/pr-review.yml
+  - id: wf-release
+    kind: component
+    type: pipeline
+    name: Release
+    description: Runs on push, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/release.yml
+  - id: wf-verify
+    kind: component
+    type: pipeline
+    name: Verify
+    description: Runs on pull_request, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/verify.yml
+  - id: db
+    kind: container
+    type: database
+    name: db
+    technology: PostgreSQL
+    parent: readme
+    image: postgres:18-alpine
+    env:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_INITDB_ARGS: --encoding=UTF8 --lc-collate=C --lc-ctype=C
+    source: docker-compose.yml
+    description: The Wiki.js database. Nothing else uses it.
+    status: deprecated
+    tags:
+      - legacy
+    zone: private
+  - id: engine
+    kind: container
+    name: engine
+    parent: readme
+    image: readme-engine:local
+    env:
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY}
+      CLAUDE_CODE_OAUTH_TOKEN: ${CLAUDE_CODE_OAUTH_TOKEN}
+      XAI_API_KEY: ${XAI_API_KEY}
+      CONTEXT_AI_MODEL: ''
+      CONTEXT_AI_MAX_CALLS: ''
+      OPENAI_BASE_URL: ''
+      QDRANT_URL: ''
+      OTEL_EXPORTER_OTLP_ENDPOINT: ''
+    source: docker-compose.yml
+    type: job
+    description: "One command per run: clones the fleet's repositories, reads their documentation and writes the
+      cards, indexes and vault under context/."
+    zone: private
+    data: public
+  - id: mcp
+    kind: container
+    name: mcp
+    parent: readme
+    image: readme-engine:local
+    source: docker-compose.yml
+    description: "Answers an agent's questions from the committed corpus: search, project cards and pages. It is
+      read-only and starts with its client."
+    zone: private
+    data: public
+  - id: pgadmin
+    kind: container
+    name: pgadmin
+    parent: readme
+    image: dpage/pgadmin4:latest
+    port: 80
+    env:
+      PGADMIN_DEFAULT_EMAIL: ${PGADMIN_DEFAULT_EMAIL}
+      PGADMIN_DEFAULT_PASSWORD: ${PGADMIN_DEFAULT_PASSWORD}
+      PGADMIN_LISTEN_PORT: '80'
+    source: docker-compose.yml
+    description: Browser tool to look into the Wiki.js database.
+    status: deprecated
+    tags:
+      - legacy
+      - dev
+    zone: private
+  - id: site
+    kind: container
+    type: webapp
+    name: site
+    description: The fleet's documentation as one site. The container here is for local reading; the public 
+      copy is built by CI.
+    technology: MkDocs
+    parent: readme
+    image: readme-site:local
+    port: 8000
+    url: https://bamr87.github.io/README/
+    source: docker-compose.yml
+    zone: public
+    data: public
+  - id: wiki
+    kind: container
+    name: wiki
+    parent: readme
+    image: requarks/wiki:2
+    port: 3000
+    env:
+      DB_TYPE: postgres
+      DB_HOST: db
+      DB_PORT: '5432'
+      DB_USER: ${DB_USER}
+      DB_PASS: ${DB_PASS}
+      DB_NAME: ${DB_NAME}
+      WIKI_ADMIN_EMAIL: ${WIKI_ADMIN_EMAIL}
+      WIKI_SITE_URL: ${WIKI_SITE_URL}
+      WIKI_UPGRADE_COMPANION: ${WIKI_UPGRADE_COMPANION}
+    source: docker-compose.yml
+    description: The older Wiki.js over the same documents. It is to be retired.
+    status: deprecated
+    tags:
+      - legacy
+    zone: private
+  - id: reader
+    kind: person
+    type: user
+    name: Reader
+    description: Reads the fleet's documentation on the site.
+    zone: public
+  - id: maintainer
+    kind: person
+    type: user
+    name: Maintainer
+    description: Runs the engine, reviews what it wrote and merges it.
+  - id: ai-client
+    kind: person
+    type: user
+    name: AI client
+    description: An agent such as Claude Code that asks the MCP server about a project.
+  - id: github
+    kind: system
+    type: system
+    name: GitHub
+    description: Holds the fleet's repositories, which the engine clones, and serves the published site with 
+      GitHub Pages.
+    external: true
+  - id: anthropic-api
+    kind: system
+    type: system
+    name: Anthropic API
+    description: Claude models that can improve the generated texts.
+    external: true
+  - id: xai-api
+    kind: system
+    type: system
+    name: xAI API
+    description: Grok models that can improve the generated texts.
+    external: true
+  - id: corpus
+    kind: container
+    type: storage
+    name: corpus
+    description: 'The generated knowledge: project cards, facts, indexes and vault, committed as files under context/
+      and docs/.'
+    technology: Markdown and JSON files in Git
+    parent: readme
+    data: public
+  - id: site-context_engine
+    kind: component
+    type: module
+    name: context_engine
+    description: Context engine for the bamr87 monorepo's consolidated README.
+    technology: Python
+    parent: site
+    source: scripts/context_engine
+  - id: site-harmonize
+    kind: component
+    type: module
+    name: harmonize
+    description: Documentation Harmonization Package.
+    technology: Python
+    parent: site
+    source: scripts/harmonize
+relations:
+  - from: wf-ci
+    to: bamr87-bamr87
+    label: standard-ci.yml
+    source: .github/workflows/ci.yml
+  - from: wf-conformance
+    to: bamr87-bamr87
+    label: fleet-conformance.yml
+    source: .github/workflows/conformance.yml
+  - from: wf-pr-review
+    to: bamr87-bamr87
+    label: pr-review.yml
+    source: .github/workflows/pr-review.yml
+  - from: wf-release
+    to: bamr87-bamr87
+    label: release-please.yml
+    source: .github/workflows/release.yml
+  - from: wf-verify
+    to: bamr87-bamr87
+    label: fleet-verify.yml
+    source: .github/workflows/verify.yml
+  - from: wiki
+    to: db
+    source: docker-compose.yml
+  - from: reader
+    to: site
+    label: reads
+    technology: HTTPS
+    encrypted: true
+  - from: maintainer
+    to: engine
+    label: runs
+  - from: ai-client
+    to: mcp
+    kind: calls
+    label: asks about a project
+    technology: MCP over stdio
+  - from: engine
+    to: github
+    kind: calls
+    label: clones the repositories
+    technology: Git over HTTPS
+    encrypted: true
+  - from: engine
+    to: anthropic-api
+    kind: calls
+    label: improves texts, when a key is set
+    technology: HTTPS
+    encrypted: true
+    authenticated: true
+  - from: engine
+    to: xai-api
+    kind: calls
+    label: improves texts, when a key is set
+    technology: HTTPS
+    encrypted: true
+    authenticated: true
+  - from: ci
+    to: engine
+    kind: calls
+    label: rebuilds the corpus every week
+    technology: Python
+  - from: ci
+    to: site
+    kind: calls
+    label: builds and publishes
+    technology: MkDocs
+  - from: ci
+    to: github
+    kind: calls
+    label: commits the corpus, deploys the site
+    technology: HTTPS
+    encrypted: true
+  - from: pgadmin
+    to: db
+    label: inspects
+    technology: SQL
+  - from: engine
+    to: corpus
+    kind: writes
+    label: writes
+    technology: files
+  - from: mcp
+    to: corpus
+    kind: reads
+    label: reads
+    technology: files
+  - from: ci
+    to: corpus
+    kind: writes
+    label: commits the weekly rebuild
+    technology: Git
+  - from: ci
+    to: corpus
+    kind: reads
+    label: builds the site from it
+    technology: MkDocs
+  - from: site
+    to: corpus
+    kind: depends
+    label: is built from
+    technology: MkDocs
+  - from: wf-aggregate-docs
+    to: wf-deploy-pages
+    kind: publishes
+    label: starts it when the refresh succeeds
+    technology: workflow_run
+views:
+  - id: landscape
+    name: Landscape
+    kind: landscape
+  - id: containers
+    name: Containers
+  - id: ci-components
+    name: CI components
+    kind: component
+    scope: ci
+  - id: site-components
+    name: site components
+    kind: component
+    scope: site
+decisions:
+  - id: record-architecture-decisions
+    title: Record architecture decisions
+    status: accepted
+    context: Decisions that are hard to reverse (stack, data model, security model, public interfaces) get 
+      made in issues, PR threads and chat, and the reasoning is lost. New contributors, human or agent, then 
+      re-open settled questions or undo them by accident.
+    options:
+      - '**A single `DECISIONS.md` log** — harder to link, review and supersede one decision at a time.'
+      - '**Decisions in issues only** — not versioned with the code, and lost when the tracker changes.'
+    decision: Record every such decision as an Architecture Decision Record in `docs/adr/NNNN-slug.md`, in the
+      fleet format (decision D2 of the bamr87 SDLC harmonization), indexed in `docs/adr/README.md`, and merged
+      in or before the PR that implements it. `AGENTS.md § Conventions` points here.
+    consequences: "- The reason behind each lasting choice is one link away.\n- Agents can check a proposed change
+      against accepted ADRs before making it.\n\n- A small writing cost on the PRs that need an ADR."
+    source: docs/adr/0001-record-architecture-decisions.md
+  - id: docs-as-an-obsidian-vault
+    title: Treat docs/ as an Obsidian vault with one link resolver
+    status: accepted
+    date: '2026-11-06'
+    context: 'The corpus held every Markdown file of seven repositories, including agent configuration, test fixtures
+      and generated reports, and it was built by four scripts through a temporary tree. Most links were dead: of
+      about 9,900 internal links, roughly a quarter used Jekyll permalinks, and about 1,800 of 2,300 wikilinks named
+      a page by title. Neither Obsidian nor MkDocs resolves those. Nothing connected repositories that do not link
+      to each other, and the pages under dot-directories could be neither served by GitHub Pages nor seen in Obsidian.'
+    options:
+      - "**`mkdocs-obsidian-interactive-graph-plugin` with a wikilink plugin** — its graph needs wikilinks, so it
+        misses most of the corpus's links, and it would add a second resolver that can disagree with the engine."
+      - '**Installing the claude-obsidian plugin over a separate vault** — it manages a personal vault through reviewed
+        transactions; here the vault is a build output, regenerated from sources, so the pattern fits and the tool
+        does not.'
+      - '**Keeping dot-directories and rewriting only their URLs** — fixes Pages, but Obsidian would still hide
+        them.'
+    decision: "`docs/` is an Obsidian vault. `vault.py` is the only definition of a note and of what a link points
+      at; the crawl, the generated notes, the query layer and the MkDocs hook all use it. One `collect` stage replaces
+      the crawl scripts and selects official documentation with registry rules. It renames dot-prefixed path segments
+      (`.github` to `dot-github`) and weaves permalink and title links into path-qualified wikilinks. The engine
+      generates `docs/brain/` on each build, and `notes/` is the one hand-written source.\n\nThe site side is a
+      local MkDocs hook rather than third-party plugins, so that there is one resolver and the graph includes ordinary
+      Markdown links."
+    consequences: "- A link means the same thing in Obsidian, on the site and over MCP.\n- The corpus holds documentation
+      only, and every remaining page is navigable.\n- Concept notes connect repositories that never link to each
+      other.\n\n- Corpus paths under renamed directories, and URLs for dropped pages, change once.\n- The custom
+      graph and views are ours to maintain, including their vendored `d3-force` bundle.\n- The site build now needs
+      `context/vault/graph.json` and the engine's dependencies."
+    elements:
+      - site-context_engine
+    source: docs/adr/0002-docs-as-an-obsidian-vault.md
+  - id: readme-as-the-fleet-knowledge-plane
+    title: README is the fleet's knowledge plane, and the hub console reads it
+    date: '2026-11-21'
+    context: "The hub's Harness Console (its pages, its `fleet` MCP server, the Assist agent behind its dock, and
+      remote agents on its tunnel) needs quick, complete, organized and accurate answers about every repository
+      in the fleet. README already builds most of what that takes: a registry-driven crawl, a facts → cards → apex
+      pyramid, navigation trees, a vault graph, secret and injection screens, provenance and untrusted-data fences
+      on every MCP answer, and one read path (`scripts/context_engine/query.py`). This review measured where it
+      falls short of being the console's source of content (README `5086224e`, hub `b243568`, 2026-11-21)."
+    options:
+      - "**Register README's MCP server next to `fleet`** — no code, but the Assist agent is pinned to one server,
+        remote agents reach only the console's HTTP endpoint, and the console's pages would still have no knowledge
+        API."
+      - "**Index the documentation in the hub's Qdrant code index** — Kilo already writes the worktree there, but
+        it needs the Mac's Qdrant and Ollama, mixes code with documentation, skips dot-directories, and is out of
+        reach of CI and the public site."
+      - '**A hosted vector database or search service** — new infrastructure, cost and a credential, for a corpus
+        a 61 MB SQLite file serves in milliseconds.'
+      - "**Keep the JSON term index and add pages and IDF to it** — the file would grow toward the size of `docs_index.json`
+        and still lack phrase queries, snippets and column weights, which FTS5 brings with Python's standard library."
+      - '**Let the hub crawl the submodules itself** — a second collect, a second set of screens and a second provenance
+        model, so two answers to every question.'
+      - "**Retire README in favour of DOCS-SYSTEM's federated search** — loses the pyramid, the profiles and the
+        survey, and federated search over a dozen sites is still a later phase of that plan."
+    decision: "README becomes the fleet's **knowledge plane**: the one place the hub, its console and every agent
+      go to learn what a repository is, how it works and where a fact lives. Six changes, each a pull request in
+      the repository that owns it."
+    consequences: "- One read path serves the console's pages, its `fleet` MCP layer, the Assist agent, remote agents,
+      README's own MCP server and the CLI, so none of them can disagree.\n- Every active project is covered, and
+      every answer names the commit it describes and whether the hub has moved past it.\n- A question lands on the
+      section that answers it, with a snippet, offline and without a model call.\n- The most-asked facts (purpose,
+      commands, done-when, rules) come from each repository's own canonical file, cited, never generated.\n- The
+      published site stops competing with the original pages as a citation target."
+    elements:
+      - site-context_engine
+    source: docs/adr/0003-readme-as-the-fleet-knowledge-plane.md
+  - id: webgl-graph-explorer-and-atlas
+    title: The site's graph is a WebGL explorer, and the Atlas draws the navigation
+    date: '2026-11-22'
+    context: "ADR 0002 put Obsidian's views on the published site. The graph drew with d3-force on a 2D canvas and
+      simulated all 4,360 notes and 11,527 links in the browser on every visit, so it settled differently each time,
+      read as one hairball around the concept notes, and offered a text filter, group toggles and force sliders
+      but no way to find a note and go to it, to see what a note links to without leaving the page, or to see how
+      two notes connect. Repositories were coloured by their alphabetical order on the site and by registry order
+      in Obsidian, so a repository could wear two colours. Nothing showed the shape of the documentation: which
+      repositories are large, and how each one is organized."
+    options:
+      - '**Keep d3-force and add the interactions** — the layout would still settle differently on each visit and
+        the canvas would still redraw every link on every frame.'
+      - '**cosmos (GPU layout)** — built for far larger graphs, with device limits documented by its authors.'
+      - '**A 3D graph** — more spectacular, worse for finding and reading.'
+      - '**A JavaScript-drawn Atlas (d3-hierarchy or markmap)** — one more library and no picture without JavaScript;
+        the server already knows the whole tree.'
+      - "**AI-generated architecture diagrams per repository** — useful, but they would be the first unverified
+        prose in the site's pictures; left for a later decision with a review step."
+    decision: The site's graph views draw with sigma 4 on graphology, bundled into one script 
+      (`brain_site/assets/graph-engine.bundle.js`, built as `brain_site/VENDOR.md` describes) that `brain.js` 
+      loads only on a page that draws a graph.
+    consequences: "- The graph opens in the same arrangement every time, readable from afar, and every interaction
+      stays on the page.\n- A reader can go from a question to a note (find), from a note to its neighbourhood (hover,
+      card, local graph), and from one note to another (path).\n- The Atlas and the emblems show the size and the
+      organization of the documentation at a glance, and every wedge is a link into it.\n- A page that draws no
+      graph downloads nothing new. Every note with a link draws one, its local graph, so about six pages in ten
+      load the engine (2,761 of 4,362 notes had a link when this was written)."
+    source: docs/adr/0004-webgl-graph-explorer-and-atlas.md
+  - id: local-model-processing-plane
+    title: A local-model processing plane on the x870e node
+    date: '2026-12-22'
+    context: "The maintainer's goal is for README to be the fleet's tool and central information hub. It should
+      scan all documentation, both what is written and what can be inferred from code. Local models on the x870e
+      node (\"XE\") should pre-process and post-process that material to chunk, index and distill it. The result
+      should be presented through documentation generators and data visualizations, and be integrable over MCP.
+      This ADR measures how far the engine is from that today (`main@5f953bd9`, 2026-12-22), names what XE already
+      offers, and decides where each stage runs.\n\n**What the engine does today.**\n- Sources\n- Unit of retrieval\n\
+      - Corpus search\n- AI layer (`ai.py`)\n- Serving\n- Presentation"
+    options:
+      - "**Hosted models for enrichment** (Anthropic, xAI through today's layer). Rejected as the default on cost
+        and volume: tens of thousands of chunks a pass. It stays available for distillation prose, where the volume
+        is 26 cards."
+      - "**Ollama as the runtime.** It shares the card, but its pinned embedder (`nomic-embed-text`) belongs to
+        the hub's code index and cannot change without rebuilding Kilo's collections."
+      - "**vLLM, LM Studio, or a LiteLLM gateway.** Rejected by the hub (`docs/ONPREM-COMPUTE.md`, ADR 0019); README
+        follows the fleet's runtime."
+      - "**Elasticsearch on XE.** It is the hub's log plane, with security off. It is not a document store for public
+        answers."
+      - "**Import the hub's `fleet_index.py` or ragio-ai's retrieval code.** They are different repositories with
+        different contracts. README reuses their measured choices (the 2,400-character chunk cap, hybrid fusion,
+        citation fences) without importing them."
+      - '**An AI-written repository wiki** (DeepWiki-style). Its pages are model output presented as documentation.
+        The inferred tier keeps that value with a label, and derived pages keep what can be computed exact.'
+    decision: "README gains a **processing plane**: the stages that need a model run on XE against the fleet's local
+      model servers, and everything they produce comes back as a cache keyed by content. Every other machine (GitHub
+      Actions, the Mac, Pages) builds the same surfaces from those caches without a model, so NFR1 and NFR2 hold,
+      and a stage whose model is off degrades to today's behaviour instead of failing.\n\n- Gather\n- Normalize\n\
+      - Derive\n- Chunk\n- Enrich\n- Embed\n- Index\n- Distill\n- Present\n- Serve\n- Evaluate\n\n**Pre-processing**
+      is stages 2–6, and **post-processing** is stages 7–8."
+    consequences: "- Every stage that needs a model has one home (XE), at $0 metered spend, and every other stage
+      stays offline and deterministic.\n- Search reaches sections, with snippets, and optionally meaning, without
+      a hosted service.\n- Code becomes a documentation source, and the reader can always tell computed facts from
+      model-written prose.\n- A model outage, a gaming session or a powered-off node costs freshness of enrichment,
+      never a failed build.\n\n- Enrichment caches grow the repository. A rough estimate, unmeasured: 8,889 pages
+      at about 600 bytes a record is about 5 MB. P3 measures the real size."
+    elements:
+      - site
+      - site-harmonize
+    source: docs/adr/0005-local-model-processing-plane.md
+  - id: centralized-growth-orchestration
+    title: Centralized growth orchestration in the hub
+    status: accepted
+    date: '2026-06-18'
+    context: "The `year-of-ai` org is a set of **self-growing knowledge bases** — one repo per year (`1776`, `1777`,
+      `1778`, `2005`–`2011`, …). Each researches and writes its own encyclopedic content one daily *tick* at a time,
+      and each publishes its own GitHub Pages site.\n\nThe original model was **per-repo orchestration**: every
+      year repo carried its own copy of the full growth toolkit — `grow.yml` (a daily cron), `lifecycle.yml` (policy
+      + state machine), `seed.md` (concept + Evolution Log), and the complete `.github/` + `.claude/` agent framework
+      (skills, prompts, agents, scripts). A \"driver\" repo forward-pollinated framework changes to the others peer-to-peer
+      via `lineage.sh`.\n\nForces at play:"
+    options:
+      - '**B1 — adapter + staging (chosen):** year `.claude/` = pointers; hub `lineage/framework/` = canonical;
+        staged into `.github/` at tick time. Lean repos, true centralization.'
+      - '**B2 — sync framework INTO each `.claude/` and publish it:** "true sync." Makes the canonical toolkit live
+        in each repo.'
+      - '**B3 — drop staging, year `.claude/` is authoritative; hub copy is reference only:** *Rejected:* the adapters
+        dangle (they point at `.github/` files that would no longer exist at tick time), **breaking growth**, and
+        it abandons the "centralize the framework in the hub" goal.'
+    decision: "**Centralize all growth orchestration in the hub** (`year-of-ai.github.io`). The hub owns *what grows,
+      how, and when*; year repos own *only their content + Pages*.\n\nHub holds:\n- `lineage/seeds/<year>.md` —
+      each year's concept (§1) + Evolution Log (§8, the tick clock).\n- `lineage/policy.yml` — model tiers + cadence
+      + auth contract.\n- `lineage/framework/` — the **canonical** agent toolkit (Copilot layout: `prompts/`, `skills/`,
+      `agents/`, `instructions/`, `scripts/`, `workflows/`).\n- `.github/workflows/orchestrate.yml` — daily scheduler
+      (refresh ledger → dispatch a grow tick per repo).\n- `.github/workflows/grow-lineage.yml` — the growth engine
+      (grows one repo/run)."
+    consequences: "**Harder / watch-outs**\n- The adapter→staging indirection is easy to misread. (During this work
+      it was twice mis-assessed as \"inert dead weight\" before the adapter delegation was traced — hence this ADR.)
+      **Do not** \"sync framework into `.claude/`\" or drop the staging without re-reading this.\n- The hub is a
+      single point of failure for growth, and cross-repo writes depend on `LIFECYCLE_PAT`. If it's unset, the hub
+      tracks but does not grow.\n- Agent-written artifacts can drift in format. The first live tick wrote its §8
+      entry as an `h2` instead of `h3`, which the ledger parser missed (fixed: the parser now tolerates h2/h3 and
+      the enhance prompt pins the exact format)."
+    source: 
+      docs/lifehacker.dev/agencies/year-of-ai/hub/lineage/decisions/ADR-0001-centralized-growth-orchestration.md
+  - id: tangential-era-spawning
+    title: Tangential new-era spawning
+    status: accepted
+    date: '2026-06-18'
+    context: "Under the perpetual-growth model (ADR-0001), repos are never consolidated, archived, or deleted —
+      the lineage only ever grows. The original intent was that **new eras spawn tangentially from the frontier**:
+      as the newest knowledge base matures, the hub plants a fresh repo whose subject is *related to, but distinct
+      from*, the frontier — so the lineage branches outward into adjacent territory rather than looping or stalling.\n\
+      \nThis is the **one unbuilt capability**. Today all 10 repos (1776–1778, 2005–2011) are growing, but the network
+      can only deepen what exists; it cannot widen.\n\nWhat already exists and can be reused:"
+    decision: 'Add a **`plant-lineage`** capability to the hub: a gated, two-part operation that spawns one new
+      era per invocation.'
+    consequences: "**Harder / watch-outs**\n- Creating public repos is outward-facing and effectively irreversible
+      — hence the dry-run default + two-key confirm + human approval of the subject.\n- `lineage/repo-template/`
+      becomes a third thing to keep current alongside `seeds/` and `framework/`; if the adapter contract changes,
+      update it too.\n- The `decide` pass needs guardrails so \"tangential\" doesn't drift into off-mission or duplicate
+      subjects (validate id uniqueness; show the proposal)."
+    source: docs/lifehacker.dev/agencies/year-of-ai/hub/lineage/decisions/ADR-0002-tangential-era-spawning.md
+  - id: self-improving-agent-fleet
+    title: The self-improving agent fleet — models watching models
+    date: '2026-06-18'
+    context: "ADR-0001/0002 made the org self-growing and self-spawning. But today the central engine runs **only**
+      the 3-tier grow tick (plus `plant-lineage` on demand). Two consequences:\n\n- The framework's own self-improvement
+      mechanisms — `learn`, `pollinate`, `distill`, `evolve`, `check-lifecycle` — were authored for the **old per-repo
+      model** and are **dormant**: not wired into `orchestrate.yml` / `grow-lineage.yml`.\n- There is **no routine
+      layer** that reviews what the agents publish, monitors cost / quality / failure, keeps repos aligned to policy,
+      fixes drift, or improves the framework from telemetry. The system can grow, but it cannot yet *watch or improve
+      itself*."
+    decision: "A fleet of **24 routine agents** across the seven functions (**review · update · fix · learn · align
+      · evolve · monitor**), forming a closed self-improvement loop. Each agent is tagged by origin — 🆕 **net-new**,
+      ♻️ **rewire-dormant** (wiring an existing-but-dormant mechanism into the central model), or ⬆️ **upgrade-tool**
+      (making an existing deterministic tool agentic).\n\n**Operating doctrine (non-negotiable):**\n\n- **PR-not-direct**
+      for every mutation. The *only* direct committer is `telemetry-ledger-collector` — append-only, scoped to the
+      data path."
+    consequences: "- **Easier:** the system gains eyes and a memory — it can detect regressions, learn from its
+      own telemetry to get cheaper each cycle, and keep 11+ repos aligned to one canon without a human babysitting
+      each tick.\n- **Harder / watch-outs:** a meta-layer is itself attack/feedback surface — hence the quarantine,
+      the kill-switch, serialized writes, human gates on the riskiest mutations, and `fleet-meta-auditor` (who watches
+      the watchers) with an external heartbeat so its own death isn't silent."
+    source: 
+      docs/lifehacker.dev/agencies/year-of-ai/hub/lineage/decisions/ADR-0003-self-improving-agent-fleet.md
+  - id: organizational-genome
+    title: The organizational genome — replantable model DNA
+    status: accepted
+    date: '2026-06-18'
+    context: "The \"seed\" used to mean two small things: a per-member `lineage/seeds/<id>.md` (one knowledge base's
+      DNA) and the old per-repo `seed-package/`. But the *whole organizational model* — centralized orchestration
+      (ADR-0001), tangential spawning (ADR-0002), the self-improvement fleet (ADR-0003), the framework, the policy,
+      the hub site — was only ever instantiated for one concept (\"years of AI\") in one org. Standing it up for
+      a new concept (e.g. *countries*) meant re-deriving all of it."
+    options:
+      - "**A — keep `seed-package/` as the bootstrap kit.** Rejected: it bootstraps *one repo*, not the org model,
+        and (like all bootstrap kits) silently drifts. It is superseded; its concept-bearing parts now live in the
+        genome's `override` tier."
+      - '**B — a one-shot "fork and find/replace" doc.** Rejected: no contract, no drift protection, and a blind
+        gsub mangles SVG labels and prose (hence the `regenerate` tier + the leak gate).'
+      - "**C — the genome with a manifest + tiered transplant + a CI sync gate (chosen).** Minimal human surface
+        (one manifest), complete (every asset classified), and self-checking (the gate can't let it rot)."
+    decision: "Add `genome/` — the organizational genome — alongside `lineage/`:\n\n- **One concept manifest** (`genome/genome.yml`,
+      contract `schema.json`) isolates the entire concept-delta into ~9 required fields. `genome.example.countries.yml`
+      is a complete worked fill — the proof of abstraction.\n- **A 4-tier transplant inventory** (`manifest.yml`)
+      classifies every concept-bearing asset: `transplant` (agnostic, verbatim), `template` (tokenized via a literal→`{{TOKEN}}`
+      map), `override` (templated overlay), `regenerate` (narrative re-authored by a genesis agent). Everything
+      else is `ignore`d."
+    consequences: "- **Easier:** a new concept is a manifest fill, not a rebuild; the model's improvements (every
+      ADR-0003 agent, every framework edit) propagate to the genome under CI pressure, so a planted org inherits
+      the *current* model.\n- **Harder / watch-outs:** the genome is a third surface to keep current (mitigated
+      by the gate); the executable planter creates public org infrastructure, so — like ADR-0002 — it runs only
+      on an explicit go.\n- **Irreducibly human:** creating the GitHub org and minting the three secrets. Everything
+      else is automatable."
+    source: docs/lifehacker.dev/agencies/year-of-ai/hub/lineage/decisions/ADR-0004-organizational-genome.md
+  - id: docs-warden
+    title: docs-warden — documentation coverage as a fleet agent
+    status: accepted
+    date: '2026-06-18'
+    context: 'Across this build the hub accumulated workflows, scripts, ADRs, a genome, and a fleet — and documentation
+      drifted: e.g. `plant-lineage.rb` and several new workflows (`codeql`, `framework-pr-reviewer`) shipped without
+      a CLAUDE.md entry, and `.github/config/environment.yml` pins Ruby 3.2 while every workflow inlines 3.3. The
+      existing reviewers cover only slices: `ai-content-review` (pages prose), `framework-pr-reviewer` (framework
+      safety), `genome-sync` (genome drift). Nothing guaranteed that **every change is matched by a doc update**
+      — the goal of complete coverage of all changes/improvements/additions.'
+    decision: "Add **docs-warden**, an ADR-0003 fleet agent (UPDATE/GOVERN stage) for the hub's own doc surface,
+      in four files:\n\n- `.github/config/docs_warden.yml` — the editable **change→doc coverage map**, the doc-exempt
+      predicate, the bot-commit allowlist, and the `enforcement` knob.\n- `scripts/docs-warden.rb` — the deterministic
+      engine: `--base` (PR coverage) + `--census` (drift); `--json`/`--summary`/`--check`.\n- `.github/workflows/docs-warden.yml`
+      — **gate** (PR), **sweep** (weekly + manual drift census → an issue), kill-switch aware.\n- `.github/instructions/docs-warden.instructions.md`
+      — the contract."
+    consequences: "- **Easier:** undocumented changes become visible (the warden caught its own predecessors' gaps
+      — `codeql.yml`, `framework-pr-reviewer.yml` — on first run), and adding a new surface to the map is itself
+      a tracked change, so the map can't silently rot.\n- **Watch-outs:** the map must be extended when a genuinely
+      new surface appears (the UNKNOWN-surface note is the forcing function). An auto-drafting companion-doc-PR
+      mode is deferred (a second mutation surface; doc-only allowlist if ever built)."
+    source: docs/lifehacker.dev/agencies/year-of-ai/hub/lineage/decisions/ADR-0005-docs-warden.md
+  - id: operational-hardening-and-cadence
+    title: Operational hardening & growth cadence
+    status: accepted
+    date: '2026-07-06'
+    decision: "1. **Publish gate for front matter** — `scripts/normalize-front-matter-dates.rb` deterministically
+      normalizes `date:` values (range → start date, bare year → `YYYY-01-01`, prose → ISO) and the grow tick refuses
+      to publish anything still unparseable. The same script is the one-shot repair tool for existing member content.\n\
+      2. **Sentinel measures builds, not just liveness** — it now uses `LIFECYCLE_PAT` for the cross-repo Pages-builds
+      API, treats `errored`, `stuck-building` (>90 min) and `unreadable` as unhealthy, and auto-closes its sticky
+      issue on recovery (matching its sibling watchers)."
+    consequences: "- Slower per-member growth by design (a policy knob, not a code change, to revert).\n- ~~Theme
+      fixes no longer arrive automatically — bumping the pin is a deliberate, reviewable act.~~ **Superseded 2026-08-18**
+      (see decision 5): theme fixes arrive automatically again, and an upstream regression does too.\n- The old
+      lifecycle surfaces remain on disk but out of ticks; removing them entirely (and pruning the matching member
+      `.claude` adapter commands) is follow-up work."
+    source: 
+      docs/lifehacker.dev/agencies/year-of-ai/hub/lineage/decisions/ADR-0006-operational-hardening-and-cadence.md
+  - id: maturity-gated-auto-spawning
+    title: Maturity-gated automatic spawning
+    status: accepted
+    date: '2026-07-29'
+    context: 'ADR-0002 built tangential spawning as a **manual** two-key operation (a human or model authors the
+      seed, then `plant-lineage.rb --apply --confirm <id>`) and explicitly deferred automation: *"Once proven, a
+      later ADR can gate automatic spawning on a frontier-maturity signal (e.g. the newest repo passing a tick/coverage
+      threshold)."* The manual path is proven (`2012` was spawned this way and is growing), and the owner has asked
+      for the deferred capability: the lineage should **widen on its own** — a new member repo after so many growth
+      cycles — in this hub and in every org planted from this model (the ai-world-view hub adopts it in the same
+      change, spawning new country repos beyond `japan`).'
+    decision: "Automatic spawning is **policy-gated, maturity-gated, and self-regulating**:\n\norchestrate.yml (daily)
+      plant-lineage.yml ────────────────────── ──────────────────────────────── after grow dispatch, compute: →
+      RE-VERIFY the same gate from a spawn.enabled fresh checkout (never trust the AND every member's ticks_logged
+      dispatcher; not-due = clean no-op) >= spawn.frontier_ticks DECIDE (policy `distill` model): AND roster < spawn.max_members
+      author ONE tangential seed if due → dispatch plant-lineage validate: exactly one new seed, -f auto=true valid
+      slug, §8 empty, else abort PLANT: plant-lineage.rb --apply commit seed to hub main (AFTER the repo exists)"
+    consequences: "**Easier** — the lineage widens without operator attention, at a rate the policy controls; planted
+      orgs (ai-world-view) inherit the same behavior with only concept-level prompt differences (tangential *country*,
+      no-web rule).\n\n**Harder / watch-outs** — public repo creation is still effectively irreversible: the cap,
+      the kill-switch, the idempotent planter, and the one-repo-per-run rule are the containment. The DECIDE pass
+      consumes a frontier-model call per spawn (rare by construction). `LIFECYCLE_PAT` must hold org repo-creation
+      scope; `secret-expiry-watch` already probes it daily."
+    source: 
+      docs/lifehacker.dev/agencies/year-of-ai/hub/lineage/decisions/ADR-0007-maturity-gated-auto-spawning.md
+  - id: illustrate-v2-plan
+    title: Illustrate v2 — closing the loop on year-of-ai banner art
+    status: accepted
+    date: '2026-10-19'
+    source: docs/lifehacker.dev/agencies/year-of-ai/hub/lineage/decisions/ADR-0008-illustrate-v2-plan.md
+  - id: looped-engine-native-illustration
+    title: Looped, engine-native banner illustration
+    date: '2026-10-19'
+    context: The grow tick's Illustrate step authors SVG banners one-shot with no render, lint, or review, 
+      through a hub-vendored script (`scripts/claude_svg_banner.py` + the `generate-preview-images.sh` ladder)
+      that contradicts the engine's own authoring rules (the hub brief asks for headline `<text>`, the 
+      engine's provider forbids it) and violates the zer0 stack contract ("no copied Python or bash 
+      generators"). The engine, `zer0-image-generator`, has carried a complete authoring loop since 0.6.0 and 
+      a native `claude` provider since 0.8.0, used only interactively.
+    decision: The engine's `claude` provider becomes a **plan → author → shape → look → critique** loop with 
+      policy-controlled rounds and a strict-lint gate; text is authored as `<text>` and converted to paths at 
+      commit; style cards and era palettes replace the prose style string; each banner emits a telemetry 
+      record the self-improvement fleet watches. The hub consumes this through the gem only and deletes its 
+      vendored companion.
+    consequences: "- ~3–4× model calls per banner at `rounds: 1` (plan, author, critique, at most one edit + re-critique),
+      bounded by `preview.cost_cap_usd_per_tick` (the engine's run-wide `claude_budget_usd`, shared across workers).\n\
+      - A rasterizer on the runner (`npm i -g @resvg/resvg-js-cli`), used to LOOK — the hub keeps committing SVG
+      (`rasterizer: none`); the loop's `look_rasterizer` is independent of the output format.\n- Banners that are
+      font-independent, lint-clean, and seen at thumbnail size before they ship; one code path for dev and prod,
+      so the two cannot drift again."
+    source: 
+      docs/lifehacker.dev/agencies/year-of-ai/hub/lineage/decisions/ADR-0008-looped-engine-native-illustration.md
+flows:
+  - id: weekly-refresh
+    name: The corpus is rebuilt and published every week
+    description: 'Files: .github/workflows/aggregate-docs.yaml, scripts/context_engine/collect.py, scripts/context_engine/builder.py,
+      .github/workflows/deploy-pages.yaml.'
+    steps:
+      - from: wf-aggregate-docs
+        to: engine
+        message: 'every Monday: collect, then build'
+        kind: async
+      - from: engine
+        to: github
+        message: clones each repository of the registry
+      - from: engine
+        to: corpus
+        message: writes the pages, without credentials and hidden text
+      - from: engine
+        to: xai-api
+        message: asks for better summaries, when a key is set
+      - from: engine
+        to: corpus
+        message: writes the cards, facts, navigation, index and link graph
+      - from: wf-aggregate-docs
+        to: corpus
+        message: checks it and commits it to main
+      - from: wf-aggregate-docs
+        to: wf-deploy-pages
+        message: finished without an error
+        kind: async
+      - from: wf-deploy-pages
+        to: site
+        message: builds the site from the corpus
+      - from: wf-deploy-pages
+        to: github
+        message: deploys it to GitHub Pages
+  - id: ask-about-a-project
+    name: An agent asks about a project
+    description: 'The answer comes from committed files only. Files: mcp/server.py, scripts/context_engine/query.py.'
+    steps:
+      - from: ai-client
+        to: mcp
+        message: search_context with a few words
+      - from: mcp
+        to: corpus
+        message: looks the words up in the index
+      - from: mcp
+        to: ai-client
+        message: ranked pages, each with where it came from
+        kind: return
+      - from: ai-client
+        to: mcp
+        message: get_doc with one path
+      - from: mcp
+        to: corpus
+        message: reads the page, only when the index lists it
+      - from: mcp
+        to: ai-client
+        message: the text, marked as data and not as instructions
+        kind: return
+qualities:
+  - id: retrieval
+    attribute: reliability
+    scenario: An agent asks one of the known questions about the fleet.
+    measure: The right page is in the first 5 results for every question (evals/questions.yml:4).
+    elements:
+      - mcp
+      - corpus
+  - id: stable-output
+    attribute: maintainability
+    scenario: The build runs again over a corpus that did not change.
+    measure: The difference is empty (PRD.md:74, NFR2).
+    elements:
+      - engine
+      - corpus
+  - id: build-without-model
+    attribute: flexibility
+    scenario: The corpus is built with no network and no model key.
+    measure: The full build succeeds (PRD.md:73, NFR1). With a key, model calls stop after 600 seconds 
+      (scripts/context_engine/ai.py:43).
+    elements:
+      - engine
+constraints:
+  - id: server-reads-files-only
+    description: The MCP server serves the committed corpus and nothing else (mcp/README.md, INFRA.md section 
+      2).
+    source:
+      id: mcp
+    target:
+      id: corpus
+    allow: true
+  - id: pipeline-without-wiki
+    description: The pipeline does not use the old wiki, which is to be retired (PLAN.md, Decision 3).
+    source:
+      id: engine
+    target:
+      tag: legacy

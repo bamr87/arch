@@ -1,0 +1,1231 @@
+schema: arch-model/v1
+name: githubai
+description: 'Claude Code SDLC framework: reusable GitHub Actions that triage issues, implement work, review PRs
+  and cut releases.'
+owner: Amr
+elements:
+  - id: githubai
+    kind: system
+    type: system
+    name: githubai
+    description: 'Claude Code SDLC framework: reusable GitHub Actions that triage issues, implement work, review
+      PRs and cut releases.'
+    url: https://github.com/bamr87/githubai
+  - id: ai-engine
+    kind: container
+    name: ai-engine
+    parent: githubai
+    port: 5000
+    env:
+      AI_SEED_ENV: development
+      DATABASE_URL: ${DATABASE_URL}
+      REDIS_URL: redis://cache:6379/1
+    source: ai-seed/docker/docker-compose.yml
+    description: Part of the ai-seed demo. A Flask app that returns fixed example metrics.
+    tags:
+      - dev
+  - id: ai-seed
+    kind: container
+    type: webapp
+    name: AI-Seed Documentation
+    description: The autonomous AI orchestration framework — plant, germinate, grow
+    technology: MkDocs
+    parent: githubai
+    url: https://bamr87.github.io/ai-seed
+    source: ai-seed/mkdocs.yml
+    tags:
+      - dev
+  - id: api
+    kind: container
+    name: api
+    description: AI-Seed API - Backend service with path-aware architecture
+    technology: JavaScript, Express
+    parent: githubai
+    port: 3001
+    env:
+      NODE_ENV: development
+      AI_SEED_ENV: development
+      DATABASE_URL: ${DATABASE_URL}
+      REDIS_URL: redis://cache:6379/0
+      AI_ENGINE_URL: http://ai-engine:5000
+      PORT: '3001'
+      API_PORT: '3001'
+      LOG_LEVEL: DEBUG
+      API_DEBUG: 'true'
+    source: ai-seed/docker-compose.override.yml
+    tags:
+      - dev
+  - id: api-index
+    kind: component
+    type: module
+    name: index
+    technology: JavaScript
+    parent: api
+    source: ai-seed/src/api/src/index.js
+  - id: api-routes
+    kind: component
+    type: module
+    name: routes
+    technology: JavaScript
+    parent: api
+    source: ai-seed/src/api/src/routes
+  - id: bamr87-bamr87
+    kind: system
+    type: system
+    name: bamr87/bamr87
+    external: true
+    design: hub
+    description: The fleet hub. Its reusable workflows run this repository's checks, reviews and releases.
+  - id: cache
+    kind: container
+    type: cache
+    name: cache
+    technology: Redis
+    parent: githubai
+    image: redis:8-alpine
+    port: 6379
+    source: ai-seed/docker/docker-compose.yml
+    description: The cache of the ai-seed demo.
+    tags:
+      - dev
+  - id: ci
+    kind: container
+    type: pipeline
+    name: CI
+    description: Automation on GitHub, started by workflow dispatch, push, pull request, issues.
+    technology: GitHub Actions
+    parent: githubai
+  - id: wf-agent-handoff
+    kind: component
+    type: pipeline
+    name: Agent Handoff
+    description: Runs on push, workflow_call.
+    parent: ci
+    source: .github/workflows/agent-handoff.yml
+  - id: wf-ci
+    kind: component
+    type: pipeline
+    name: CI
+    description: Runs on pull_request, push.
+    parent: ci
+    source: .github/workflows/ci.yml
+  - id: wf-claude
+    kind: component
+    type: pipeline
+    name: Claude
+    description: Runs on issue_comment, pull_request_review_comment, pull_request_review, issues, 
+      workflow_call.
+    parent: ci
+    source: .github/workflows/claude.yml
+  - id: wf-claude-auto-merge
+    kind: component
+    type: pipeline
+    name: Claude Auto-Merge
+    description: Runs on pull_request, workflow_dispatch, workflow_call.
+    parent: ci
+    source: .github/workflows/claude-auto-merge.yml
+  - id: wf-claude-implement
+    kind: component
+    type: pipeline
+    name: Claude Implement
+    description: Runs on issues, workflow_dispatch, workflow_call.
+    parent: ci
+    source: .github/workflows/claude-implement.yml
+  - id: wf-claude-maintenance
+    kind: component
+    type: pipeline
+    name: Claude Maintenance
+    description: Runs on schedule, workflow_dispatch, workflow_call.
+    parent: ci
+    source: .github/workflows/claude-maintenance.yml
+  - id: wf-claude-release
+    kind: component
+    type: pipeline
+    name: Claude Release
+    description: Runs on push, workflow_dispatch, workflow_call.
+    parent: ci
+    source: .github/workflows/claude-release.yml
+  - id: wf-claude-review
+    kind: component
+    type: pipeline
+    name: Claude Review
+    description: Runs on pull_request, workflow_dispatch, workflow_call.
+    parent: ci
+    source: .github/workflows/claude-review.yml
+  - id: wf-claude-triage
+    kind: component
+    type: pipeline
+    name: Claude Triage
+    description: Runs on issues, workflow_dispatch, workflow_call.
+    parent: ci
+    source: .github/workflows/claude-triage.yml
+  - id: wf-conformance
+    kind: component
+    type: pipeline
+    name: Conformance
+    description: Runs on pull_request, push.
+    parent: ci
+    source: .github/workflows/conformance.yml
+  - id: wf-markdown-oneline
+    kind: component
+    type: pipeline
+    name: markdown-oneline
+    description: Runs on pull_request, push.
+    parent: ci
+    source: .github/workflows/markdown-oneline.yml
+  - id: wf-pr-review
+    kind: component
+    type: pipeline
+    name: PR review
+    description: Runs on workflow_run.
+    parent: ci
+    source: .github/workflows/pr-review.yml
+  - id: wf-release
+    kind: component
+    type: pipeline
+    name: Release
+    description: Runs on push, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/release.yml
+  - id: wf-verify
+    kind: component
+    type: pipeline
+    name: Verify
+    description: Runs on pull_request, workflow_dispatch.
+    parent: ci
+    source: .github/workflows/verify.yml
+  - id: database
+    kind: container
+    type: database
+    name: database
+    technology: PostgreSQL
+    parent: githubai
+    image: postgres:18-alpine
+    port: 5432
+    env:
+      POSTGRES_DB: ai_seed_dev
+      POSTGRES_USER: seed_user
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_HOST_AUTH_METHOD: md5
+    source: ai-seed/docker-compose.yml
+    description: The database of the ai-seed demo. The demo code gets its address but never connects.
+    tags:
+      - dev
+  - id: evolution
+    kind: container
+    name: evolution
+    parent: githubai
+    env:
+      PYTHON_ENV: development
+      DATABASE_URL: ${DATABASE_URL}
+      LOG_LEVEL: DEBUG
+      FLASK_DEBUG: 'true'
+    source: ai-seed/docker-compose.override.yml
+    description: The ai-engine code again, as the other ai-seed compose file starts it.
+    tags:
+      - dev
+  - id: frontend
+    kind: container
+    type: webapp
+    name: frontend
+    description: AI-Seed Frontend - User Interface with Path-Based Navigation
+    technology: JavaScript, React
+    parent: githubai
+    port: 3000
+    env:
+      NODE_ENV: development
+      AI_SEED_ENV: development
+      API_URL: http://api:8000
+      AI_ENGINE_URL: http://ai-engine:5000
+      VITE_API_URL: http://localhost:${AI_SEED_API_PORT:-3001}
+      LOG_LEVEL: DEBUG
+      HOT_RELOAD: 'true'
+    source: ai-seed/docker-compose.override.yml
+    tags:
+      - dev
+  - id: frontend-app
+    kind: component
+    type: module
+    name: App
+    technology: JavaScript
+    parent: frontend
+    source: ai-seed/src/frontend/src/App.jsx
+  - id: frontend-components
+    kind: component
+    type: module
+    name: components
+    technology: JavaScript
+    parent: frontend
+    source: ai-seed/src/frontend/src/components
+  - id: frontend-main
+    kind: component
+    type: module
+    name: main
+    technology: JavaScript
+    parent: frontend
+    source: ai-seed/src/frontend/src/main.jsx
+  - id: githubai-relay
+    kind: container
+    name: githubai-relay
+    description: The hosted side of the GitHub App, a Cloudflare Worker. It checks webhooks, applies the 
+      organisation policy and starts the right workflow. It never sees code or model traffic.
+    technology: Cloudflare Workers
+    parent: githubai
+    source: app/relay/package.json
+    zone: dmz
+    data: internal
+  - id: githubai-relay-dashboard
+    kind: component
+    type: module
+    name: dashboard
+    technology: JavaScript
+    parent: githubai-relay
+    source: app/relay/src/dashboard.js
+  - id: githubai-relay-github
+    kind: component
+    type: module
+    name: github
+    technology: JavaScript
+    parent: githubai-relay
+    source: app/relay/src/github.js
+    tags:
+      - io
+  - id: githubai-relay-http
+    kind: component
+    type: module
+    name: http
+    technology: JavaScript
+    parent: githubai-relay
+    source: app/relay/src/http.js
+    tags:
+      - io
+  - id: githubai-relay-index
+    kind: component
+    type: module
+    name: index
+    technology: JavaScript
+    parent: githubai-relay
+    source: app/relay/src/index.js
+  - id: githubai-relay-policy
+    kind: component
+    type: module
+    name: policy
+    technology: JavaScript
+    parent: githubai-relay
+    source: app/relay/src/policy.js
+  - id: githubai-relay-routing
+    kind: component
+    type: module
+    name: routing
+    technology: JavaScript
+    parent: githubai-relay
+    source: app/relay/src/routing.js
+  - id: githubai-relay-session
+    kind: component
+    type: module
+    name: session
+    technology: JavaScript
+    parent: githubai-relay
+    source: app/relay/src/session.js
+  - id: githubai-relay-store
+    kind: component
+    type: module
+    name: store
+    technology: JavaScript
+    parent: githubai-relay
+    source: app/relay/src/store.js
+    tags:
+      - io
+  - id: githubai-relay-webhook
+    kind: component
+    type: module
+    name: webhook
+    technology: JavaScript
+    parent: githubai-relay
+    source: app/relay/src/webhook.js
+  - id: githubai-relay-yaml
+    kind: component
+    type: module
+    name: yaml
+    technology: JavaScript
+    parent: githubai-relay
+    source: app/relay/src/yaml.js
+  - id: monitor
+    kind: container
+    type: gateway
+    name: monitor
+    technology: Nginx
+    parent: githubai
+    image: nginx:alpine
+    port: 80
+    source: ai-seed/docker/docker-compose.yml
+    description: The entry point of the ai-seed demo. It sends requests to the frontend, the API and the 
+      ai-engine.
+    tags:
+      - dev
+  - id: githubai-database
+    kind: container
+    type: database
+    name: relay database
+    description: 'What the relay keeps: installations, their repositories, cached policy, and 30 days of activity
+      and delivery ids. A nightly job deletes what is older.'
+    technology: Cloudflare D1
+    parent: githubai
+    zone: private
+    data: internal
+    source: app/relay/wrangler.toml
+  - id: maintainer
+    kind: person
+    type: user
+    name: Repository maintainer
+    description: Installs the workflows, starts work with a label or a comment, and merges the pull requests.
+  - id: org-owner
+    kind: person
+    type: user
+    name: Organisation owner
+    description: Installs the GitHub App and writes the policy for all repositories of the organisation.
+  - id: github
+    kind: system
+    type: system
+    name: GitHub
+    description: Hosts the repositories, runs the workflows, sends the webhooks and signs people in.
+    external: true
+    zone: public
+  - id: claude
+    kind: system
+    type: system
+    name: Claude Code
+    description: Does the work inside a workflow run, through `anthropics/claude-code-action`, with the 
+      repository owner's OAuth token.
+    external: true
+    zone: public
+  - id: ai-seed-agents
+    kind: component
+    type: module
+    name: agents
+    technology: Python
+    parent: ai-seed
+    source: ai-seed/agents
+  - id: ai-seed-src
+    kind: component
+    type: module
+    name: src
+    technology: Python
+    parent: ai-seed
+    source: ai-seed/src
+  - id: ai-seed-utils
+    kind: component
+    type: module
+    name: utils
+    technology: Python
+    parent: ai-seed
+    source: ai-seed/utils
+  - id: docker-api
+    kind: container
+    name: docker api
+    parent: githubai
+    port: 8000
+    env:
+      NODE_ENV: development
+      AI_SEED_ENV: development
+      DATABASE_URL: ${DATABASE_URL}
+      REDIS_URL: redis://cache:6379/0
+      AI_ENGINE_URL: http://ai-engine:5000
+    source: ai-seed/docker/docker-compose.yml
+    description: The API of the ai-seed demo again, as its second compose file starts it.
+  - id: docker-database
+    kind: container
+    type: database
+    name: docker database
+    technology: PostgreSQL
+    parent: githubai
+    image: postgres:18-alpine
+    port: 5432
+    env:
+      POSTGRES_DB: ai_seed_dev
+      POSTGRES_USER: ai_seed
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_HOST_AUTH_METHOD: md5
+    source: ai-seed/docker/docker-compose.yml
+    description: A second database for the ai-seed demo, from its second compose file.
+  - id: docker-frontend
+    kind: container
+    type: webapp
+    name: docker frontend
+    parent: githubai
+    port: 3000
+    env:
+      NODE_ENV: development
+      AI_SEED_ENV: development
+      API_URL: http://api:8000
+      AI_ENGINE_URL: http://ai-engine:5000
+    source: ai-seed/docker/docker-compose.yml
+    description: The web interface of the ai-seed demo again, as its second compose file starts it.
+relations:
+  - from: ai-engine
+    to: cache
+    technology: RESP
+    source: ai-seed/docker/docker-compose.yml
+  - from: api
+    to: ai-engine
+    kind: calls
+    technology: HTTP
+  - from: api
+    to: database
+    technology: SQL
+    source: ai-seed/docker-compose.yml
+  - from: api-index
+    to: api-routes
+    kind: depends
+    source: ai-seed/src/api/src/index.js
+  - from: evolution
+    to: database
+    technology: SQL
+    source: ai-seed/docker-compose.yml
+  - from: frontend
+    to: api
+    kind: calls
+    source: ai-seed/docker-compose.yml
+  - from: frontend-app
+    to: frontend-components
+    kind: depends
+    source: ai-seed/src/frontend/src/App.jsx
+  - from: frontend-main
+    to: frontend-app
+    kind: depends
+    source: ai-seed/src/frontend/src/main.jsx
+  - from: githubai-relay-dashboard
+    to: githubai-relay-http
+    kind: depends
+    source: app/relay/src/dashboard.js
+  - from: githubai-relay-index
+    to: githubai-relay-dashboard
+    kind: depends
+    source: app/relay/src/index.js
+  - from: githubai-relay-index
+    to: githubai-relay-github
+    kind: depends
+    source: app/relay/src/index.js
+  - from: githubai-relay-index
+    to: githubai-relay-http
+    kind: depends
+    source: app/relay/src/index.js
+  - from: githubai-relay-index
+    to: githubai-relay-session
+    kind: depends
+    source: app/relay/src/index.js
+  - from: githubai-relay-index
+    to: githubai-relay-store
+    kind: depends
+    source: app/relay/src/index.js
+  - from: githubai-relay-index
+    to: githubai-relay-webhook
+    kind: depends
+    source: app/relay/src/index.js
+  - from: githubai-relay-policy
+    to: githubai-relay-routing
+    kind: depends
+    source: app/relay/src/policy.js
+  - from: githubai-relay-policy
+    to: githubai-relay-yaml
+    kind: depends
+    source: app/relay/src/policy.js
+  - from: githubai-relay-session
+    to: githubai-relay-github
+    kind: depends
+    source: app/relay/src/session.js
+  - from: githubai-relay-webhook
+    to: githubai-relay-http
+    kind: depends
+    source: app/relay/src/webhook.js
+  - from: githubai-relay-webhook
+    to: githubai-relay-policy
+    kind: depends
+    source: app/relay/src/webhook.js
+  - from: githubai-relay-webhook
+    to: githubai-relay-routing
+    kind: depends
+    source: app/relay/src/webhook.js
+  - from: githubai-relay-webhook
+    to: githubai-relay-session
+    kind: depends
+    source: app/relay/src/webhook.js
+  - from: githubai-relay-webhook
+    to: githubai-relay-store
+    kind: depends
+    source: app/relay/src/webhook.js
+  - from: monitor
+    to: ai-engine
+    kind: calls
+    source: ai-seed/docker/docker-compose.yml
+  - from: wf-ci
+    to: bamr87-bamr87
+    label: standard-ci.yml
+    source: .github/workflows/ci.yml
+  - from: wf-conformance
+    to: bamr87-bamr87
+    label: fleet-conformance.yml
+    source: .github/workflows/conformance.yml
+  - from: wf-pr-review
+    to: bamr87-bamr87
+    label: pr-review.yml
+    source: .github/workflows/pr-review.yml
+  - from: wf-release
+    to: bamr87-bamr87
+    label: release-please.yml
+    source: .github/workflows/release.yml
+  - from: wf-verify
+    to: bamr87-bamr87
+    label: fleet-verify.yml
+    source: .github/workflows/verify.yml
+  - from: maintainer
+    to: github
+    label: labels, comments and merges
+    technology: HTTPS
+  - from: org-owner
+    to: githubai-relay
+    label: reads the activity dashboard
+    technology: HTTPS
+  - from: github
+    to: githubai-relay
+    kind: calls
+    label: sends signed events
+    technology: Webhook
+    authenticated: true
+    encrypted: true
+  - from: githubai-relay
+    to: github
+    kind: calls
+    label: reads policy, starts workflows
+    technology: REST
+    encrypted: true
+    authenticated: true
+  - from: githubai-relay
+    to: githubai-database
+    technology: SQL
+    label: keeps installations and activity
+  - from: github
+    to: ci
+    kind: calls
+    label: starts the workflows
+  - from: ci
+    to: claude
+    kind: calls
+    label: asks for triage, code and reviews
+    technology: GitHub Action
+    encrypted: true
+    authenticated: true
+  - from: ai-engine
+    to: docker-database
+    technology: SQL
+    source: ai-seed/docker/docker-compose.yml
+  - from: ai-seed-agents
+    to: ai-seed-utils
+    kind: depends
+    source: ai-seed/agents/crew_manager.py
+  - from: docker-api
+    to: ai-engine
+    kind: calls
+    technology: HTTP
+  - from: docker-api
+    to: cache
+    technology: RESP
+    source: ai-seed/docker/docker-compose.yml
+  - from: docker-api
+    to: docker-database
+    technology: SQL
+    source: ai-seed/docker/docker-compose.yml
+  - from: docker-frontend
+    to: ai-engine
+    kind: calls
+    source: ai-seed/docker/docker-compose.yml
+  - from: docker-frontend
+    to: docker-api
+    kind: calls
+    source: ai-seed/docker/docker-compose.yml
+  - from: monitor
+    to: docker-api
+    kind: calls
+    source: ai-seed/docker/docker-compose.yml
+  - from: monitor
+    to: docker-frontend
+    kind: calls
+    source: ai-seed/docker/docker-compose.yml
+  - from: ci
+    to: github
+    kind: calls
+    label: opens pull requests, writes labels and reviews
+    technology: GitHub CLI
+    encrypted: true
+    authenticated: true
+entities:
+  - id: activity
+    name: activity
+    store: githubai-database
+    fields:
+      - name: id
+        type: integer
+        pk: true
+      - name: installation_id
+        type: integer
+      - name: repo_full_name
+        type: text
+      - name: event
+        type: text
+      - name: action
+        type: text
+      - name: dispatch_type
+        type: text
+      - name: subject
+        type: text
+      - name: outcome
+        type: text
+      - name: detail
+        type: text
+      - name: created_at
+        type: text
+    source: app/relay/schema.sql
+  - id: ai_suggestions
+    name: ai_suggestions
+    store: database
+    fields:
+      - name: id
+        type: uuid
+        pk: true
+      - name: title
+      - name: description
+        type: text
+      - name: suggestion_type
+      - name: priority
+        nullable: true
+      - name: complexity
+        nullable: true
+      - name: estimated_impact
+        type: text
+        nullable: true
+      - name: estimated_time
+        nullable: true
+      - name: paths_affected
+        type: json
+        nullable: true
+      - name: status
+        nullable: true
+      - name: created_at
+        type: datetime
+        nullable: true
+      - name: applied_at
+        type: datetime
+        nullable: true
+      - name: created_by
+        nullable: true
+    source: ai-seed/src/data/init.sql
+  - id: deliveries
+    name: deliveries
+    store: githubai-database
+    fields:
+      - name: delivery_id
+        type: text
+        pk: true
+      - name: received_at
+        type: text
+    source: app/relay/schema.sql
+  - id: evolution_cycles
+    name: evolution_cycles
+    store: database
+    fields:
+      - name: id
+        type: uuid
+        pk: true
+      - name: cycle_number
+        type: integer
+      - name: status
+      - name: start_time
+        type: datetime
+        nullable: true
+      - name: end_time
+        type: datetime
+        nullable: true
+      - name: improvements_count
+        type: integer
+        nullable: true
+      - name: paths_affected
+        type: json
+        nullable: true
+      - name: metrics
+        type: json
+        nullable: true
+      - name: created_at
+        type: datetime
+        nullable: true
+    source: ai-seed/src/data/init.sql
+  - id: installation_repos
+    name: installation_repos
+    store: githubai-database
+    fields:
+      - name: installation_id
+        type: integer
+        pk: true
+      - name: full_name
+        type: text
+        pk: true
+      - name: added_at
+        type: text
+    source: app/relay/schema.sql
+  - id: installations
+    name: installations
+    store: githubai-database
+    fields:
+      - name: id
+        type: integer
+        pk: true
+      - name: account_login
+        type: text
+      - name: account_type
+        type: text
+      - name: target_type
+        type: text
+      - name: repository_selection
+        type: text
+      - name: plan
+        type: text
+      - name: suspended_at
+        type: text
+        nullable: true
+      - name: created_at
+        type: text
+      - name: updated_at
+        type: text
+    source: app/relay/schema.sql
+  - id: path_executions
+    name: path_executions
+    store: database
+    fields:
+      - name: id
+        type: uuid
+        pk: true
+      - name: path_id
+        type: uuid
+        nullable: true
+        ref: paths.id
+      - name: status
+      - name: start_time
+        type: datetime
+        nullable: true
+      - name: end_time
+        type: datetime
+        nullable: true
+      - name: duration_ms
+        type: integer
+        nullable: true
+      - name: error_message
+        type: text
+        nullable: true
+      - name: metadata
+        type: json
+        nullable: true
+      - name: created_at
+        type: datetime
+        nullable: true
+    source: ai-seed/src/data/init.sql
+  - id: paths
+    name: paths
+    store: database
+    fields:
+      - name: id
+        type: uuid
+        pk: true
+      - name: name
+        unique: true
+      - name: description
+        type: text
+        nullable: true
+      - name: steps
+        type: json
+      - name: status
+        nullable: true
+      - name: efficiency
+        type: decimal
+        nullable: true
+      - name: created_at
+        type: datetime
+        nullable: true
+      - name: updated_at
+        type: datetime
+        nullable: true
+    source: ai-seed/src/data/init.sql
+  - id: policy_cache
+    name: policy_cache
+    store: githubai-database
+    fields:
+      - name: installation_id
+        type: integer
+        pk: true
+      - name: source
+        type: text
+      - name: document
+        type: text
+      - name: error
+        type: text
+      - name: fetched_at
+        type: text
+    source: app/relay/schema.sql
+  - id: rate_limits
+    name: rate_limits
+    store: githubai-database
+    fields:
+      - name: installation_id
+        type: integer
+        pk: true
+      - name: window_start
+        type: integer
+      - name: count
+        type: integer
+    source: app/relay/schema.sql
+  - id: system_metrics
+    name: system_metrics
+    store: database
+    fields:
+      - name: id
+        type: uuid
+        pk: true
+      - name: metric_name
+      - name: metric_value
+        type: decimal
+      - name: metric_unit
+        nullable: true
+      - name: tags
+        type: json
+        nullable: true
+      - name: recorded_at
+        type: datetime
+        nullable: true
+    source: ai-seed/src/data/init.sql
+operations:
+  - element: ai-seed
+    method: GET
+    path: /
+    summary: Root endpoint that returns a welcome message.
+    source: ai-seed/src/main.py:69
+  - element: ai-seed
+    method: POST
+    path: /analyze
+    summary: Analyze paths for optimization opportunities
+    source: ai-seed/src/ai/main.py:133
+  - element: ai-seed
+    method: GET
+    path: /evolution-log
+    summary: Get the log of all evolution events processed by AI agents.
+    source: ai-seed/src/main.py:118
+  - element: ai-seed
+    method: POST
+    path: /evolution-log
+    summary: Add a new evolution entry to the log (typically called by AI agents).
+    source: ai-seed/src/main.py:128
+  - element: ai-seed
+    method: GET
+    path: /features
+    summary: Get the current list of application features.
+    source: ai-seed/src/main.py:147
+  - element: ai-seed
+    method: POST
+    path: /features
+    summary: Add a new feature to the application (typically called by AI agents).
+    source: ai-seed/src/main.py:157
+  - element: ai-seed
+    method: GET
+    path: /health
+    summary: Health check endpoint for monitoring and deployment verification.
+    source: ai-seed/src/main.py:84
+  - element: ai-seed
+    method: GET
+    path: /info
+    summary: Get application information including current features and evolution status.
+    source: ai-seed/src/main.py:98
+  - element: ai-seed
+    method: GET
+    path: /metrics
+    summary: Get evolution engine metrics
+    source: ai-seed/src/ai/main.py:229
+  - element: ai-seed
+    method: POST
+    path: /optimize
+    summary: Apply optimizations to paths
+    source: ai-seed/src/ai/main.py:149
+  - element: ai-seed
+    method: GET
+    path: /status
+    summary: Get evolution engine status
+    source: ai-seed/src/ai/main.py:124
+  - element: ai-seed
+    method: GET
+    path: /suggestions
+    summary: Get AI-generated improvement suggestions
+    source: ai-seed/src/ai/main.py:183
+views:
+  - id: landscape
+    name: Landscape
+    kind: landscape
+  - id: containers
+    name: Containers
+  - id: ai-seed-components
+    name: AI-Seed Documentation components
+    kind: component
+    scope: ai-seed
+  - id: api-components
+    name: api components
+    kind: component
+    scope: api
+  - id: ci-components
+    name: CI components
+    kind: component
+    scope: ci
+  - id: frontend-components
+    name: frontend components
+    kind: component
+    scope: frontend
+  - id: githubai-relay-components
+    name: githubai-relay components
+    kind: component
+    scope: githubai-relay
+decisions:
+  - id: record-architecture-decisions
+    title: Record architecture decisions
+    status: accepted
+    date: '2026-10-24'
+    context: Decisions that are hard to reverse (stack, data model, security model, public interfaces) get 
+      made in issues, PR threads and chat, and the reasoning is lost. New contributors, human or agent, then 
+      re-open settled questions or undo them by accident.
+    options:
+      - '**A single `DECISIONS.md` log** — harder to link, review and supersede one decision at a time.'
+      - '**Decisions in issues only** — not versioned with the code, and lost when the tracker changes.'
+    decision: Record every such decision as an Architecture Decision Record in `docs/adr/NNNN-slug.md`, in the
+      fleet format (decision D2 of the bamr87 SDLC harmonization), indexed in `docs/adr/README.md`, and merged
+      in or before the PR that implements it. `AGENTS.md § Conventions` points here.
+    consequences: "- The reason behind each lasting choice is one link away.\n- Agents can check a proposed change
+      against accepted ADRs before making it.\n\n- A small writing cost on the PRs that need an ADR."
+    source: docs/adr/0001-record-architecture-decisions.md
+  - id: relay-routing-parity
+    title: Routing parity between Actions mode and app mode
+    status: accepted
+    date: '2026-08-19'
+    context: 'In Actions mode each reusable workflow skips work through its own `if:` conditions: issues labelled
+      `claude:skip`, draft PRs, PRs from forks, and bot-authored issues. App mode reaches the same workflows through
+      `repository_dispatch`, and a dispatched run has no issue or PR in `github.event`, so those conditions are
+      structurally unable to fire. Left alone, app mode would be quietly more permissive than Actions mode, which
+      is a silent privilege escalation for app-mode tenants.'
+    options:
+      - '**Leave the gates to the workflows alone** — a dispatched run cannot see the issue or PR, so the gates
+        would never fire and app mode would be laxer than Actions mode.'
+    decision: "The relay re-implements exactly those gates in `app/relay/src/routing.js` before it dispatches anything:
+      the `claude:skip` opt-out, the bot-author exclusion (with `dependabot[bot]` and `renovate[bot]` as the trusted
+      auto-merge authors), and the fork and draft rules. `routing.js` is pure functions with no I/O, so the routing
+      contract is unit-testable on its own. A gate added to a workflow's `if:` is added to `routing.js` in the same
+      change. Both suites assert the parity: `app/relay/test/routing.test.js` behaviourally, and `tests/test_app.py::test_relay_routing_mirrors_actions_mode_gating`
+      structurally."
+    consequences: "- Installing the app does not widen what Claude may act on: app mode gates exactly like Actions
+      mode.\n- The routing contract is tested without a Cloudflare account or a live GitHub.\n\n- Each gate lives
+      in two places, a workflow `if:` and `routing.js`, and the pair must change together.\n- The Python test only
+      checks that each gate is named in `routing.js`; the Node tests are what prove the logic matches."
+    elements:
+      - githubai-relay-routing
+    source: docs/adr/0002-relay-routing-parity.md
+  - id: subtractive-org-policy
+    title: Org policy is subtractive and keeps the last document that parsed
+    status: accepted
+    date: '2026-08-19'
+    context: "The hosted relay routes webhooks for many organizations, and each needs a way to restrict where Claude
+      runs: turn the whole org off, limit routing to an include or exclude list of repositories, or switch off an
+      automation area. That policy is applied at the routing layer, before any repository's own workflows run. It
+      must not become a second place that can turn automation on, and a broken policy file must not change what
+      is enforced."
+    options:
+      - '**Store org configuration in the relay** — customers would have settings they cannot see and revert in
+        git, and "config over code" would stop holding across the tenant boundary.'
+      - '**Fail open on a broken policy file** — a typo would become a silent policy bypass.'
+      - '**Fail closed on a broken policy file** — a typo would become an org-wide outage.'
+    decision: 1. **Policy lives in the customer's repository.** The relay reads `.github/githubai-org.yml` 
+      from the organization's own `.github` repository and only caches it (300 seconds, 60 after an error). It
+      uses the same schema as a repository's `githubai.yml`, so no customer has settings they cannot see and 
+      revert in git.
+    consequences: "- A repository's effective behaviour is still exactly what `load_config.py --print` shows; org
+      policy only decides whether the event arrives.\n- A typo in the policy file neither silently unlocks a restriction
+      nor takes the whole org offline.\n\n- An organization cannot use policy to turn a lane on across its repositories;
+      each repository opts in through its own config.\n- A policy that has never parsed has no last good version,
+      so an unreadable file on the first fetch means no restrictions."
+    elements:
+      - githubai-relay-policy
+    source: docs/adr/0003-subtractive-org-policy.md
+  - id: zero-dependency-relay
+    title: A zero-dependency relay with its own YAML subset parser
+    status: accepted
+    date: '2026-08-19'
+    context: 'The relay in `app/relay/` is the one real program in GitHubAI: a router, not a runtime, and the one
+      component no repository dogfoods, so it is tested behaviourally against the same modules the Worker imports.
+      Org policy has to be YAML, because it is the same `githubai.yml` schema repositories already use and a second
+      format would break "config over code". Parsing YAML in the Worker would normally mean a library.'
+    options:
+      - "**A YAML library in the Worker** — it would end the relay's zero-dependency rule that this ADR records."
+      - '**A policy format other than YAML** — forcing operators to learn a second format would violate "config
+        over code".'
+      - '**Best-effort parsing of unsupported constructs** — a policy document that parses to the wrong thing is
+        worse than one that fails loudly.'
+    decision: "The relay has no `dependencies` or `devDependencies` in `app/relay/package.json`, no build step,
+      and `npm test` runs `node --test`; the Worker runs `src/` as written. Org policy is therefore parsed by `src/yaml.js`,
+      a deliberately small YAML subset: block and flow mappings and sequences, quoted and plain scalars, block scalars,
+      comments, and a single leading `---`. It throws `YamlError` on anything it cannot represent faithfully (anchors,
+      aliases, merge keys, explicit tags, multi-document streams and tab indentation), and it follows PyYAML's YAML
+      1.1 booleans so a file means the same thing in the relay and in `actions/load-config`."
+    consequences: "- The Worker ships exactly the code in `src/`, and its tests run on plain Node 20+ against the
+      same modules, with nothing to install and no Cloudflare account.\n- A construct the parser cannot represent
+      faithfully fails loudly instead of being misread, and the agreement test keeps the supported subset in step
+      with what `actions/load-config` reads.\n\n- The parser is code this repository owns and must keep in step
+      with PyYAML.\n- A policy file that uses an unsupported construct is rejected rather than read, so under ADR
+      0003 the last good policy keeps applying until the file is fixed."
+    elements:
+      - githubai-relay-yaml
+    source: docs/adr/0004-zero-dependency-relay.md
+  - id: layered-config-merge
+    title: 'Layered config: base, then profile, then repository'
+    status: accepted
+    date: '2026-07-22'
+    context: GitHubAI serves different kinds of repository from one set of reusable workflows. Behaviour has 
+      to differ per repository without forking workflows ("config over code"), prompts have to stay generic 
+      while the standards they apply are repository-specific, and someone has to be able to answer "why did 
+      Claude do that".
+    options:
+      - '**Per-repository differences in copied or forked workflows** — rejected by "config over code": logic lives
+        in this repository and consumers upgrade by ref bump. No other alternative was recorded when the merge shipped.'
+    decision: "`actions/load-config/load_config.py` resolves the effective configuration from three layers, later
+      layers winning:\n\n1. `profiles/_base.yml`: the framework defaults and the label taxonomy.\n2. `profiles/<repo.type>.yml`:
+      the standards for that kind of repository.\n3. The repository's own `.github/githubai.yml`: optional per-repository
+      overrides."
+    consequences: "- Per-repository behaviour lives in profiles and `githubai.yml`, not in forked workflows, and
+      upgrades by a ref bump.\n- \"Why did Claude do that\" is debuggable: `load_config.py --print` shows the exact
+      block Claude received.\n\n- Lists replace rather than concatenate, so a repository that overrides `auto_merge.allowed_paths`
+      must restate the whole list.\n- The config schema keys are public API: renaming one is a breaking change."
+    source: docs/adr/0005-layered-config-merge.md
+  - id: agent-identity-app
+    title: 'The agent identity App: one GitHub identity the maintainer owns, for everything the agents write'
+    date: '2026-11-22'
+    context: "A lane writes to GitHub with one of three credentials today: the job's `GITHUB_TOKEN`, the shared
+      Claude GitHub App's token that `claude-code-action` obtains through its OIDC exchange, or, in the fleet's
+      hub, the maintainer's own personal token. Each fails the person who must review the agent's work:\n\n- **A
+      personal token makes the maintainer the author.** GitHub never asks an author to review their own pull request
+      and never lets them approve it, so a required approval can never be given, and a merge \"by the maintainer\"\
+      \ may have been the agent. In the hub's audit, 77 of 173 automated PR comments carried the maintainer's login
+      (bamr87/bamr87#565)."
+    options:
+      - "**Extend the relay App.** It is public and multi-tenant, and its trust promise is that its token only fires
+        `repository_dispatch` (app/README.md). An identity's private key belongs to one maintainer, not to a shared
+        service."
+      - "**Keep the shared Claude App.** It is unreachable from sessions, identical in every repository on GitHub,
+        and not the maintainer's to scope or revoke."
+      - '**A machine user with a personal token.** It works everywhere with one secret, but brings back a long-lived
+        credential, a password and 2FA to keep, and a seat in organizations.'
+      - '**`GITHUB_TOKEN` only.** Its pull requests start no CI, and it cannot act outside a workflow run.'
+    decision: "1. **The App.** GitHubAI ships an optional second GitHub App, the agent identity App (`app/identity/`).
+      Each maintainer registers and owns their own: it is private, has no webhook and subscribes to no events. Its
+      permissions are contents, pull requests and issues write, workflows write, actions and checks read, and metadata.
+      `app/identity/register.py` registers it in one step through GitHub's manifest flow on `127.0.0.1`. It keeps
+      the private key at mode 0600 and discards the client and webhook secrets.\n2. **The lanes.** Every `claude*.yml`
+      lane declares two optional secrets, `AGENT_APP_CLIENT_ID` and `AGENT_APP_PRIVATE_KEY`. When both exist:"
+    consequences: "- **The person can review and approve.** The agent's pull requests are authored by a bot, so
+      `CODEOWNERS` requests the maintainer's review, their approval is real, and a ruleset can require it. GitHub
+      never lets an App approve a pull request it authored.\n- **Attribution is exact.** Commits carry the bot's
+      noreply address, and `is:pr author:app/<slug>` lists everything the agent opened.\n- **CI runs** on pull requests
+      the agent opens, unlike with `GITHUB_TOKEN`.\n- **One identity on every surface:** Actions, the relay's dispatched
+      runs, web and terminal sessions.\n- **No long-lived credential, no runtime.** Tokens are minted inside the
+      maintainer's own runs and expire in an hour."
+    source: docs/adr/0006-agent-identity-app.md
+flows:
+  - id: issue-to-pull-request
+    name: A label turns an issue into a pull request
+    description: 'A maintainer allows the work with one label. Claude writes the change in a workflow run, and a
+      second run reviews it. Files: template/workflows/claude-implement.yml, .github/workflows/claude-implement.yml,
+      .github/workflows/claude-review.yml.'
+    steps:
+      - from: maintainer
+        to: github
+        message: adds the label claude:implement to an issue
+      - from: github
+        to: ci
+        message: starts the implement workflow
+        kind: async
+      - from: ci
+        to: claude
+        message: asks for the change, with the number of the issue
+      - from: ci
+        to: github
+        message: opens a pull request
+      - from: github
+        to: ci
+        message: starts the review workflow
+        kind: async
+      - from: ci
+        to: claude
+        message: asks for a review of the change
+      - from: ci
+        to: github
+        message: posts the review
+      - from: maintainer
+        to: github
+        message: merges the pull request
+  - id: event-through-the-relay
+    name: An event passes the relay
+    description: 'With the GitHub App, one relay serves many repositories. It writes one activity row for each event,
+      also when it starts nothing. Files: app/relay/src/webhook.js, app/relay/src/routing.js, app/relay/src/policy.js,
+      template/workflows/claude-dispatch.yml.'
+    steps:
+      - from: github
+        to: githubai-relay
+        message: sends a signed event
+        kind: async
+      - from: githubai-relay
+        to: githubai-database
+        message: claims the delivery id, so an event counts once
+      - from: githubai-relay
+        to: github
+        message: reads the policy of the organisation, when its copy is old
+      - from: githubai-relay
+        to: githubai-database
+        message: checks the limit for this minute
+      - from: githubai-relay
+        to: github
+        message: starts the matching workflow in the repository
+      - from: githubai-relay
+        to: githubai-database
+        message: writes one activity row with the reason
+      - from: github
+        to: ci
+        message: runs the workflow
+        kind: async
+qualities:
+  - id: rate-limit
+    attribute: reliability
+    scenario: One installation sends many events in a short time.
+    measure: At most 60 workflow starts a minute for each installation. More are refused with 429 
+      (app/relay/wrangler.toml, RATE_LIMIT_PER_MINUTE).
+    elements:
+      - githubai-relay
+  - id: short-memory
+    attribute: security
+    scenario: Somebody asks what the relay still knows about a repository.
+    measure: Activity rows and delivery ids are deleted after 30 days (app/DATA-HANDLING.md:23-24).
+    elements:
+      - githubai-relay
+      - githubai-database
+  - id: runs-end
+    attribute: cost
+    scenario: A Claude run does not finish by itself.
+    measure: The implement workflow stops after 90 minutes, the review workflow after 30 
+      (.github/workflows/claude-implement.yml:68, claude-review.yml:74).
+    elements:
+      - ci
+constraints:
+  - id: routing-has-no-io
+    description: The routing of the relay is made of pure functions without input or output, so it can be 
+      tested alone (docs/adr, Routing parity between Actions mode and app mode).
+    source:
+      id: githubai-relay-routing
+    target:
+      tag: io

@@ -10,12 +10,21 @@ import { blankModel, freeId } from '../lib/model';
 import { CodeSource } from '../studio/CodeSource';
 import { Busy, Button, Dialog, Empty, IconButton, Labelled, Problem, SelectField } from '../ui/ui';
 
+/** More than this, and finding one by eye takes too long. */
+const MANY = 8;
+
 export function Models() {
   useTitle('');
   const [params, setParams] = useSearchParams();
   // An agent may add a model while this page is open.
   const models = useQuery({ queryKey: ['models'], queryFn: api.models, refetchInterval: 10_000 });
   const [deleting, setDeleting] = useState<Summary | null>(null);
+  const [wanted, setWanted] = useState('');
+  const words = wanted.toLowerCase().split(/\s+/).filter(Boolean);
+  const shown = (models.data ?? []).filter((m) => {
+    const text = `${m.name} ${m.id} ${m.description}`.toLowerCase();
+    return words.every((w) => text.includes(w));
+  });
   const close = () => setParams({}, { replace: true });
   const actions = (
     <>
@@ -47,9 +56,24 @@ export function Models() {
             Start from a reference design, or let the studio read a repository and draw what it finds.
           </Empty>
         )}
-        {!!models.data?.length && (
+        {(models.data?.length ?? 0) > MANY && (
+          <div className="mb-3 flex items-center gap-3">
+            <input
+              type="search"
+              aria-label="Find a model"
+              placeholder="Find a model"
+              value={wanted}
+              onChange={(e) => setWanted(e.target.value)}
+              className="h-9 w-72 max-w-full rounded-md border border-strong bg-panel px-3 text-sm"
+            />
+            <span role="status" className="text-[13px] text-dim">
+              {words.length ? `${shown.length} of ${models.data?.length}` : `${models.data?.length} models`}
+            </span>
+          </div>
+        )}
+        {!!shown.length && (
           <ul className="overflow-hidden rounded-md border bg-panel">
-            {models.data.map((m) => (
+            {shown.map((m) => (
               <li
                 key={m.id}
                 className="flex items-center gap-3 border-b px-4 py-3 last:border-0 hover:bg-muted"
@@ -98,6 +122,14 @@ function Counts({ m }: { m: Summary }) {
         </span>
       )}
       {!error && !warning && <span className="font-medium text-success">Checks pass</span>}
+      {m.proposed > 0 && (
+        <>
+          <br />
+          <Link to={`/m/${m.id}/decisions`} className="text-link underline">
+            {m.proposed === 1 ? '1 proposal' : `${m.proposed} proposals`}
+          </Link>
+        </>
+      )}
     </span>
   );
 }
@@ -233,14 +265,14 @@ function ImportModel({ open, onClose, models }: DialogProps) {
 }
 
 function Found({ x, titles }: { x: Extraction; titles: Map<string, string> }) {
-  const { elements, relations, entities, operations } = x.model;
+  const { elements, relations, entities, operations, decisions } = x.model;
   return (
     <div role="status" className="rounded-md border px-4 py-3 text-[13px]">
       {elements.length ? (
         <>
           <p className="font-medium">
             {elements.length} elements, {relations.length} relations, {entities.length} entities,{' '}
-            {operations.length} operations
+            {operations.length} operations{decisions.length > 0 && `, ${decisions.length} decisions`}
           </p>
           <p className="text-dim">From {x.used.map((u) => titles.get(u) ?? u).join(', ')}</p>
         </>

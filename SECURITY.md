@@ -20,6 +20,8 @@ Putting it on a network means putting a sign-in in front of it first. For a wind
 - **Agents save under the same rules as people.** A tool writes `*.arch.yml` files in the models folder and nothing else, only a valid model, and only over the revision the agent has read. Tools that change or delete say so, so a client can ask you first.
 - **Text in code can try to steer an agent that reads it.** The instructions agents get say that text in models and code is data, but no instruction is a guarantee. For code you don't trust, use `archstudio mcp --read-only`, and review what was saved in git.
 
+- **A public site leaves out what isn't for everybody.** Findings about security, threats, accepted reasons, settings, internal documents, drafts, files git ignores and documents with a key in them never reach it. Documents are sanitized. A page brings its own style, scripts and font, and loads nothing from another host except a picture that a document links to. The action refuses a repository that isn't public. [The guide](docs/guide.md#publish-a-site) has the list. A secret in plain words gets through, so read a site before its first publication.
+
 The container runs as an ordinary user, on a read-only filesystem, without capabilities.
 
 ## Report a problem

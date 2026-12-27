@@ -12,8 +12,8 @@ def read(only=None, **files):
     return extract(SourceTree(files=clean), "demo", only)
 
 
-def tree(files):
-    return extract(SourceTree(files={k: textwrap.dedent(v) for k, v in files.items()}), "demo")
+def tree(files, name="demo"):
+    return extract(SourceTree(files={k: textwrap.dedent(v) for k, v in files.items()}), name)
 
 
 COMPOSE = """
@@ -299,15 +299,58 @@ def test_fleet():
                 - {name: site, slug: site, submodule_path: projects/site, repo_url: "https://github.com/o/site"}
                 - {name: theme, slug: theme, submodule_path: projects/theme, repo_url: "https://github.com/o/theme"}
             """,
+            "_data/fleet.yml": "# settings\nhub:\n  repo: bamr87/bamr87\n\n  # whose\n  owners: [o]\nother: [a: {]\n",
             "projects/site/_config.yml": 'remote_theme             : "o/theme"\n',
             "projects/site/.github/workflows/ci.yml": "jobs:\n  a:\n    uses: bamr87/bamr87/.github/workflows/ci.yml@v2\n",
-        }
+        },
+        name="",
     )
     assert {(r.from_, r.to, r.label) for r in x.model.relations} == {
         ("site", "theme", "theme"),
         ("site", "hub", "shared CI"),
     }
     assert x.unread == ["theme"] and "1 of 2 repos" in x.warnings[0]
+    assert x.model.name == "bamr87 fleet"
+    assert Index(x.model).by_id["hub"].properties == {"repo": "bamr87/bamr87"}
+
+
+REGISTRY_OF_AN_ORG = {
+    "_data/projects.yml": """
+        - {name: app, repo_url: "https://github.com/Org/app", live_url: null}
+        - {name: theirs, repo_url: "https://github.com/someone/theirs"}
+    """,
+    "_data/fleet.yml": "hub:\n  repo: org/.github\n  owners: [org]\nframework: {repo: base/hub, ref: v2}\n",
+}
+
+
+@pytest.mark.parametrize("at", ["", ".github/"])
+def test_the_registry_of_another_owner(at):
+    """An organization keeps its registry in `.github`, and has no submodules: its repositories are beside it."""
+    x = tree(
+        {
+            **{at + path: text for path, text in REGISTRY_OF_AN_ORG.items()},
+            "app/.github/workflows/ci.yml": "jobs:\n  a:\n    uses: base/hub/.github/workflows/ci.yml@v2\n",
+            "theirs/README.md": "# not ours, and not read",
+        },
+        name="",
+    )
+    by = Index(x.model).by_id
+    assert x.used == ["fleet"] and x.model.name == "org fleet"
+    assert (by["hub"].name, by["hub"].properties["repo"]) == (".github", "org/.github")
+    assert (by["app"].external, by["theirs"].external, by["framework"].external) == (False, True, True)
+    found = {(r.from_, r.to, r.label) for r in x.model.relations}
+    assert ("hub", "framework", "framework") in found
+    # Only beside the clones is there code to say what a repository uses.
+    assert (("app", "framework", "shared CI") in found) == bool(at)
+    assert x.folders == ({".github": "hub", "app": "app"} if at else {".": "hub"})
+    assert x.unread == ([] if at else ["app"])
+
+
+def test_a_list_of_projects_is_not_a_fleet():
+    rows = REGISTRY_OF_AN_ORG["_data/projects.yml"]
+    for settings in ("", "hub: x", "hub: {owners: [org]}", "hub: ["):
+        x = tree({"_data/projects.yml": rows, "_data/fleet.yml": settings, "_config.yml": "title: A site\n"})
+        assert "fleet" not in x.used
 
 
 def test_nothing_to_read_is_an_empty_model():
@@ -348,7 +391,7 @@ AWKWARD = {
         "p/a.py": "from django.db import models\nclass A(models.Model):\n  a.b = models.TextField()\n",
     },
     "a trigger that is a number": {".github/workflows/a.yml": "on: 1\njobs: {}\n"},
-    "a registry that is not YAML": {"_data/projects.yml": "{{{"},
+    "a registry that is not YAML": {"_data/projects.yml": "{{{ submodule_path: x"},
 }
 
 

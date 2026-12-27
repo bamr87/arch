@@ -264,6 +264,66 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/v1/changes': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Compare Versions
+     * @description What changed between two versions of a design, what it breaks, and which change still needs a decision.
+     */
+    post: operations['compare_versions_api_v1_changes_post'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/briefs': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Brief Repository
+     * @description What to know before working on a repository: technical, functional, contextual and governance.
+     */
+    post: operations['brief_repository_api_v1_briefs_post'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/lookups': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Look Up Entries
+     * @description What a repository has about a question, best first, and what each is tied to.
+     */
+    post: operations['look_up_entries_api_v1_lookups_post'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/v1/files': {
     parameters: {
       query?: never;
@@ -358,6 +418,26 @@ export interface paths {
      * @description What the code has that the model does not, and the other way around.
      */
     post: operations['compare_api_v1_drift_post'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/models/{model_id}/designs': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Populate Designs
+     * @description The design of each system of a landscape, against its code.
+     */
+    post: operations['populate_designs_api_v1_models__model_id__designs_post'];
     delete?: never;
     options?: never;
     head?: never;
@@ -474,6 +554,21 @@ export type webhooks = Record<string, never>;
 export interface components {
   schemas: {
     /**
+     * About
+     * @description A repository: its design, its code, or both. Without a design, it is read from the code.
+     */
+    About: {
+      /**
+       * Id
+       * @description A saved model. Its landscape, if it has one, says what is around it.
+       * @default
+       */
+      id: string;
+      /** @description A model that is not saved, or has unsaved changes. */
+      model?: components['schemas']['Model'] | null;
+      code?: components['schemas']['Source'] | null;
+    };
+    /**
      * Accept
      * @description Accept a finding of the checks on purpose. The reason is kept in the model.
      */
@@ -498,6 +593,47 @@ export interface components {
       found: components['schemas']['Model'];
       /** Differences */
       differences: components['schemas']['Difference'][];
+    };
+    /**
+     * Answer
+     * @description One thing a repository has, and what it is tied to.
+     */
+    Answer: {
+      /**
+       * Id
+       * @description Ask for this to get exactly this one.
+       */
+      id: string;
+      /** Title */
+      title: string;
+      /**
+       * Says
+       * @default
+       */
+      says: string;
+      /**
+       * Path
+       * @default
+       */
+      path: string;
+      /**
+       * Ties
+       * @description How it is tied, to the ids it is tied to.
+       */
+      ties?: {
+        [key: string]: string[];
+      };
+      /**
+       * Text
+       * @description Its full text, for the best answer.
+       * @default
+       */
+      text: string;
+    };
+    /** Answers */
+    Answers: {
+      /** Items */
+      items: components['schemas']['Answer'][];
     };
     /**
      * Box
@@ -536,8 +672,19 @@ export interface components {
        */
       h: number;
     };
+    /** Brief */
+    Brief: {
+      /** Name */
+      name: string;
+      /** Summary */
+      summary: string;
+      technical: components['schemas']['Technical'];
+      functional: components['schemas']['Functional'];
+      contextual: components['schemas']['Contextual'];
+      governance: components['schemas']['Governance'];
+    };
     /** Change */
-    Change: {
+    'Change-Input': {
       model: components['schemas']['Model'];
       /** Edits */
       edits: (
@@ -549,12 +696,69 @@ export interface components {
         | components['schemas']['Reopen']
       )[];
     };
+    /** Change */
+    'Change-Output': {
+      /**
+       * What
+       * @enum {string}
+       */
+      what: 'element' | 'relation' | 'entity' | 'operation' | 'flow' | 'decision' | 'quality' | 'constraint';
+      /**
+       * Change
+       * @enum {string}
+       */
+      change: 'added' | 'removed' | 'changed';
+      /** Id */
+      id: string;
+      /** Message */
+      message: string;
+      /**
+       * Weight
+       * @description `breaks`: others rely on what is gone. `structure`: the shape of the system.
+       * @default detail
+       * @enum {string}
+       */
+      weight: 'breaks' | 'structure' | 'detail';
+      /**
+       * Elements
+       * @description The parts it is about.
+       */
+      elements?: string[];
+      /**
+       * Decide
+       * @description Hard to undo, so a decision should say why.
+       * @default false
+       */
+      decide: boolean;
+      /**
+       * Decisions
+       * @description The new or changed decisions that say why.
+       */
+      decisions?: string[];
+    };
+    /** Changes */
+    Changes: {
+      /** Changes */
+      changes?: components['schemas']['Change-Output'][];
+      /**
+       * Unexplained
+       * @description Changes that are hard to undo and that no decision explains.
+       */
+      readonly unexplained: string[];
+    };
     /** Checked */
     Checked: {
       /** Findings */
       findings: components['schemas']['Finding'][];
       /** Threats */
       threats: components['schemas']['Threat'][];
+    };
+    /** CheckedRule */
+    CheckedRule: {
+      /** Says */
+      says: string;
+      /** Kept */
+      kept: boolean;
     };
     /** Compare */
     Compare: {
@@ -600,6 +804,19 @@ export interface components {
        */
       allow: boolean;
     };
+    /** Contextual */
+    Contextual: {
+      /** Facts */
+      facts?: {
+        [key: string]: string;
+      };
+      /** Read First */
+      read_first?: components['schemas']['Item'][];
+      /** Takes From */
+      takes_from?: components['schemas']['Item'][];
+      /** Gives To */
+      gives_to?: components['schemas']['Item'][];
+    };
     /** Create */
     Create: {
       /** Id */
@@ -642,6 +859,12 @@ export interface components {
       consequences: string;
       /** Elements */
       elements?: string[];
+      /**
+       * Source
+       * @description The record it was read from. Empty for a decision made here.
+       * @default
+       */
+      source: string;
     };
     /**
      * Describe
@@ -660,13 +883,46 @@ export interface components {
       /** Owner */
       owner?: string | null;
     };
+    /**
+     * Design
+     * @description What happened to the design of one system.
+     */
+    Design: {
+      /** Id */
+      id: string;
+      /** Name */
+      name: string;
+      /**
+       * State
+       * @enum {string}
+       */
+      state: 'made' | 'missing' | 'current' | 'differs' | 'updated' | 'no code';
+      /**
+       * Differences
+       * @default 0
+       */
+      differences: number;
+      /**
+       * Folder
+       * @description Where its code is, below the folder of the landscape.
+       * @default
+       */
+      folder: string;
+      /** Warnings */
+      warnings?: string[];
+    };
+    /** Designs */
+    Designs: {
+      /** Items */
+      items: components['schemas']['Design'][];
+    };
     /** Difference */
     Difference: {
       /**
        * What
        * @enum {string}
        */
-      what: 'element' | 'relation' | 'entity' | 'operation';
+      what: 'element' | 'relation' | 'entity' | 'operation' | 'decision';
       /**
        * Change
        * @enum {string}
@@ -700,6 +956,11 @@ export interface components {
       found: components['schemas']['Model'];
       /** Warnings */
       warnings: string[];
+      /**
+       * Unread
+       * @description Elements whose code was not there to read.
+       */
+      unread?: string[];
     };
     /**
      * Element
@@ -724,6 +985,7 @@ export interface components {
         | 'service'
         | 'webapp'
         | 'mobile'
+        | 'desktop'
         | 'cli'
         | 'worker'
         | 'job'
@@ -731,6 +993,7 @@ export interface components {
         | 'gateway'
         | 'pipeline'
         | 'model'
+        | 'library'
         | 'database'
         | 'cache'
         | 'queue'
@@ -814,6 +1077,11 @@ export interface components {
        * @default
        */
       url: string;
+      /**
+       * Design
+       * @description The model that shows what is inside this system.
+       */
+      design?: string | null;
       /**
        * Source
        * @description Where an extractor found it, as path or path:line.
@@ -932,6 +1200,13 @@ export interface components {
        * @description Elements whose own code was not there to read.
        */
       unread?: string[];
+      /**
+       * Folders
+       * @description The element that each folder is the code of.
+       */
+      folders?: {
+        [key: string]: string;
+      };
     };
     /** Extractor */
     Extractor: {
@@ -953,7 +1228,10 @@ export interface components {
     File: {
       /** Path */
       path: string;
-      /** Content */
+      /**
+       * Content
+       * @description Empty for a picture or a font. An archive has those too.
+       */
       content: string;
     };
     /** Files */
@@ -1008,6 +1286,23 @@ export interface components {
       /** Items */
       items: string[];
     };
+    /** Functional */
+    Functional: {
+      /** People */
+      people?: components['schemas']['Item'][];
+      /** Features */
+      features?: components['schemas']['Item'][];
+      /**
+       * Planned
+       * @description Features that are not there yet.
+       * @default 0
+       */
+      planned: number;
+      /** Flows */
+      flows?: components['schemas']['Item'][];
+      /** Goals */
+      goals?: components['schemas']['Item'][];
+    };
     /** Generate */
     Generate: {
       model: components['schemas']['Model'];
@@ -1017,6 +1312,8 @@ export interface components {
       options?: {
         [key: string]: string;
       };
+      /** @description The repository, for a generator that reads its documents too. */
+      code?: components['schemas']['Source'] | null;
     };
     /** Generator */
     Generator: {
@@ -1038,11 +1335,63 @@ export interface components {
       needs: string;
       /** Options */
       options?: components['schemas']['Option'][];
+      /**
+       * Reads
+       * @description Takes the documents and facts of a repository too.
+       * @default false
+       */
+      reads: boolean;
     };
     /** Generators */
     Generators: {
       /** Items */
       items: components['schemas']['Generator'][];
+    };
+    /** Governance */
+    Governance: {
+      /**
+       * Owner
+       * @default
+       */
+      owner: string;
+      /**
+       * Reviewers
+       * @description Who reviews what.
+       */
+      reviewers?: {
+        [key: string]: string;
+      };
+      /**
+       * Documents
+       * @description Its constitution, guides and records.
+       */
+      documents?: components['schemas']['Item'][];
+      /**
+       * Rules
+       * @description Checked by a program, on every change.
+       */
+      rules?: components['schemas']['CheckedRule'][];
+      /**
+       * Decided
+       * @description Decisions by status.
+       */
+      decided?: {
+        [key: string]: number;
+      };
+      /**
+       * Waiting
+       * @description Decisions that wait for an answer.
+       */
+      waiting?: components['schemas']['Item'][];
+      /** Open Points */
+      open_points?: string[];
+      /**
+       * Differences
+       * @description Between the design and the code. Empty when not compared.
+       */
+      differences?: number | null;
+      /** To Change */
+      to_change?: string[];
     };
     /** HTTPValidationError */
     HTTPValidationError: {
@@ -1060,6 +1409,27 @@ export interface components {
       checks?: {
         [key: string]: string;
       };
+    };
+    /** Item */
+    Item: {
+      /**
+       * Id
+       * @default
+       */
+      id: string;
+      /** Title */
+      title: string;
+      /**
+       * Says
+       * @default
+       */
+      says: string;
+      /**
+       * Path
+       * @description A file of the repository, or an address.
+       * @default
+       */
+      path: string;
     };
     /** Line */
     Line: {
@@ -1177,7 +1547,7 @@ export interface components {
        * Kind
        * @enum {string}
        */
-      kind: 'choice' | 'view' | 'element' | 'entity';
+      kind: 'choice' | 'view' | 'element' | 'entity' | 'text';
       /** Choices */
       choices?: string[];
       /**
@@ -1224,6 +1594,34 @@ export interface components {
        * @enum {string}
        */
       direction: 'LR' | 'TB';
+    };
+    /**
+     * Populate
+     * @description Compare the designs inside a landscape with their code, make the missing ones, or take the code's side.
+     */
+    Populate: {
+      /**
+       * Path
+       * @description The folder with the registry and the systems' code, under a source root.
+       */
+      path: string;
+      /**
+       * Systems
+       * @description Only these. All of them when empty.
+       */
+      systems?: string[];
+      /**
+       * Take
+       * @description Write the code's side of every difference into the designs.
+       * @default false
+       */
+      take: boolean;
+      /**
+       * Dry Run
+       * @description Say what would happen, and save nothing.
+       * @default false
+       */
+      dry_run: boolean;
     };
     /**
      * Put
@@ -1294,6 +1692,23 @@ export interface components {
       measure: string;
       /** Elements */
       elements?: string[];
+    };
+    /** Question */
+    Question: {
+      /**
+       * Id
+       * @description A saved model. Its landscape, if it has one, says what is around it.
+       * @default
+       */
+      id: string;
+      /** @description A model that is not saved, or has unsaved changes. */
+      model?: components['schemas']['Model'] | null;
+      code?: components['schemas']['Source'] | null;
+      /**
+       * Query
+       * @description Words, or the id of one thing.
+       */
+      query: string;
     };
     /** Relation */
     Relation: {
@@ -1456,6 +1871,7 @@ export interface components {
             | 'service'
             | 'webapp'
             | 'mobile'
+            | 'desktop'
             | 'cli'
             | 'worker'
             | 'job'
@@ -1463,6 +1879,7 @@ export interface components {
             | 'gateway'
             | 'pipeline'
             | 'model'
+            | 'library'
             | 'database'
             | 'cache'
             | 'queue'
@@ -1569,10 +1986,41 @@ export interface components {
        */
       relations: number;
       /**
+       * Entities
+       * @default 0
+       */
+      entities: number;
+      /**
+       * Operations
+       * @default 0
+       */
+      operations: number;
+      /**
+       * Flows
+       * @default 0
+       */
+      flows: number;
+      /**
+       * Qualities
+       * @default 0
+       */
+      qualities: number;
+      /**
+       * Constraints
+       * @default 0
+       */
+      constraints: number;
+      /**
        * Decisions
        * @default 0
        */
       decisions: number;
+      /**
+       * Proposed
+       * @description Decisions that wait for an answer.
+       * @default 0
+       */
+      proposed: number;
       /** Findings */
       findings?: {
         [key: string]: number;
@@ -1582,6 +2030,25 @@ export interface components {
        * @description Why the file cannot be read as a model.
        */
       error?: string | null;
+    };
+    /** Technical */
+    Technical: {
+      /**
+       * Parts
+       * @description The systems and containers of its own.
+       */
+      parts?: components['schemas']['Item'][];
+      /**
+       * Outside
+       * @description What it relies on and does not control.
+       */
+      outside?: components['schemas']['Item'][];
+      /** Made With */
+      made_with?: string[];
+      /** Counts */
+      counts?: {
+        [key: string]: number;
+      };
     };
     /** Text */
     Text: {
@@ -1639,6 +2106,11 @@ export interface components {
        * @description Folders this server may read code from.
        */
       source_roots: string[];
+    };
+    /** Versions */
+    Versions: {
+      before: components['schemas']['Model'];
+      after: components['schemas']['Model'];
     };
     /**
      * View
@@ -2081,7 +2553,7 @@ export interface operations {
     };
     requestBody: {
       content: {
-        'application/json': components['schemas']['Change'];
+        'application/json': components['schemas']['Change-Input'];
       };
     };
     responses: {
@@ -2224,6 +2696,105 @@ export interface operations {
         };
         content: {
           'application/json': components['schemas']['Checked'];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['HTTPValidationError'];
+        };
+      };
+    };
+  };
+  compare_versions_api_v1_changes_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['Versions'];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Changes'];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['HTTPValidationError'];
+        };
+      };
+    };
+  };
+  brief_repository_api_v1_briefs_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['About'];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Brief'];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['HTTPValidationError'];
+        };
+      };
+    };
+  };
+  look_up_entries_api_v1_lookups_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['Question'];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Answers'];
         };
       };
       /** @description Validation Error */
@@ -2385,6 +2956,41 @@ export interface operations {
         };
         content: {
           'application/json': components['schemas']['Drift'];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['HTTPValidationError'];
+        };
+      };
+    };
+  };
+  populate_designs_api_v1_models__model_id__designs_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        model_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['Populate'];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Designs'];
         };
       };
       /** @description Validation Error */

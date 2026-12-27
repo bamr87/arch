@@ -1,7 +1,7 @@
-from archstudio.drift import adopt, compare, drift
+from archstudio.drift import adopt, compare, drift, matches
 from archstudio.extract import extract
 from archstudio.extract.common import SourceTree
-from archstudio.model import Model
+from archstudio.model import Element, Model
 
 FILES = {"docker-compose.yml": "services:\n  api: {image: acme/api, depends_on: [db]}\n  db: {image: 'postgres:18'}\n"}
 
@@ -125,3 +125,40 @@ def test_a_relation_that_left_the_code_leaves_the_design():
     less = {**CODE, "docker-compose.yml": CODE["docker-compose.yml"].replace(", depends_on: [db]", "")}
     after = settle(design, less)
     assert ("api", "db") not in {(r.from_, r.to) for r in after.relations}
+
+
+def test_a_name_counts_only_where_it_belongs():
+    kernel = Element(id="kernel", kind="container", type="service", name="kernel", source="k")
+    shell = Element(id="shell", kind="container", type="service", name="shell", source="s")
+    config = Element(id="config", kind="component", type="module", name="config", technology="Go", parent="kernel")
+    design = Model(name="demo", elements=[kernel, shell, config])
+    theirs = config.model_copy(update={"id": "shell-config", "parent": "shell", "technology": "Rust"})
+    code = Model(name="demo", elements=[kernel, shell, config, theirs])
+    assert matches(design, code) == {"kernel": "kernel", "shell": "shell", "config": "config", "shell-config": None}
+
+
+def test_a_database_with_the_name_of_the_system_is_not_the_system():
+    system = Element(id="shop", kind="system", type="system", name="shop")
+    store = Element(
+        id="shop", kind="container", type="database", name="shop", source="wrangler.toml", parent="shop-system"
+    )
+    code = Model(name="shop", elements=[system.model_copy(update={"id": "shop-system"}), store])
+    design = Model(name="shop", elements=[system])
+    assert matches(design, code) == {"shop-system": "shop", "shop": None}
+    taken = adopt(design, code, compare(design, code))
+    assert [(e.id, e.type, e.parent) for e in taken.elements] == [
+        ("shop", "system", None),
+        ("shop-database", "database", "shop"),
+    ]
+    # And it stays the same one after a person calls it something nicer.
+    taken.elements[1].name = "Orders"
+    assert compare(taken, code) == []
+
+
+def test_the_role_of_a_program_is_for_a_person_to_say():
+    m = extract(SourceTree(files=FILES), "demo").model
+    by = {e.id: e for e in m.elements}
+    by["api"].type = "gateway"
+    assert drift(m, SourceTree(files=FILES)).differences == []
+    by["db"].type = "cache"
+    assert [d.field for d in drift(m, SourceTree(files=FILES)).differences] == ["type"]
