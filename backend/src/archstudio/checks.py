@@ -45,6 +45,10 @@ Found = tuple[list[str], str, str, str | None] | tuple[list[str], str, str, str 
 RULES: dict[str, tuple[Rule, Callable[[Model, Index], Iterator[Found]]]] = {}
 
 
+# Rules whose findings say where a system is weak. They are for its owner, and stay off a public page.
+SECURITY = frozenset({"exposed-store", "zone-skip", "plaintext", "literal-secret"})
+
+
 def rule(id: str, severity: Severity, title: str, why: str) -> Callable:
     def register(fn: Callable[[Model, Index], Iterator[Found]]) -> Callable:
         RULES[id] = (Rule(id=id, severity=severity, title=title, why=why), fn)

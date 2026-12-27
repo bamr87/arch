@@ -11,6 +11,7 @@ Generated from the architecture model. Change the model and generate again.
 | Person | Needs |
 | --- | --- |
 | Architect or developer | Designs a system, or needs to understand one. |
+| Reader | Wants to understand a repository without installing or running anything. |
 
 ## 2. Constraints
 
@@ -26,6 +27,7 @@ Generated from the architecture model. Change the model and generate again.
 | AI agent | Does over MCP what a person does in the studio: reads, judges, draws, changes and generates designs. |
 | bamr87/bamr87 | The fleet's hub. Owns the shared CI gate and the standards this repository follows. |
 | Code repositories | The systems being designed. Read, never executed. |
+| GitHub Pages | Serves the public site: static files, for people and for agents. |
 
 ## 4. Solution strategy
 
@@ -48,10 +50,12 @@ flowchart LR
   n_arch["arch"]
   n_bamr87_bamr87["bamr87/bamr87"]
   n_repositories["Code repositories"]
+  n_github_pages["GitHub Pages"]
   n_arch -->|"standard-ci.yml"| n_bamr87_bamr87
   n_architect -->|"draws and checks designs, extracts +2"| n_arch
   n_agent -->|"works on designs"| n_arch
   n_arch -->|"text files, by kind"| n_repositories
+  n_arch -->|"publishes the site"| n_github_pages
 ```
 
 ### Containers
@@ -69,6 +73,7 @@ flowchart TB
   end
   n_bamr87_bamr87["bamr87/bamr87"]
   n_repositories["Code repositories"]
+  n_github_pages["GitHub Pages"]
   n_ci -->|"standard-ci.yml"| n_bamr87_bamr87
   n_architect -->|"draws and checks designs"| n_arch_web
   n_architect -->|"extracts, generates +1"| n_archstudio
@@ -78,6 +83,7 @@ flowchart TB
   n_archstudio -->|"pages and references"| n_library
   n_archstudio -->|"text files, by kind"| n_repositories
   n_ci -->|"check, drift +1"| n_archstudio
+  n_ci -->|"publishes the site"| n_github_pages
 ```
 
 ### Backend
@@ -103,6 +109,11 @@ flowchart TB
       n_archstudio_views["views<br/><small>Python</small>"]
       n_archstudio_edit["edit<br/><small>Python</small>"]
       n_archstudio_landscape["landscape<br/><small>Python</small>"]
+      n_archstudio_brief["brief<br/><small>Python</small>"]
+      n_archstudio_changes["changes<br/><small>Python</small>"]
+      n_archstudio_graph["graph<br/><small>Python</small>"]
+      n_archstudio_publish["publish<br/><small>Python</small>"]
+      n_archstudio_repository["repository<br/><small>Python</small>"]
     end
     n_ci["CI<br/><small>GitHub Actions</small>"]
     n_models[("Model files<br/><small>YAML</small>")]
@@ -171,6 +182,39 @@ flowchart TB
   n_archstudio_landscape --> n_archstudio_store
   n_archstudio_mcp_server --> n_archstudio_landscape
   n_archstudio_app --> n_archstudio_landscape
+  n_archstudio_app --> n_archstudio_brief
+  n_archstudio_app --> n_archstudio_changes
+  n_archstudio_app --> n_archstudio_publish
+  n_archstudio_app --> n_archstudio_repository
+  n_archstudio_brief --> n_archstudio_checks
+  n_archstudio_brief --> n_archstudio_graph
+  n_archstudio_brief --> n_archstudio_model
+  n_archstudio_brief --> n_archstudio_repository
+  n_archstudio_changes --> n_archstudio_model
+  n_archstudio_cli --> n_archstudio_brief
+  n_archstudio_cli --> n_archstudio_changes
+  n_archstudio_cli --> n_archstudio_publish
+  n_archstudio_cli --> n_archstudio_repository
+  n_archstudio_generate --> n_archstudio_brief
+  n_archstudio_generate --> n_archstudio_changes
+  n_archstudio_generate --> n_archstudio_graph
+  n_archstudio_generate --> n_archstudio_repository
+  n_archstudio_graph --> n_archstudio_model
+  n_archstudio_graph --> n_archstudio_repository
+  n_archstudio_mcp_server --> n_archstudio_brief
+  n_archstudio_mcp_server --> n_archstudio_changes
+  n_archstudio_mcp_server --> n_archstudio_publish
+  n_archstudio_mcp_server --> n_archstudio_repository
+  n_archstudio_publish --> n_archstudio_brief
+  n_archstudio_publish --> n_archstudio_checks
+  n_archstudio_publish --> n_archstudio_drift
+  n_archstudio_publish --> n_archstudio_extract
+  n_archstudio_publish --> n_archstudio_generate
+  n_archstudio_publish --> n_archstudio_graph
+  n_archstudio_publish --> n_archstudio_model
+  n_archstudio_publish --> n_archstudio_repository
+  n_archstudio_publish --> n_archstudio_store
+  n_archstudio_repository --> n_archstudio_extract
 ```
 
 ### Web app
@@ -298,6 +342,32 @@ sequenceDiagram
   n_archstudio_landscape->>n_archstudio_store: save the design, if nobody changed it since
 ```
 
+### From a change to the public site
+
+What a design changes is seen before the merge, and published with its reason after it.
+
+```mermaid
+sequenceDiagram
+  autonumber
+  actor n_architect as Architect or developer
+  participant n_ci as CI
+  participant n_archstudio_cli as cli
+  participant n_archstudio_changes as changes
+  participant n_archstudio_publish as publish
+  participant n_github_pages as GitHub Pages
+  actor n_reader as Reader
+  n_architect->>n_ci: a pull request, with code and design
+  n_ci->>n_archstudio_cli: changes base head --require-decisions
+  n_archstudio_cli->>n_archstudio_changes: compare the two designs
+  n_archstudio_changes-->>n_ci: what breaks, and what no decision explains
+  n_architect->>n_ci: merges it
+  n_ci->>n_archstudio_cli: site, with the design that is published now
+  n_archstudio_cli->>n_archstudio_publish: design, documents, graph and history
+  n_archstudio_publish-->>n_ci: a folder of static files
+  n_ci->>n_github_pages: publish them
+  n_reader->>n_github_pages: read, search, follow the graph
+```
+
 ## 7. Deployment
 
 _Set `runs_on` on the containers to show where they run._
@@ -329,6 +399,17 @@ _Set `runs_on` on the containers to show where they run._
 | spoofing | CI → cli: a caller pretends to be CI | Authenticate every request at the boundary (OIDC, mTLS or a signed token). | unknown |
 | tampering | CI → cli: a message is changed on the way | Encrypt the connection with TLS and verify the certificate. | unknown |
 | disclosure | CI → cli: a message is read on the way | Encrypt the connection with TLS and verify the certificate. | unknown |
+| spoofing | Reader → GitHub Pages: a caller pretends to be Reader | Authenticate every request at the boundary (OIDC, mTLS or a signed token). | unknown |
+| denial | GitHub Pages is flooded from outside | Limit the rate per caller, cap request size and set timeouts. | unknown |
+| spoofing | AI agent → GitHub Pages: a caller pretends to be AI agent | Authenticate every request at the boundary (OIDC, mTLS or a signed token). | unknown |
+| denial | GitHub Pages is flooded from outside | Limit the rate per caller, cap request size and set timeouts. | unknown |
+| spoofing | CI → GitHub Pages: a caller pretends to be CI | Authenticate every request at the boundary (OIDC, mTLS or a signed token). | mitigated |
+| tampering | CI → GitHub Pages: a message is changed on the way | Encrypt the connection with TLS and verify the certificate. | mitigated |
+| disclosure | CI → GitHub Pages: a message is read on the way | Encrypt the connection with TLS and verify the certificate. | mitigated |
+| tampering | Reader → GitHub Pages: a message is changed on the way | Encrypt the connection with TLS and verify the certificate. | mitigated |
+| disclosure | Reader → GitHub Pages: a message is read on the way | Encrypt the connection with TLS and verify the certificate. | mitigated |
+| tampering | AI agent → GitHub Pages: a message is changed on the way | Encrypt the connection with TLS and verify the certificate. | mitigated |
+| disclosure | AI agent → GitHub Pages: a message is read on the way | Encrypt the connection with TLS and verify the certificate. | mitigated |
 
 ## 9. Decisions
 
@@ -343,6 +424,9 @@ _Set `runs_on` on the containers to show where they run._
 | [Draw the fleet from the hub's registry, and leave the fleet graph to the hub](adr/0007-beside-the-fleet-graph.md) | accepted | 2026-12-23 |
 | [Let agents do everything a person can, under the same rules](adr/0008-agents-edit.md) | accepted | 2026-12-26 |
 | [Keep a design of every fleet repository here, linked from the fleet model](adr/0009-designs-of-the-fleet.md) | accepted | 2026-12-26 |
+| [Write the public site as static files from the core](adr/0010-static-public-site.md) | proposed | 2026-12-26 |
+| [Ask for a decision when a change of the design is hard to undo](adr/0011-designs-under-change-control.md) | proposed | 2026-12-26 |
+| [Make a repository's brief the first thing an agent reads](adr/0012-one-entry-for-agents.md) | proposed | 2026-12-26 |
 
 ## 10. Quality
 
@@ -353,6 +437,7 @@ _Set `runs_on` on the containers to show where they run._
 | performance | Somebody imports a repository of a thousand files. | The model is on the screen within 5 seconds. |
 | reliability | Two people, or a person and git, change the same model. | No save overwrites a version its author has not seen. |
 | interaction | A person uses the studio with a keyboard or a screen reader, in either theme. | No WCAG 2.2 AA violation that axe can find, on any page. |
+| security | A repository with internal documents, accepted findings and a token in a file gets a public site. | None of them is in any file of the site, and the build says what it left out. |
 
 ## 11. Risks and technical debt
 
@@ -372,3 +457,5 @@ _The checks found nothing above information level._
 | Code repositories | The systems being designed. Read, never executed. |
 | Model files | One *.arch.yml file per system, in git. |
 | Library | Frameworks, patterns and templates as Markdown, reference designs as models. |
+| GitHub Pages | Serves the public site: static files, for people and for agents. |
+| Reader | Wants to understand a repository without installing or running anything. |

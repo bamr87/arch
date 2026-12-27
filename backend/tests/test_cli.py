@@ -5,7 +5,7 @@ from conftest import REFERENCE, REPO
 from typer.testing import CliRunner
 
 from archstudio.cli import app
-from archstudio.store import loads
+from archstudio.store import dumps, loads
 
 SHOP = str(REFERENCE / "web-app.arch.yml")
 
@@ -120,3 +120,69 @@ def test_populate_makes_and_compares_designs(tmp_path):
     assert "made      a" in run("populate", str(fleet), str(hub)).output
     assert run("populate", str(fleet), str(hub), "--system", "a").exit_code == 0
     assert run("populate", str(fleet), str(hub), "--system", "zz").exit_code == 2
+
+
+def test_a_site_a_brief_and_an_answer_from_a_folder(tmp_path):
+    code = tmp_path / "till"
+    (code / "docs").mkdir(parents=True)
+    (code / "README.md").write_text("# Till\n\nTakes money.\n")
+    (code / "docs" / "shop.arch.yml").write_text((REFERENCE / "web-app.arch.yml").read_text())
+    out = tmp_path / "site"
+    r = run(
+        "site",
+        str(code),
+        "-o",
+        str(out),
+        "--url",
+        "https://acme.test/till/",
+        "--repo",
+        "acme/till",
+        "--date",
+        "2026-01-01",
+    )
+    assert r.exit_code == 0 and "pages" in r.stderr, r.output
+    assert (out / "assets" / "plex-sans.woff2").read_bytes().startswith(b"wOF2")
+    assert "https://github.com/acme/till" in (out / "index.html").read_text()
+    again = run("site", str(code), "-o", str(tmp_path / "b"), "--before", str(out))
+    assert again.exit_code == 0
+    assert json.loads((tmp_path / "b/api/v1/changes.json").read_text())["published"] == []
+    assert run("site", str(tmp_path / "nope")).exit_code == 2
+    assert "## Governance" in run("brief", str(code)).stdout
+    assert json.loads(run("brief", str(code), "--json").stdout)["technical"]
+    assert run("look-up", "doc:README.md", str(code)).stdout.endswith("Takes money.\n\n")
+    assert run("look-up", "zebra", str(code)).exit_code == 1
+
+
+def test_a_pipeline_stops_a_change_that_nothing_explains(tmp_path):
+    before, after = tmp_path / "a.arch.yml", tmp_path / "b.arch.yml"
+    text = (REFERENCE / "web-app.arch.yml").read_text()
+    model = loads(text)
+    model.operations.pop(0)
+    before.write_text(text)
+    after.write_text(dumps(model))
+    assert run("changes", str(before), str(after)).exit_code == 0
+    assert run("changes", str(before), str(after), "--require-decisions").exit_code == 1
+    assert run("changes", str(before), str(before), "--require-decisions").exit_code == 0
+    assert json.loads(run("changes", "-", str(after), "--json", input=text).stdout)["unexplained"]
+
+
+def test_two_versions_of_a_repository_are_compared_whatever_their_folders_are_called(tmp_path, monkeypatch):
+    text = (REFERENCE / "web-app.arch.yml").read_text()
+    model = loads(text)
+    model.operations.pop(0)
+    for folder, content in (("base", text), ("head", dumps(model))):
+        (tmp_path / folder / "docs").mkdir(parents=True)
+        (tmp_path / folder / "docs" / "till.arch.yml").write_text(content)
+        (tmp_path / folder / "docs" / "other.arch.yml").write_text(text)
+    old, new = str(tmp_path / "base"), str(tmp_path / "head")
+    r = run("changes", old, new)
+    assert r.exit_code == 0 and "docs/till.arch.yml" in r.stdout and "docs/other.arch.yml" not in r.stdout
+    assert run("changes", old, old).stdout == "No design changes.\n"
+    # Two designs, and neither has the name of the folder: a check that cannot tell must not pass.
+    assert run("changes", old, new, "--require-decisions").exit_code == 2
+    monkeypatch.setenv("GITHUB_REPOSITORY", "acme/till")
+    assert run("changes", old, new, "--require-decisions").exit_code == 1
+    monkeypatch.setenv("GITHUB_REPOSITORY", "acme/other")
+    assert run("changes", old, new, "--require-decisions").exit_code == 0
+    (tmp_path / "base" / "docs" / "till.arch.yml").unlink()
+    assert "docs/till.arch.yml is new" in run("changes", old, new).stdout

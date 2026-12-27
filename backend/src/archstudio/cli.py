@@ -10,18 +10,23 @@ import asyncio
 import json
 import os
 import sys
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Annotated, Any
 
 import typer
 from pydantic import TypeAdapter, ValidationError
 
-from . import __version__, checks
+from . import __version__, checks, publish
+from . import brief as briefs
+from . import changes as change
 from .config import settings
 from .edit import Edit, EditError, apply
 from .extract import EXTRACTORS, SourceTree, extract_path
 from .generate import GENERATORS, CannotGenerate, File, generate
+from .generate.site import Setting
 from .model import Model, ModelError, json_schema
+from .repository import design_in, designs_in
 from .store import SUFFIX, Workspace, dumps, loads
 
 app = typer.Typer(help=__doc__, no_args_is_help=True, add_completion=False, pretty_exceptions_enable=False)
@@ -260,6 +265,217 @@ def populate(
     raise typer.Exit(1 if any(r.state in ("differs", "missing") for r in rows) else 0)
 
 
+Before = Annotated[
+    Path | None, typer.Option("--before", help="A copy of the site as it is published now, to list what changed since.")
+]
+Out = Annotated[Path, typer.Option("--output", "-o", help="Folder to write to.")]
+Address = Annotated[str, typer.Option(help="Address the site will have, for its sitemap and for search engines.")]
+Docs = Annotated[str, typer.Option(help="`pages` shows every document. `links` lists them and leads to GitHub.")]
+Script = Annotated[
+    Path | None, typer.Option(help="mermaid.min.js, to draw the diagrams in documents. Without it they stay text.")
+]
+Day = Annotated[str, typer.Option(help="Date of this publication, for the list of changes.")]
+
+
+@dataclass
+class About:
+    """A repository on disk, with the landscape around it when there is one."""
+
+    subject: publish.Subject
+    landscape: Model | None
+    system: str
+
+
+def _about(
+    folder: Path,
+    design: Path | None = None,
+    landscape: Path | None = None,
+    system: str = "",
+    name: str = "",
+    repo: str = "",
+    live: str = "",
+) -> About:
+    if not folder.is_dir():
+        raise _fail(f"{folder} is not a folder")
+    tree = SourceTree(root=folder)
+    repo = repo or os.environ.get("GITHUB_REPOSITORY", "")
+    around = _read(landscape) if landscape else None
+    if around:
+        known = {e.id for e in around.elements}
+        if system and system not in known:
+            raise _fail(f"the landscape has no system called {system}. It has: {', '.join(sorted(known))}")
+        system = system or publish.system_of(around, name or tree.name, repo)
+    try:
+        if landscape and around and system and not design and not design_in(tree, name):
+            # A repository without a design of its own can have one next to the landscape.
+            own = next(e.design for e in around.elements if e.id == system)
+            beside = landscape.parent / f"{own}{SUFFIX}"
+            design = beside if own and beside.is_file() else None
+        s = publish.subject(tree, _read(design) if design else None, name=name, slug=repo, live=live)
+    except ModelError as e:
+        raise _fail("\n".join(f"the design in {folder}: {p.field}: {p.message}" for p in e.problems)) from e
+    return About(s, around, system)
+
+
+def _versions(before: Path, after: Path) -> tuple[dict[str, change.Changes], str]:
+    """What changed in each design, by its path in the repository, and which path is the repository's own design."""
+    if not (before.is_dir() and after.is_dir()):
+        return {"": change.changes(_read(before), _read(after))}, ""
+    old, new = SourceTree(root=before), SourceTree(root=after)
+    empty = Model(name="Nothing")
+    found = {
+        path: change.changes(*(_read(t / path) if (t / path).is_file() else empty for t in (before, after)))
+        for path in sorted({*designs_in(old), *designs_in(new)})
+        if old.read(path, 10_000_000) != new.read(path, 10_000_000)
+    }
+    return found, design_in(new, os.environ.get("GITHUB_REPOSITORY", "").partition("/")[2])
+
+
+def _write(files: dict[str, str | bytes], output: Path) -> None:
+    for path, content in files.items():
+        target = output / path
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(content if isinstance(content, bytes) else content.encode())
+    typer.echo(f"{output}: {sum(p.endswith('.html') for p in files)} pages, {len(files)} files", err=True)
+
+
+@app.command()
+def site(
+    folder: Annotated[Path, typer.Argument(help="The repository.")] = Path("."),
+    output: Out = Path("_site"),
+    design: Annotated[
+        Path | None, typer.Option(help="Its design. Found in the repository, or read from the code, when not said.")
+    ] = None,
+    url: Address = "",
+    home: Annotated[str, typer.Option(help="Address of the site this one is a part of, for a link back.")] = "",
+    documents: Docs = "pages",
+    landscape: Annotated[Path | None, typer.Option(help="A landscape, to show what is around this repository.")] = None,
+    system: Annotated[
+        str, typer.Option(help="Which system of the landscape this is. Found by name when not said.")
+    ] = "",
+    before: Before = None,
+    mermaid: Script = None,
+    name: Annotated[str, typer.Option(help="Name of the repository, when the folder has another.")] = "",
+    repo: Annotated[str, typer.Option(help="owner/name on GitHub, for links to files.")] = "",
+    live: Annotated[str, typer.Option(help="Where it runs, if it does.")] = "",
+    commit: Annotated[str, typer.Option(envvar="GITHUB_SHA", help="The commit this is built from.")] = "",
+    date: Day = "",
+) -> None:
+    """Make the public, read-only site of a repository: design, documents, decisions, governance and graph."""
+    if documents not in ("pages", "links"):
+        raise _fail("--documents is pages or links")
+    a = _about(folder, design, landscape, system, name, repo, live)
+    for w in a.subject.warnings:
+        typer.echo(f"warning: {w}", err=True)
+    setting = Setting(
+        url=url, home=home, documents=documents, commit=commit, landscape=a.landscape, system=a.system, date=date,
+        mermaid=mermaid.read_bytes() if mermaid else b"",
+    )  # fmt: skip
+    _write(publish.publish(a.subject, setting, before), output)
+    for x in setting.left_out:
+        typer.echo(f"left out, because the site is public: {x}", err=True)
+
+
+@app.command()
+def portfolio(
+    landscape: ModelFile,
+    folder: Annotated[
+        Path | None, typer.Argument(help="Where the systems' code is, with the registry that lists them.")
+    ] = None,
+    output: Out = Path("_site"),
+    url: Address = "",
+    documents: Docs = "links",
+    before: Before = None,
+    mermaid: Script = None,
+    commit: Annotated[str, typer.Option(envvar="GITHUB_SHA", help="The commit this is built from.")] = "",
+    date: Day = "",
+) -> None:
+    """Make the site of a landscape, with the site of each of its systems inside it."""
+    if folder and not folder.is_dir():
+        raise _fail(f"{folder} is not a folder")
+    model = _read(landscape)
+    beside = {p.name.removesuffix(SUFFIX): p for p in landscape.resolve().parent.glob(f"*{SUFFIX}")}
+    designs = {e.design: _read(beside[e.design]) for e in model.elements if e.design in beside and not e.external}
+    setting = Setting(
+        url=url, documents=documents, commit=commit, date=date, mermaid=mermaid.read_bytes() if mermaid else b""
+    )
+    files, warnings = publish.portfolio(
+        model, designs, publish.folders_of(model, folder) if folder else {}, setting, before
+    )
+    for w in warnings:
+        typer.echo(f"warning: {w}", err=True)
+    _write(files, output)
+
+
+@app.command()
+def brief(
+    folder: Annotated[Path, typer.Argument(help="The repository.")] = Path("."),
+    design: Annotated[Path | None, typer.Option(help="Its design, when it is not in the repository.")] = None,
+    landscape: Annotated[Path | None, typer.Option(help="A landscape, to say what is around this repository.")] = None,
+    system: Annotated[str, typer.Option(help="Which system of the landscape this is.")] = "",
+    as_json: Json = False,
+) -> None:
+    """Say what to know before working on a repository: technical, functional, contextual and governance."""
+    a = _about(folder, design, landscape, system)
+    b = publish.brief_of(a.subject, a.landscape, a.system)
+    if as_json:
+        _print(b.model_dump(exclude_defaults=True))
+    else:
+        typer.echo(briefs.text(b), nl=False)
+
+
+@app.command(name="look-up")
+def look_up(
+    query: Annotated[str, typer.Argument(help="Words, or the id of one thing, like part:api or doc:README.md.")],
+    folder: Annotated[Path, typer.Argument(help="The repository.")] = Path("."),
+    design: Annotated[Path | None, typer.Option(help="Its design, when it is not in the repository.")] = None,
+    as_json: Json = False,
+) -> None:
+    """Find what a repository has about something, and what that is tied to. Exits 1 when there is nothing."""
+    s = _about(folder, design).subject
+    found = publish.look_up(s.model, s.repository, query)
+    if as_json:
+        _print([x.model_dump(exclude_defaults=True) for x in found])
+    else:
+        for x in found:
+            typer.echo(f"{x.id}\n  {x.title}" + (f": {x.says}" if x.says else ""))
+            for how, ids in x.ties.items():
+                typer.echo(f"  {how}: {', '.join(ids[:8])}" + (f" and {len(ids) - 8} more" if len(ids) > 8 else ""))
+        if len(found) == 1:
+            typer.echo(f"\n{found[0].text}")
+    raise typer.Exit(0 if found else 1)
+
+
+@app.command()
+def changes(
+    before: Annotated[
+        Path, typer.Argument(help="The design as it was: a file, a repository, or - for standard input.")
+    ],
+    after: Annotated[Path, typer.Argument(help="The design as it is: a file, or the repository.")],
+    require_decisions: Annotated[
+        bool, typer.Option("--require-decisions", help="Exit 1 when a change that is hard to undo has no decision.")
+    ] = False,
+    as_json: Json = False,
+) -> None:
+    """Say what changed between two versions of a design, what it breaks, and which decisions explain it."""
+    found, own = _versions(before, after)
+    if as_json:
+        _print(found[""].model_dump() if "" in found else {k: v.model_dump() for k, v in found.items()})
+    else:
+        # A design nobody had before is one line. All of it is new, and the file itself says it better.
+        parts = [
+            change.report(x, f"What changes in {path or 'the architecture'}")
+            if not path or (before / path).is_file()
+            else f"## {path} is new\n"
+            for path, x in found.items()
+        ]
+        typer.echo("\n".join(parts) or "No design changes.\n", nl=False)
+    if require_decisions and after.is_dir() and not own and designs_in(SourceTree(root=after)):
+        raise _fail("none of the designs has the name of this repository, so it is unknown which one needs decisions")
+    judged = found.get(own) if not own or (before / own).is_file() else None
+    raise typer.Exit(1 if require_decisions and judged and judged.unexplained else 0)
+
+
 @app.command(name="format")
 def format_file(
     files: Annotated[list[Path], typer.Argument(help="Model files.")],
@@ -354,7 +570,7 @@ def _reference() -> str:
         "",
         "## MCP tools",
         "",
-        "All of them read. None saves a file.",
+        "`brief_repository` is where an agent starts. The tools that save say so, and are refused when the studio is read-only.",
         *table(["Tool", "What it does"], tools),
         "",
         "## Commands",
@@ -395,9 +611,25 @@ def serve(
 @app.command()
 def mcp(
     read_only: Annotated[bool, typer.Option("--read-only", help="Agents can look, and save nothing.")] = False,
+    repo: Annotated[
+        Path | None, typer.Option(help="Serve this one repository: its design, documents and code.")
+    ] = None,
+    landscape: Annotated[
+        Path | None, typer.Option(help="With --repo: a landscape, for what is around it, and for a design kept there.")
+    ] = None,
 ) -> None:
     """Run the MCP server on standard input and output, for AI agents. A running studio also has it at /mcp."""
     from .mcp_server import server
+
+    if repo:
+        if not repo.is_dir():
+            raise _fail(f"{repo} is not a folder")
+        root = repo.resolve()
+        found = design_in(SourceTree(root=root))
+        os.environ["ARCH_SOURCE_ROOTS"] = str(root)
+        folder = landscape.resolve().parent if landscape else (root / found).parent if found else root / "docs"
+        os.environ["ARCH_MODELS_DIR"] = str(folder)
+        settings.cache_clear()
 
     if read_only:
         os.environ["ARCH_READ_ONLY"] = "true"

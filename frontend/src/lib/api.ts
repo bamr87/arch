@@ -84,10 +84,16 @@ export const api = {
     post<Picture>('/pictures', { model, view }, signal),
   views: (model: Model, signal?: AbortSignal) => post<View[]>('/views', model, signal),
   checks: (model: Model, signal?: AbortSignal) => post<Full<S['Checked']>>('/checks', model, signal),
-  files: (model: Model, generator: string, options: Record<string, string>, signal?: AbortSignal) =>
-    post<{ files: GeneratedFile[] }>('/files', { model, generator, options }, signal),
-  archive: (model: Model, generator: string, options: Record<string, string>) =>
-    requestBlob(`${V1}/archives`, { method: 'POST', body: { model, generator, options } }),
+  /** `code` is the repository, for a generator that reads its documents too. */
+  files: (
+    model: Model,
+    generator: string,
+    options: Record<string, string>,
+    signal?: AbortSignal,
+    code: Code | null = null,
+  ) => post<{ files: GeneratedFile[] }>('/files', { model, generator, options, code }, signal),
+  archive: (model: Model, generator: string, options: Record<string, string>, code: Code | null = null) =>
+    requestBlob(`${V1}/archives`, { method: 'POST', body: { model, generator, options, code } }),
 
   folders: (path: string) => request<{ items: string[] }>(`${V1}/folders?path=${encodeURIComponent(path)}`),
   extract: (code: Code) => post<Extraction>('/extractions', code),

@@ -33,8 +33,9 @@ def test_every_generator_on_every_reference(path, id):
         assert "needs" in str(e)
         return
     assert first and first == files(model, id), "the same model gives the same files"
-    for name, content in first.items():
-        assert content.endswith("\n") and not name.startswith(("/", ".."))
+    for f in generate(model, id):
+        assert not f.path.startswith(("/", ".."))
+        assert f.content.endswith("\n") or f.data or f.path == ".nojekyll", f.path
 
 
 def test_unknown_options_are_refused(shop: Model):

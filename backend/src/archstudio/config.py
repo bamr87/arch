@@ -60,6 +60,14 @@ class Settings(BaseSettings):
                     return full
         raise NoFolder(f"'{path}' is not a folder this server may read")
 
+    def find(self, name: str) -> str:
+        """Where the code of a repository is, by its name: a source root, or a folder in one or in its `projects/`."""
+        for root in self.source_roots:
+            for path in (root, root / name, root / "projects" / name):
+                if path.name.lower() == name.lower() and path.is_dir():
+                    return "/".join((root.name, *path.relative_to(root).parts))
+        return ""
+
     def folders(self, path: str = "") -> list[str]:
         """The source roots, or the folders inside one, each as a path `folder` takes."""
         if not path.strip("/"):

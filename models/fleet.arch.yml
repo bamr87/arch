@@ -17,6 +17,8 @@ elements:
     url: https://github.com/bash-365/1984-bookstore
     source: _data/projects.yml
     design: 1984-bookstore
+    properties:
+      repo: bash-365/1984-bookstore
   - id: ai-world-view-github-io
     kind: system
     type: system
@@ -29,6 +31,8 @@ elements:
     url: https://ai-world-view.github.io/
     source: _data/projects.yml
     design: ai-world-view-github-io
+    properties:
+      repo: ai-world-view/ai-world-view.github.io
   - id: amrchy
     kind: system
     type: system
@@ -41,6 +45,8 @@ elements:
       - dev-tools
     url: https://github.com/bamr87/amrchy
     source: _data/projects.yml
+    properties:
+      repo: bamr87/amrchy
   - id: arch
     kind: system
     type: system
@@ -53,6 +59,8 @@ elements:
     url: https://github.com/bamr87/arch
     source: _data/projects.yml
     design: arch
+    properties:
+      repo: bamr87/arch
   - id: archify
     kind: system
     type: system
@@ -65,6 +73,8 @@ elements:
       - dev-tools
     url: https://tt-a1i.github.io/archify/
     source: _data/projects.yml
+    properties:
+      repo: tt-a1i/archify
   - id: bamr87-github-io
     kind: system
     type: system
@@ -77,6 +87,8 @@ elements:
     url: https://bamr87.github.io
     source: _data/projects.yml
     design: bamr87-github-io
+    properties:
+      repo: bamr87/bamr87.github.io
   - id: bash-365-apex
     kind: system
     type: system
@@ -89,6 +101,8 @@ elements:
     url: https://bash-365.com
     source: _data/projects.yml
     design: bash-365-apex
+    properties:
+      repo: bash-365/bash-365-apex
   - id: bash-365-com
     kind: system
     type: system
@@ -101,6 +115,8 @@ elements:
     url: https://www.bash-365.com/
     source: _data/projects.yml
     design: bash-365-com
+    properties:
+      repo: bash-365/bash-365.com
   - id: bashcrawl
     kind: system
     type: system
@@ -113,6 +129,8 @@ elements:
     url: https://bamr87.github.io/bashcrawl/
     source: _data/projects.yml
     design: bashcrawl
+    properties:
+      repo: bamr87/bashcrawl
   - id: bashos
     kind: system
     type: system
@@ -125,6 +143,8 @@ elements:
     url: https://github.com/bash-365/bashos
     source: _data/projects.yml
     design: bashos
+    properties:
+      repo: bash-365/bashos
   - id: csv-vscoode
     kind: system
     type: system
@@ -137,6 +157,8 @@ elements:
       - dev-tools
     url: https://apps.bash-365.com/csv-vscode/
     source: _data/projects.yml
+    properties:
+      repo: bash-365/csv-vscoode
   - id: cv-pro
     kind: system
     type: system
@@ -149,6 +171,8 @@ elements:
     url: https://github.com/bamr87/cv-pro
     source: _data/projects.yml
     design: cv-pro
+    properties:
+      repo: bamr87/cv-pro
   - id: djangoerp
     kind: system
     type: system
@@ -161,6 +185,8 @@ elements:
     url: https://github.com/bash-365/djangoerp
     source: _data/projects.yml
     design: djangoerp
+    properties:
+      repo: bash-365/djangoerp
   - id: dot-github
     kind: system
     type: system
@@ -173,6 +199,8 @@ elements:
     url: https://github.com/bamr87/.github
     source: _data/projects.yml
     design: dot-github
+    properties:
+      repo: bamr87/.github
   - id: email
     kind: system
     type: system
@@ -185,6 +213,8 @@ elements:
     url: https://github.com/bamr87/email
     source: _data/projects.yml
     design: email
+    properties:
+      repo: bamr87/email
   - id: fleet-infra
     kind: system
     type: system
@@ -197,6 +227,8 @@ elements:
     url: https://github.com/bamr87/fleet-infra
     source: _data/projects.yml
     design: fleet-infra
+    properties:
+      repo: bamr87/fleet-infra
   - id: fleet-mobile
     kind: system
     type: system
@@ -208,6 +240,8 @@ elements:
     url: https://github.com/bamr87/fleet-mobile
     source: _data/projects.yml
     design: fleet-mobile
+    properties:
+      repo: bamr87/fleet-mobile
   - id: fredgar-ai
     kind: system
     type: system
@@ -220,6 +254,8 @@ elements:
     url: https://bamr87.github.io/fredgar-ai/
     source: _data/projects.yml
     design: fredgar-ai
+    properties:
+      repo: bamr87/fredgar-ai
   - id: githubai
     kind: system
     type: system
@@ -232,6 +268,8 @@ elements:
     url: https://github.com/bamr87/githubai
     source: _data/projects.yml
     design: githubai
+    properties:
+      repo: bamr87/githubai
   - id: gitorio
     kind: system
     type: system
@@ -244,6 +282,8 @@ elements:
     url: https://bamr87.github.io/gitorio/
     source: _data/projects.yml
     design: gitorio
+    properties:
+      repo: bamr87/gitorio
   - id: godotgo
     kind: system
     type: system
@@ -256,6 +296,8 @@ elements:
     url: https://github.com/bamr87/godotgo
     source: _data/projects.yml
     design: godotgo
+    properties:
+      repo: bamr87/godotgo
   - id: hub
     kind: system
     type: system
@@ -263,6 +305,8 @@ elements:
     description: 'The hub: registry, shared standards, control plane and the Harness Console.'
     source: _data/projects.yml
     design: hub
+    properties:
+      repo: bamr87/bamr87
   - id: it-journey
     kind: system
     type: system
@@ -275,6 +319,8 @@ elements:
     url: https://it-journey.dev
     source: _data/projects.yml
     design: it-journey
+    properties:
+      repo: bamr87/it-journey
   - id: kvlite
     kind: system
     type: system
@@ -286,6 +332,8 @@ elements:
     url: https://github.com/bamr87/kvlite
     source: _data/projects.yml
     design: kvlite
+    properties:
+      repo: bamr87/kvlite
   - id: label-studio
     kind: system
     type: system
@@ -298,6 +346,8 @@ elements:
     url: https://github.com/bash-365/label-studio
     source: _data/projects.yml
     design: label-studio
+    properties:
+      repo: bash-365/label-studio
   - id: law-ai
     kind: system
     type: system
@@ -311,6 +361,8 @@ elements:
     url: https://bamr87.github.io/law-ai/
     source: _data/projects.yml
     design: law-ai
+    properties:
+      repo: bamr87/law-ai
   - id: lifehacker-dev
     kind: system
     type: system
@@ -323,6 +375,8 @@ elements:
     url: https://lifehacker.dev
     source: _data/projects.yml
     design: lifehacker-dev
+    properties:
+      repo: bamr87/lifehacker.dev
   - id: model-plane
     kind: system
     type: system
@@ -336,6 +390,8 @@ elements:
     url: https://github.com/bamr87/model-plane
     source: _data/projects.yml
     design: model-plane
+    properties:
+      repo: bamr87/model-plane
   - id: netprobe
     kind: system
     type: system
@@ -348,6 +404,8 @@ elements:
     url: https://github.com/bamr87/netprobe
     source: _data/projects.yml
     design: netprobe
+    properties:
+      repo: bamr87/netprobe
   - id: ocrmd
     kind: system
     type: system
@@ -360,6 +418,8 @@ elements:
     url: https://github.com/bamr87/ocrmd
     source: _data/projects.yml
     design: ocrmd
+    properties:
+      repo: bamr87/ocrmd
   - id: outbox
     kind: system
     type: system
@@ -372,6 +432,8 @@ elements:
     url: https://github.com/bamr87/outbox
     source: _data/projects.yml
     design: outbox
+    properties:
+      repo: bamr87/outbox
   - id: posthog-xe
     kind: system
     type: system
@@ -385,6 +447,8 @@ elements:
     url: https://github.com/bash-365/posthog-xe
     source: _data/projects.yml
     design: posthog-xe
+    properties:
+      repo: bash-365/posthog-xe
   - id: ragio-ai
     kind: system
     type: system
@@ -397,6 +461,8 @@ elements:
     url: https://github.com/bamr87/ragio-ai
     source: _data/projects.yml
     design: ragio-ai
+    properties:
+      repo: bamr87/ragio-ai
   - id: readme
     kind: system
     type: system
@@ -409,6 +475,8 @@ elements:
     url: https://bamr87.github.io/README/
     source: _data/projects.yml
     design: readme
+    properties:
+      repo: bamr87/README
   - id: recon-engine
     kind: system
     type: system
@@ -422,6 +490,8 @@ elements:
     url: https://github.com/bamr87/recon-engine
     source: _data/projects.yml
     design: recon-engine
+    properties:
+      repo: bamr87/recon-engine
   - id: rewind-arcade
     kind: system
     type: system
@@ -434,6 +504,8 @@ elements:
     url: https://bamr87.github.io/rewind-arcade/
     source: _data/projects.yml
     design: rewind-arcade
+    properties:
+      repo: bamr87/rewind-arcade
   - id: ryuoctl
     kind: system
     type: system
@@ -446,6 +518,8 @@ elements:
     url: https://github.com/bamr87/ryuoctl
     source: _data/projects.yml
     design: ryuoctl
+    properties:
+      repo: bamr87/ryuoctl
   - id: schema
     kind: system
     type: system
@@ -458,6 +532,8 @@ elements:
     url: https://github.com/bamr87/SCHEMA
     source: _data/projects.yml
     design: schema
+    properties:
+      repo: bamr87/SCHEMA
   - id: scripts
     kind: system
     type: system
@@ -470,6 +546,8 @@ elements:
     url: https://github.com/bamr87/scripts
     source: _data/projects.yml
     design: scripts
+    properties:
+      repo: bamr87/scripts
   - id: sec-lab
     kind: system
     type: system
@@ -482,6 +560,8 @@ elements:
     url: https://github.com/bamr87/sec-lab
     source: _data/projects.yml
     design: sec-lab
+    properties:
+      repo: bamr87/sec-lab
   - id: skills
     kind: system
     type: system
@@ -494,6 +574,8 @@ elements:
     url: https://github.com/microsoft/skills
     source: _data/projects.yml
     design: skills
+    properties:
+      repo: microsoft/skills
   - id: vs-sonic-pi
     kind: system
     type: system
@@ -506,6 +588,8 @@ elements:
     url: https://github.com/bamr87/vs-sonic-pi
     source: _data/projects.yml
     design: vs-sonic-pi
+    properties:
+      repo: bamr87/vs-sonic-pi
   - id: year-of-ai-github-io
     kind: system
     type: system
@@ -518,6 +602,8 @@ elements:
     url: https://year-of-ai.github.io/
     source: _data/projects.yml
     design: year-of-ai-github-io
+    properties:
+      repo: year-of-ai/year-of-ai.github.io
   - id: zer0-cms
     kind: system
     type: system
@@ -531,6 +617,8 @@ elements:
     url: https://github.com/bamr87/zer0-CMS
     source: _data/projects.yml
     design: zer0-cms
+    properties:
+      repo: bamr87/zer0-CMS
   - id: zer0-id
     kind: system
     type: system
@@ -542,6 +630,8 @@ elements:
     url: https://github.com/bamr87/zer0-id
     source: _data/projects.yml
     design: zer0-id
+    properties:
+      repo: bamr87/zer0-id
   - id: zer0-mistakes
     kind: system
     type: system
@@ -554,6 +644,8 @@ elements:
     url: https://zer0-mistakes.com
     source: _data/projects.yml
     design: zer0-mistakes
+    properties:
+      repo: bamr87/zer0-mistakes
 relations:
   - from: 1984-bookstore
     to: hub
@@ -924,3 +1016,25 @@ decisions:
       `archstudio drift` later.
     consequences: A design is wrong for a week at most. A person still has to describe what is new, because 
       the code does not say what a part is for. The job needs a token that may open a pull request here.
+  - id: architecture-site-by-default
+    title: Give every public repository an architecture site, like its docs
+    date: '2026-12-26'
+    context: Every repository has a public GitHub Pages site for its documentation. How the repository is 
+      built, what it takes from others, which decisions hold and what is waiting is spread over files, or is 
+      written in this repository only. The hub's constitution (§ 14) allows one site per repository, built 
+      with the zer0 theme alone, and UPS-OPS-40 allows one Pages surface.
+    options:
+      - A folder `/architecture/` inside the site a repository has, written by arch's action in the same 
+        build. A repository without a site gets the architecture site as its site.
+      - One portfolio on the hub's site, built from the designs here, and nothing in the repositories.
+      - A second site for each repository.
+    decision: "Add the action to the hub's Pages kit, so that a repository gets `/architecture/` with its next fan-out,
+      and keep the hub's list of repositories as the index that links to them. Amend § 14 to allow a folder of static
+      files from arch beside the theme's pages. Private repositories get none: the action refuses them."
+    consequences: 'Each repository gets drawings, documents, graph, decisions, governance and an entry for agents
+      at one known address. A document is then on two pages of a site that shows its documents already, so there
+      the architecture part only links to them (`documents: links`). The maintainer has to amend the constitution,
+      and to switch Pages on where it is off.'
+    elements:
+      - hub
+      - arch

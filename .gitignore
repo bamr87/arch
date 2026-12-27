@@ -25,6 +25,7 @@ playwright-report/
 # build outputs
 dist/
 build/
+_site/
 
 # OpenTofu working files
 .terraform/
