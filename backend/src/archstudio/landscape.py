@@ -28,6 +28,22 @@ class Design(BaseModel):
     warnings: list[str] = Field(default_factory=list)
 
 
+def places(landscape: Model, found: Extraction, root: Path) -> dict[str, str]:
+    """The folder with the code of each system, from `root`, by the system's id. It can be missing, empty or outside.
+
+    The registry says where that is. A system that it does not list, or a landscape without a registry, has its
+    code in a folder with the name of its repository.
+    """
+    same = matches(landscape, found.model)
+    known = {e.id for e in landscape.elements}
+    out = {id: place for place, key in found.folders.items() if (id := same.get(key) or "") in known}
+    for e in landscape.elements:
+        name = str(e.properties.get("repo", "")).rpartition("/")[2]
+        if e.kind == "system" and not e.external and e.id not in out and name and (root / name).is_dir():
+            out[e.id] = name
+    return out
+
+
 def populate(
     space: Workspace,
     landscape: str,
@@ -49,16 +65,17 @@ def populate(
     same = matches(model, found.model)
     by_id = {e.id: e for e in model.elements}
     # `owner/name` of a repository to the design of the system it is.
-    repos = {str(e.properties.get("repo", "")).lower(): same.get(e.id) or e.id for e in found.model.elements}
+    own = [e for e in found.model.elements if not e.external]
+    repos = {str(e.properties.get("repo", "")).lower(): same.get(e.id) or e.id for e in own}
     if unknown := set(systems) - set(by_id):
         raise ValueError(f"the landscape has no system called {', '.join(sorted(unknown))}")
 
     out: list[Design] = []
     have = set(space.ids())
-    for folder, key in sorted(found.folders.items(), key=lambda x: x[1]):
-        system = by_id.get(same.get(key) or "")
-        if system is None or (systems and system.id not in systems):
+    for id, folder in sorted(places(model, found, root).items()):
+        if systems and id not in systems:
             continue
+        system = by_id[id]
         row = _one(space, model, system, root / folder, repos, have, root, take=take, dry_run=dry_run)
         out.append(row.model_copy(update={"folder": folder}))
         if (id := system.design or system.id) in have:

@@ -5,8 +5,9 @@ from __future__ import annotations
 import fnmatch
 import os
 import re
-from collections.abc import Iterable, Iterator
+from collections.abc import Callable, Iterable, Iterator
 from contextlib import contextmanager
+from functools import cache
 from pathlib import Path, PurePosixPath
 from typing import Any
 
@@ -28,10 +29,69 @@ MAX_FILES = 20_000
 NAME = 120  # the longest name the model takes
 
 
+@cache
+def _any(patterns: tuple[str, ...]) -> Callable[[str], object] | None:
+    return re.compile("|".join(map(fnmatch.translate, patterns))).match if patterns else None
+
+
+class Ignore:
+    """One `.gitignore`: the last line that matches decides, and `!` takes a path back in."""
+
+    def __init__(self, place: str, text: str):
+        self.place = place
+        self.rules: list[tuple[re.Pattern[str], bool, bool]] = []
+        for line in text.splitlines():
+            x = re.sub(r"(?<!\\)\s+$", "", line)
+            if not x or x.startswith("#"):
+                continue
+            back, x = x.startswith("!"), x.removeprefix("!")
+            folder, x = x.endswith("/"), x.rstrip("/")
+            start = "" if "/" in x else "(?:.*/)?"  # a slash ties a pattern to the folder of the file
+            if x:
+                self.rules.append((re.compile(start + _shape(x.lstrip("/"))), folder, not back))
+        self.any = re.compile("|".join(f"(?:{r.pattern})" for r, _, _ in self.rules)) if self.rules else None
+
+    def says(self, path: str) -> bool | None:
+        """Whether a path is ignored, or None when no line is about it. A folder ends in a slash."""
+        x = path.removeprefix(self.place)
+        name = x.rstrip("/")
+        if self.any is None or not self.any.fullmatch(name):
+            return None
+        return next(
+            (out for r, folder, out in reversed(self.rules) if (x != name or not folder) and r.fullmatch(name)), None
+        )
+
+
+def _shape(pattern: str) -> str:
+    """A pattern of git as a regular expression: a star stops at a slash, and two of them do not."""
+    out = ""
+    for x in re.findall(r"^\*\*/|/\*\*/|/\*\*$|\*+|\?|\[[!^]?\]?[^\]]*\]|\\.|.", pattern):
+        if x in ("**/", "/**/"):
+            out += "(?:.*/)?" if x == "**/" else "/(?:.*/)?"
+        elif x == "/**":
+            out += "/.*"
+        elif x[0] == "*":
+            out += "[^/]*"
+        elif x == "?":
+            out += "[^/]"
+        elif x[0] == "[" and len(x) > 2:
+            out += "[" + re.sub(r"^[!^]", "^", x[1:-1]).replace("[", r"\[") + "]"
+        else:
+            out += re.escape(x[1:] if len(x) == 2 and x[0] == "\\" else x)
+    return out
+
+
+def _ignored(held: list[Ignore], path: str) -> bool:
+    """The file nearest to the path decides."""
+    return next((said for x in reversed(held) if (said := x.says(path)) is not None), False)
+
+
 class SourceTree:
     """Read-only text files by relative path, from a folder or from an upload.
 
-    A folder is walked without following symlinks, and nothing outside it is ever opened.
+    A folder is walked without following symlinks, and nothing outside it is ever opened. What git ignores is
+    not part of a repository: a laptop then reads the same files as CI, and nobody's notes end up on a site.
+    `.archignore` lists, in the same way, what is in a repository and not a part of its design.
     """
 
     def __init__(self, root: Path | None = None, files: dict[str, str] | None = None):
@@ -51,24 +111,34 @@ class SourceTree:
 
     def _walk(self, root: Path) -> list[str]:
         out: list[str] = []
+        rules: dict[str, list[Ignore]] = {}
         for folder, dirs, names in os.walk(root, followlinks=False):
             here = Path(folder)
+            place = "" if here == root else f"{here.relative_to(root).as_posix()}/"
+            above = rules.get(place.rstrip("/").rpartition("/")[0], []) if place else []
+            said = "\n".join(self.read(place + n) for n in (".gitignore", ".archignore") if n in names)
+            own = Ignore(place, said) if said else None
+            rules[place.rstrip("/")] = held = [*above, own] if own else above
             # A nested repository is somebody else's code: model it from its own root.
-            dirs[:] = sorted(d for d in dirs if d not in SKIP_DIRS and not (here / d / ".git").exists())
+            dirs[:] = sorted(
+                d
+                for d in dirs
+                if d not in SKIP_DIRS and not _ignored(held, f"{place}{d}/") and not (here / d / ".git").exists()
+            )
             for n in sorted(names):
+                if n == ".git" or _ignored(held, place + n):
+                    continue
                 if len(out) >= MAX_FILES:
                     self.truncated = True
                     return out
-                out.append((here / n).relative_to(root).as_posix())
+                out.append(place + n)
         return out
 
     def glob(self, *patterns: str) -> list[str]:
         """Paths whose file name, or whole path when the pattern has a slash, matches."""
-        return [
-            p
-            for p in self.paths()
-            if any(fnmatch.fnmatch(p if "/" in x else p.rsplit("/", 1)[-1], x) for x in patterns)
-        ]
+        whole = _any(tuple(x for x in patterns if "/" in x))
+        name = _any(tuple(x for x in patterns if "/" not in x))
+        return [p for p in self.paths() if (name and name(p.rsplit("/", 1)[-1])) or (whole and whole(p))]
 
     def read(self, path: str, limit: int = MAX_FILE) -> str:
         """The text of a file, or an empty string when it is missing, binary, linked out or too big."""
@@ -81,6 +151,18 @@ class SourceTree:
             return full.read_text(encoding="utf-8")
         except (OSError, UnicodeDecodeError):
             return ""
+
+    def data(self, path: str, limit: int = MAX_FILE) -> bytes:
+        """The bytes of a file, under the same rules. An upload holds text only."""
+        if self.root is None:
+            return self._files.get(path, "").encode()
+        full = self.root / path
+        try:
+            if full.is_symlink() or not full.resolve().is_relative_to(self.root) or full.stat().st_size > limit:
+                return b""
+            return full.read_bytes()
+        except OSError:
+            return b""
 
     def folders(self, path: str) -> list[str]:
         """Names of the folders directly inside a path, without walking the whole tree."""

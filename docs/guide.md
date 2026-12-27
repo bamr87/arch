@@ -36,7 +36,55 @@ When the code is right, `archstudio drift docs/shop.arch.yml . --take` writes it
 
 Decision records count too, once the design has any decisions: a new record is undocumented, a deleted one is missing, and one that was accepted or superseded since is different. A decision made in the design itself is never missed in the code. A design without data, endpoints or the parts of a container isn't told about them by `drift` until it has some, so a picture of the containers alone stays quiet. The designs of a [landscape](#many-systems-at-once) are meant to be whole, and are told about all of it.
 
-If the repository has code the design should not cover, name the sources that matter: `archstudio drift docs/shop.arch.yml . --only compose --only python`.
+If the repository has code the design should not cover, list it in a file `.archignore`, with the patterns that `.gitignore` has. Or name the sources that matter: `archstudio drift docs/shop.arch.yml . --only compose --only python`.
+
+## Control what changes
+
+`drift` compares a design with code. `changes` compares a design with itself, before and after:
+
+```bash
+git show main:docs/shop.arch.yml | archstudio changes - docs/shop.arch.yml
+```
+
+It sorts what it finds into what breaks for others, what changes the shape of the system, and details. A change that is hard to undo needs a decision that says why: a container or an outside system that comes or goes, another technology, data or an operation that goes away, a trust zone that opens, a rule that is loosened. Add the decision in the same change, name the elements it is about, and give it the status `proposed`. A person accepts it.
+
+With two folders instead of two files it compares every design in them. `--require-decisions` exits 1 while a change of the repository's own design has no decision. The [workflow for the public site](#publish-a-site) does this on every pull request: the summary of its run has the report, and `require-decisions: true` makes it a check that has to pass.
+
+## Publish a site
+
+`archstudio site . -o _site` writes a folder of static pages about the repository. Open `_site/index.html` to look at it; it needs no server.
+
+| Page | What is on it |
+| --- | --- |
+| Overview | What it is, for whom, in which state, and where to go next |
+| Architecture, Data, Flows, API | Every view as a drawing whose boxes open, and a page for every part with its connections, code and decisions |
+| Features | What `features/features.yml` lists, with the parts and documents of each |
+| Documents | Every Markdown file, with what it links to and what links to it |
+| Graph | All of the above as one graph to move through, and as lists |
+| Decisions | Each with its context, options and consequences |
+| Governance | The rules a program checks, the decisions that wait, who reviews what, how to change something, and everything that was published before |
+| About | Facts, where to find the standing pages, and how complete the repository is |
+| For agents | The brief, the data files, and how to connect the MCP server |
+| Site map | Every page, for people. `sitemap.xml` has them for search engines |
+
+**What it is made from.** The design is the `*.arch.yml` file with the repository's name, or the only one there is. Without a file it is read from the code, and the site says so. Everything else comes from files the repository has anyway.
+
+**On its own.** The [README](../README.md#a-public-site-for-a-repository) has the workflow. It takes three inputs: `design` for a design it can't find by itself, `documents: links` to list documents and lead to GitHub, and `require-decisions`. The version of arch that does the work is the one after the `@`. Until GitHub Pages is on, it says so and publishes nothing.
+
+**As a part of a site you have.** A repository has one GitHub Pages site. When it is taken, let the action write a folder of that site before the build is uploaded:
+
+```yaml
+- uses: bamr87/arch@main
+  with:
+    output: _site/architecture
+    url: https://owner.github.io/name/architecture/
+    home: ../index.html
+    documents: links   # when the site shows the documents already
+```
+
+**What stays off it.** The site is for everybody, and a repository also holds things that aren't. Findings about security, threats, the reasons a finding was accepted, and settings are left out, and the Governance page says that they were. So is a document that has `site: exclude`, `audience: internal`, `status: draft`, `published: false` or `draft: true` at its top, one that `.siteignore` lists, one that git ignores, and one with something in it that looks like a key. The action refuses a repository that isn't public. Read the site once before you publish it: nothing can tell a secret that is written in plain words. The first 600 documents are read, and a warning says how many were not.
+
+**For many systems.** `archstudio portfolio models/fleet.arch.yml ~/bamr87 -o _site` makes the site of a landscape, with a list of its systems and the site of each one inside. Only a system with a design gets a site, because nothing in a folder says whether its repository is public.
 
 ## Many systems at once
 
@@ -55,6 +103,33 @@ In the studio, the landscape's **Systems** page does the same. It lists each sys
 
 The code can't say who uses a system, what must be kept private, or what should change. Add that by hand or [with an agent](#work-with-an-agent). Something you would change goes in as a decision with the status `proposed`: the list of models counts them, and `archstudio proposals models/*.arch.yml` prints all of them.
 
+## Set it up for another owner
+
+An organization, or another person, gets their own arch from a fork. Everything of theirs is in one folder, `instance/`, which this repository doesn't have. The rest of the fork stays as it is here, so an update is GitHub's **Sync fork** and never a conflict.
+
+1. Fork this repository, and switch on Actions in the fork.
+2. On a branch of the fork, run `tools/check.sh setup` and then `tools/instance.sh new OWNER`. It reads the registry in `OWNER/.github`, brings the code of the repositories that it lists into `instance/code/`, which git ignores, and writes a landscape, a design for each repository, and their documents.
+3. Read what it made, because the fork is as public as the repositories are. Add what the code can't say, and run `tools/instance.sh docs`.
+4. Merge it, and choose GitHub Actions as the source under Settings, Pages. The fork's site is then a site about all the repositories, with the site of each one inside. It is built again after every change in the fork, and once a week.
+
+| In `instance/` | |
+| --- | --- |
+| `models/fleet.arch.yml` | The landscape. The studio, the command line and agents in this checkout open this folder instead of `models/` |
+| `models/*.arch.yml` | A design for each repository |
+| `docs/` | The landscape as a document, with its decisions and diagrams, and a folder with the same for each repository |
+
+The registry is `_data/projects.yml`: a list with a `name` and a `repo_url` for each repository, and if you like a `description`, `stack`, `category`, `status` and `live_url`. Beside it, `_data/fleet.yml` says whose repositories they are:
+
+```yaml
+hub:
+  repo: shop-org/.github
+  owners: [shop-org]
+```
+
+A repository that the registry doesn't list can be added to the landscape by hand. Its property `repo`, as `owner/name`, is where its code comes from. The code is read without your credentials, so a private repository is never in it.
+
+`tools/instance.sh refresh` later reads everything again: it says where a design and the code differ, and makes the designs that are missing. `ARCH_CODE_DIR=~/code tools/instance.sh refresh` reads clones that you have already, and changes nothing in them. A repository of the owner calls the fork's workflow, `OWNER/arch/.github/workflows/architecture.yml@main`, and its site then knows the systems around it.
+
 ## Rules of your own
 
 A constraint is part of the model and is checked with the built-in rules:
@@ -71,7 +146,21 @@ A selector matches on `id`, `kind`, `type`, `tag`, `zone` or `under` (anything i
 
 ## Work with an agent
 
-Connect it to the studio you have open:
+In one repository, this is where an agent starts:
+
+```bash
+claude mcp add arch -- archstudio mcp --repo .
+```
+
+`brief_repository` tells it what to know before it changes anything, from four sides: technical, functional, contextual and governance. `look_up` finds what the repository has about a question, or gives one part, document or decision in full with what it is tied to. `review_changes` says what its change breaks and which decision is missing, before it asks for a review. Put this into `.mcp.json` of the repository, and every session has it:
+
+```json
+{ "mcpServers": { "arch": { "command": "archstudio", "args": ["mcp", "--repo", "."] } } }
+```
+
+With `--landscape ../arch/models/fleet.arch.yml`, the brief also says what is around the repository, and a repository without a design of its own uses the one that is kept there.
+
+To work on designs in the studio, connect it to the one you have open:
 
 ```bash
 claude mcp add --transport http arch http://127.0.0.1:8121/mcp

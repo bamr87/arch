@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import re
 from collections.abc import Callable
 from pathlib import Path
 
@@ -12,7 +11,7 @@ from ..model import Model, find_problems
 from ..views import default_views
 from . import code, infra, stacks
 from .common import Builder, SourceTree, summary
-from .fleet import fleet
+from .fleet import fleet, hub_in
 from .mermaid import mermaid
 from .records import records
 
@@ -185,7 +184,7 @@ EXTRACTORS: dict[str, tuple[Extractor, Callable[[Builder], None]]] = {
             Extractor(
                 id="fleet",
                 title="Fleet registry",
-                reads="_data/projects.yml and each repo's manifests",
+                reads="_data/projects.yml and _data/fleet.yml of a hub, and each repo's manifests",
                 finds="every repo, and what it takes from the others",
             ),
             fleet,
@@ -206,8 +205,7 @@ def extract(tree: SourceTree, name: str = "", only: list[str] | None = None) -> 
     """Read a source tree into a model. A hub registry is a landscape, so it is read on its own."""
     b = Builder(name or tree.name, tree)
     if only is None:
-        hub = re.search(r"\bsubmodule_path\s*:", tree.read("_data/projects.yml"))
-        only = ["fleet"] if hub else [k for k in EXTRACTORS if k != "fleet"]
+        only = ["fleet"] if hub_in(tree) is not None else [k for k in EXTRACTORS if k != "fleet"]
     used: list[str] = []
     for key, (_, run) in EXTRACTORS.items():
         if key in only:

@@ -153,6 +153,31 @@ test('data, operations and flows feed what is generated', async ({ page, id }) =
   expect((await file).suggestedFilename()).toBe('openapi.zip');
 });
 
+test('a public site is made from a design and its repository, and can be walked through', async ({
+  page,
+  id,
+}) => {
+  await page.goto(`/m/${id}/generate`);
+  await page.getByRole('button', { name: 'Public site' }).click();
+  const preview = page.frameLocator('iframe[title^="Preview of"]');
+  await page.getByRole('button', { name: 'index.html', exact: true }).click();
+  await expect(preview.getByRole('heading', { level: 1, name: `Shop ${id}` })).toBeVisible();
+  await expect(page.getByRole('button', { name: /^documents\// })).toHaveCount(0);
+
+  await page.getByRole('button', { name: 'Add its repository' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'code', exact: true }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'shop', exact: true }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Done' }).click();
+  await expect(page.getByRole('button', { name: 'documents/README.html' })).toBeVisible();
+  await preview.getByRole('link', { name: 'Governance' }).first().click();
+  await expect(page.getByRole('region', { name: 'governance.html' })).toBeVisible();
+  await expect(preview.getByRole('heading', { level: 1, name: 'Governance' })).toBeVisible();
+
+  await page.getByLabel('Address it will have').fill('https://acme.test/shop/');
+  await page.getByLabel('Address it will have').press('Enter');
+  await expect(page.getByRole('button', { name: 'sitemap.xml' })).toBeVisible();
+});
+
 test('a finding is shown, accepted with a reason, and reopened', async ({ page, id }) => {
   await openView(page, id);
   await box(page, 'Shop database').click();

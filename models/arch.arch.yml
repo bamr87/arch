@@ -293,6 +293,81 @@ elements:
     technology: Python
     parent: archstudio
     source: backend/src/archstudio/landscape.py
+  - id: archstudio-brief
+    kind: component
+    type: module
+    name: brief
+    description: 'What to know before working on a repository, from four sides: technical, functional, contextual
+      and governance.'
+    technology: Python
+    parent: archstudio
+    tags:
+      - core
+    source: backend/src/archstudio/brief.py
+  - id: archstudio-changes
+    kind: component
+    type: module
+    name: changes
+    description: 'Change control: what differs between two versions of a design, what that breaks, and which decision
+      says why.'
+    technology: Python
+    parent: archstudio
+    tags:
+      - core
+    source: backend/src/archstudio/changes.py
+  - id: archstudio-graph
+    kind: component
+    type: module
+    name: graph
+    description: One graph of parts, data, flows, features, decisions and documents, with what ties them.
+    technology: Python
+    parent: archstudio
+    tags:
+      - core
+    source: backend/src/archstudio/graph.py
+  - id: archstudio-publish
+    kind: component
+    type: module
+    name: publish
+    description: Brings a repository's design, documents and history together, for its public site and for an 
+      agent's question.
+    technology: Python
+    parent: archstudio
+    tags:
+      - core
+    source: backend/src/archstudio/publish.py
+  - id: archstudio-repository
+    kind: component
+    type: module
+    name: repository
+    description: 'Reads what a repository says about itself: documents, features, owners, license and standing pages.
+      Keeps back what is not for the public.'
+    technology: Python
+    parent: archstudio
+    tags:
+      - core
+    source: backend/src/archstudio/repository.py
+  - id: wf-architecture
+    kind: component
+    type: pipeline
+    name: Architecture
+    description: Says in a pull request what changes in the design, and publishes the site of the main branch.
+      Other repositories call it too.
+    parent: ci
+    source: .github/workflows/architecture.yml
+  - id: github-pages
+    kind: system
+    type: system
+    name: GitHub Pages
+    description: 'Serves the public site: static files, for people and for agents.'
+    external: true
+    zone: public
+  - id: reader
+    kind: person
+    type: user
+    name: Reader
+    description: Wants to understand a repository without installing or running anything.
+    zone: public
 relations:
   - from: arch-web-main
     to: arch-web-lib
@@ -601,6 +676,160 @@ relations:
     to: archstudio-landscape
     kind: depends
     source: backend/src/archstudio/app.py
+  - from: ci
+    to: github-pages
+    kind: writes
+    label: publishes the site
+    technology: HTTPS
+    encrypted: true
+    authenticated: true
+  - from: reader
+    to: github-pages
+    label: reads the site
+    technology: HTTPS
+    encrypted: true
+  - from: agent
+    to: github-pages
+    kind: reads
+    label: reads the site as data
+    technology: HTTPS
+    encrypted: true
+  - from: archstudio-app
+    to: archstudio-brief
+    kind: depends
+    source: backend/src/archstudio/app.py
+  - from: archstudio-app
+    to: archstudio-changes
+    kind: depends
+    source: backend/src/archstudio/app.py
+  - from: archstudio-app
+    to: archstudio-publish
+    kind: depends
+    source: backend/src/archstudio/app.py
+  - from: archstudio-app
+    to: archstudio-repository
+    kind: depends
+    source: backend/src/archstudio/app.py
+  - from: archstudio-brief
+    to: archstudio-checks
+    kind: depends
+    source: backend/src/archstudio/brief.py
+  - from: archstudio-brief
+    to: archstudio-graph
+    kind: depends
+    source: backend/src/archstudio/brief.py
+  - from: archstudio-brief
+    to: archstudio-model
+    kind: depends
+    source: backend/src/archstudio/brief.py
+  - from: archstudio-brief
+    to: archstudio-repository
+    kind: depends
+    source: backend/src/archstudio/brief.py
+  - from: archstudio-changes
+    to: archstudio-model
+    kind: depends
+    source: backend/src/archstudio/changes.py
+  - from: archstudio-cli
+    to: archstudio-brief
+    kind: depends
+    source: backend/src/archstudio/cli.py
+  - from: archstudio-cli
+    to: archstudio-changes
+    kind: depends
+    source: backend/src/archstudio/cli.py
+  - from: archstudio-cli
+    to: archstudio-publish
+    kind: depends
+    source: backend/src/archstudio/cli.py
+  - from: archstudio-cli
+    to: archstudio-repository
+    kind: depends
+    source: backend/src/archstudio/cli.py
+  - from: archstudio-generate
+    to: archstudio-brief
+    kind: depends
+    source: backend/src/archstudio/generate/site.py
+  - from: archstudio-generate
+    to: archstudio-changes
+    kind: depends
+    source: backend/src/archstudio/generate/site.py
+  - from: archstudio-generate
+    to: archstudio-graph
+    kind: depends
+    source: backend/src/archstudio/generate/__init__.py
+  - from: archstudio-generate
+    to: archstudio-repository
+    kind: depends
+    source: backend/src/archstudio/generate/__init__.py
+  - from: archstudio-graph
+    to: archstudio-model
+    kind: depends
+    source: backend/src/archstudio/graph.py
+  - from: archstudio-graph
+    to: archstudio-repository
+    kind: depends
+    source: backend/src/archstudio/graph.py
+  - from: archstudio-mcp_server
+    to: archstudio-brief
+    kind: depends
+    source: backend/src/archstudio/mcp_server.py
+  - from: archstudio-mcp_server
+    to: archstudio-changes
+    kind: depends
+    source: backend/src/archstudio/mcp_server.py
+  - from: archstudio-mcp_server
+    to: archstudio-publish
+    kind: depends
+    source: backend/src/archstudio/mcp_server.py
+  - from: archstudio-mcp_server
+    to: archstudio-repository
+    kind: depends
+    source: backend/src/archstudio/mcp_server.py
+  - from: archstudio-publish
+    to: archstudio-brief
+    kind: depends
+    source: backend/src/archstudio/publish.py
+  - from: archstudio-publish
+    to: archstudio-checks
+    kind: depends
+    source: backend/src/archstudio/publish.py
+  - from: archstudio-publish
+    to: archstudio-drift
+    kind: depends
+    source: backend/src/archstudio/publish.py
+  - from: archstudio-publish
+    to: archstudio-extract
+    kind: depends
+    source: backend/src/archstudio/publish.py
+  - from: archstudio-publish
+    to: archstudio-landscape
+    kind: depends
+    source: backend/src/archstudio/publish.py
+  - from: archstudio-publish
+    to: archstudio-generate
+    kind: depends
+    source: backend/src/archstudio/publish.py
+  - from: archstudio-publish
+    to: archstudio-graph
+    kind: depends
+    source: backend/src/archstudio/publish.py
+  - from: archstudio-publish
+    to: archstudio-model
+    kind: depends
+    source: backend/src/archstudio/publish.py
+  - from: archstudio-publish
+    to: archstudio-repository
+    kind: depends
+    source: backend/src/archstudio/publish.py
+  - from: archstudio-publish
+    to: archstudio-store
+    kind: depends
+    source: backend/src/archstudio/publish.py
+  - from: archstudio-repository
+    to: archstudio-extract
+    kind: depends
+    source: backend/src/archstudio/repository.py
 operations:
   - element: archstudio
     method: POST
@@ -757,6 +986,22 @@ operations:
     path: /api/v1/models/{model_id}/designs
     summary: The design of each system of a landscape, against its code.
     source: backend/src/archstudio/app.py:460
+  - element: archstudio
+    method: POST
+    path: /api/v1/briefs
+    summary: 'What to know before working on a repository: technical, functional, contextual and governance.'
+    source: backend/src/archstudio/app.py:463
+  - element: archstudio
+    method: POST
+    path: /api/v1/changes
+    summary: What changed between two versions of a design, what it breaks, and which change still needs a 
+      decision.
+    source: backend/src/archstudio/app.py:449
+  - element: archstudio
+    method: POST
+    path: /api/v1/lookups
+    summary: What a repository has about a question, best first, and what each is tied to.
+    source: backend/src/archstudio/app.py:469
 flows:
   - id: from-code
     name: From code to a design
@@ -858,6 +1103,42 @@ flows:
       - from: archstudio-landscape
         to: archstudio-store
         message: save the design, if nobody changed it since
+  - id: public-site
+    name: From a change to the public site
+    description: What a design changes is seen before the merge, and published with its reason after it.
+    steps:
+      - from: architect
+        to: ci
+        message: a pull request, with code and design
+      - from: ci
+        to: archstudio-cli
+        message: changes base head --require-decisions
+      - from: archstudio-cli
+        to: archstudio-changes
+        message: compare the two designs
+      - from: archstudio-changes
+        to: ci
+        message: what breaks, and what no decision explains
+        kind: return
+      - from: architect
+        to: ci
+        message: merges it
+      - from: ci
+        to: archstudio-cli
+        message: site, with the design that is published now
+      - from: archstudio-cli
+        to: archstudio-publish
+        message: design, documents, graph and history
+      - from: archstudio-publish
+        to: ci
+        message: a folder of static files
+        kind: return
+      - from: ci
+        to: github-pages
+        message: publish them
+      - from: reader
+        to: github-pages
+        message: read, search, follow the graph
 views:
   - id: context
     name: Context
@@ -1013,6 +1294,93 @@ decisions:
     elements:
       - archstudio-landscape
       - models
+  - id: static-public-site
+    title: Write the public site as static files from the core
+    date: '2026-12-26'
+    context: Everybody should be able to read how a repository is built, what it says about itself and why, 
+      without an account, an installation or a server. The studio needs a server, and it can write. The 
+      fleet's one place for public pages is GitHub Pages, which serves files.
+    options:
+      - Plain HTML, CSS and JSON, written by one Python module.
+      - The React studio in a read-only mode, over a snapshot of the model.
+      - Markdown for a Jekyll theme to render.
+    decision: '`archstudio site` writes a folder of files: drawings, parts, flows, data, API, documents, graph,
+      decisions, governance, a site map, and the same as JSON and Markdown for agents. Every link is relative, so
+      the folder works at the top of an address, inside another site and from disk. Every page can be read without
+      JavaScript. Style, scripts and font come with it, and only a picture that a document links to is loaded from
+      elsewhere. What only the owner needs stays out: findings about security, the reasons they were accepted, settings,
+      internal documents, drafts, and any file with a secret in it.'
+    consequences: Any pipeline can build the site with one Python package, and it is written in seconds. The 
+      drawings are the studio's own, from the one layout engine. The site has a style sheet of its own, which 
+      a test holds to the studio's colours. It cannot take a Jekyll theme's header, so inside another site it 
+      is a part with a link back. The fleet's constitution names one generator for GitHub Pages, and has to 
+      allow this one first.
+    elements:
+      - archstudio-publish
+      - archstudio-generate
+      - github-pages
+  - id: designs-under-change-control
+    title: Ask for a decision when a change of the design is hard to undo
+    date: '2026-12-26'
+    context: A design in git has a history of lines. It does not say what a change means for others, or why it
+      was made, and a reader of the public site cannot see that anything changed at all.
+    options:
+      - Compare two versions of the model by meaning, and ask for a decision where a change is hard to undo.
+      - Ask for a decision with every change.
+      - Leave it to the reviewer.
+    decision: "`archstudio changes` sorts a change into what breaks others, what changes the structure, and detail.
+      A new or removed container or outside system, another technology, data or an operation that goes away, a more
+      open zone and a loosened rule need a new or changed decision about those parts. A proposed one is enough to
+      merge, and a person accepts it. This repository's pull requests fail without one. For another repository that
+      is a choice. The public site lists every published change with its decisions."
+    consequences: The reason for a change is written while somebody still knows it. The list is as old as the 
+      first published site, because it is kept there and not in git. Filling in what was never described 
+      counts as detail, so describing more costs nothing.
+    elements:
+      - archstudio-changes
+      - ci
+  - id: one-entry-for-agents
+    title: Make a repository's brief the first thing an agent reads
+    date: '2026-12-26'
+    context: An agent that starts in a repository reads whatever it finds first. The design, the documents, 
+      the feature registry and the decisions each answer a part of what it needs, in different places and 
+      forms.
+    options:
+      - Two MCP tools over everything a repository says, and the same as files on its public site.
+      - A hosted MCP server for all repositories.
+      - A longer AGENTS.md in each repository.
+    decision: "`brief_repository` says what a repository is made of, what it does and for whom, what is written
+      about it, and which rules and decisions hold. `look_up` answers one question, or gives one thing in full with
+      what it is tied to. `archstudio mcp --repo .` serves both on the agent's own computer. The public site has
+      the same as `agents.md`, `llms.txt` and `api/v1/*.json`, for an agent that only has the address."
+    consequences: Nothing is hosted, so there is nothing to sign in to and nothing to keep running. An agent 
+      works from its own checkout, and sees its own changes. AGENTS.md stays the place for how to work in a 
+      repository, and the brief leads to it.
+    elements:
+      - archstudio-brief
+      - archstudio-mcp_server
+      - agent
+  - id: a-fork-only-adds
+    title: Keep everything of another owner in one folder of a fork
+    date: '2026-12-26'
+    context: An organization wants its own landscape, designs, documents and site. A fork that replaces the 
+      models here would be in conflict with every update, and a copy without a common history could not be 
+      updated at all. The fleet prefers instances that hold data and take behaviour by reference (hub ADR 
+      0011).
+    options:
+      - A fork that adds one folder, `instance/`, and changes nothing else.
+      - A fork whose `models/` is replaced by the models of its owner.
+      - A folder in the owner's `.github` repository, with arch used by reference.
+    decision: '`tools/instance.sh` writes the landscape, the designs and the documents of an owner into `instance/`,
+      from the registry in their `.github` repository. Where that folder is, the studio opens it, `tools/check.sh`
+      checks it, and the published site is about it. The workflow uses the arch it comes from, so a fork uses itself.'
+    consequences: Updating is a sync without conflicts, as long as nobody changes other files in the fork. The
+      fork also carries the models of this repository's own fleet, which it does not show. An owner who wants 
+      no copy of the code can still call the workflow here, without a landscape of their own.
+    elements:
+      - archstudio-config
+      - archstudio-extract
+      - ci
 qualities:
   - id: truth
     attribute: maintainability
@@ -1046,6 +1414,14 @@ qualities:
     measure: No WCAG 2.2 AA violation that axe can find, on any page.
     elements:
       - arch-web
+  - id: nothing-private
+    attribute: security
+    scenario: A repository with internal documents, accepted findings and a token in a file gets a public 
+      site.
+    measure: None of them is in any file of the site, and the build says what it left out.
+    elements:
+      - archstudio-repository
+      - archstudio-publish
 constraints:
   - id: doors-on-top
     description: The core never depends on a door. What the API can do, the command line and MCP can do too.

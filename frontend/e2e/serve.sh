@@ -18,6 +18,7 @@ services:
   db: {image: "postgres:18"}
   mailer: {image: "axllent/mailpit", depends_on: [db]}
 YAML
+printf '# Shop\n\nSells things. Run it with `docker compose up`.\n' >"$work/code/shop/README.md"
 # A landscape of two systems: `till` has a design that is out of date, `stock` has none.
 mkdir -p "$work/code/estate/_data" "$work/code/estate/projects/till" "$work/code/estate/projects/stock/docs/adr"
 cat >"$work/code/estate/_data/projects.yml" <<'YAML'

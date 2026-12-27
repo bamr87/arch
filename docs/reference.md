@@ -39,7 +39,7 @@ A model is one YAML file, `<name>.arch.yml`, that starts with `schema: arch-mode
 | `workflows` | .github/workflows/ | pipelines and the shared workflows they call |
 | `records` | numbered Markdown files in adr/ or decisions/, or one DECISIONS.md | decisions, their status, and the parts they name |
 | `mermaid` | *.mmd flowcharts | boxes, groups and arrows |
-| `fleet` | _data/projects.yml and each repo's manifests | every repo, and what it takes from the others |
+| `fleet` | _data/projects.yml and _data/fleet.yml of a hub, and each repo's manifests | every repo, and what it takes from the others |
 
 ## Generators: model to files
 
@@ -59,6 +59,8 @@ A model is one YAML file, `<name>.arch.yml`, that starts with `schema: arch-mode
 | `tofu` | Infrastructure | Managed services on AWS, Google Cloud or Azure behind the same variables | containers | `cloud` |
 | `arc42` | Documents | The twelve sections, with diagrams, threats and risks filled in |  |  |
 | `adr` | Documents | One Markdown file per decision | decisions |  |
+| `site` | Documents | A read-only site for GitHub Pages: drawings, documents, decisions, governance, the graph and data for agents |  | `url`, `documents` |
+| `graph` | Documents | Parts, data, flows, features, decisions and documents, and what ties them, as JSON |  |  |
 
 ## Rules
 
@@ -83,10 +85,13 @@ A model is one YAML file, `<name>.arch.yml`, that starts with `schema: arch-mode
 
 ## MCP tools
 
-All of them read. None saves a file.
+`brief_repository` is where an agent starts. The tools that save say so, and are refused when the studio is read-only.
 
 | Tool | What it does |
 | --- | --- |
+| `brief_repository` | Start here. What to know before working on a repository, from four sides: technical, functional, contextual and governance. Name its model, the folder of its code as root-name/sub/folder, or both. The code is found by the model's id when it can be, and the design is read from the code when nobody has written one. |
+| `look_up` | Parts, data, flows, features, decisions and documents of a repository that a question is about, best first. Each says what it is tied to, and the best comes with its full text. Ask with an id from an answer (`doc:docs/guide.md`, `part:api`, `decision:files-in-git`) to get that one thing. |
+| `review_changes` | What changed between two versions of a design, each a saved model's id or YAML (the one before often comes from `git show main:path`). Says what breaks for others, and what still needs a decision that says why. |
 | `studio_info` | Its version and address, whether it can save, and the roots of code it may read. |
 | `list_capabilities` | Every generator with its options, every extractor and every rule. |
 | `studio_link` | The address that opens a saved model at a page, to show a person or to open in a browser. `view` is a view's id. `select` names elements or relations (`from:kind:to`) on the design page, or the one entity, flow or decision to open on its own page. A page of "" is the design. |
@@ -101,7 +106,7 @@ All of them read. None saves a file.
 | `format_model` | YAML in the standard layout, comments kept. Says what is wrong when it is not a valid model. |
 | `suggest_views` | The views worth having for a model, whatever views it has now. |
 | `draw_view` | One view as Mermaid or SVG, or as `boxes`: what shows, where, and which lines join it. `view` is the id of a view, or a view you describe here without saving it. |
-| `generate_files` | Diagrams, code, infrastructure or documents, as path to content. An unknown generator lists the known ones. |
+| `generate_files` | Diagrams, code, infrastructure, documents or a public site, as path to content. An unknown generator lists the known ones. `path` is the folder of the repository, for `site` and `graph`, which read its documents too. `only` names the files you want when there are many. Pictures and fonts come as empty text. |
 | `list_folders` | Folders of code the studio may read: the roots, or what is inside one of them. |
 | `extract_model` | Read a model out of code: a folder, as root-name/sub/folder, or `files` as path to content. Saves nothing. |
 | `find_drift` | Where a design and the code it describes disagree. No differences means they match. |
@@ -125,6 +130,11 @@ All of them read. None saves a file.
 | `threats` | List the STRIDE threats on every trust boundary. |
 | `drift` | Compare a model with the code it describes. Exits 1 when they disagree. |
 | `populate` | Make the design that each system of a landscape lacks, and compare the others. Exits 1 when some differ. |
+| `site` | Make the public, read-only site of a repository: design, documents, decisions, governance and graph. |
+| `portfolio` | Make the site of a landscape, with the site of each of its systems inside it. |
+| `brief` | Say what to know before working on a repository: technical, functional, contextual and governance. |
+| `look-up` | Find what a repository has about something, and what that is tied to. Exits 1 when there is nothing. |
+| `changes` | Say what changed between two versions of a design, what it breaks, and which decisions explain it. |
 | `format` | Rewrite model files in the standard layout, keeping comments. |
 | `schema` | Print the JSON Schema of arch-model/v1. |
 | `reference` | Print the reference: the model's words, extractors, generators, rules, MCP tools and commands. |

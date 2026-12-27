@@ -4,7 +4,7 @@
 
 | Document | What it is |
 | --- | --- |
-| [Guide](guide.md) | Describe a repository, keep its design true in CI, and extend the studio |
+| [Guide](guide.md) | Describe a repository, keep its design true in CI, control what changes, publish its site, and extend the studio |
 | [Reference](reference.md) | The model's words, extractors, generators, rules, MCP tools and commands (generated) |
 | [Architecture](ARCHITECTURE.md) | How the studio is built, in the arc42 layout (generated from its own model) |
 | [Decisions](adr/) | Why it is built that way (generated from its own model) |

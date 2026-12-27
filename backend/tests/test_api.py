@@ -1,4 +1,6 @@
+import io
 import json
+import zipfile
 
 import pytest
 from conftest import REPO
@@ -179,3 +181,23 @@ def test_a_relation_found_by_drift_can_be_added(client):
         "/api/v1/adoptions", json={"model": model, "found": d["found"], "differences": d["differences"]}
     ).json()
     assert [(r["from"], r["to"]) for r in after["relations"]] == [("api", "db")]
+
+
+def test_a_repository_is_briefed_searched_and_made_into_a_site(client, shop):
+    model = shop.model_dump(by_alias=True, mode="json")
+    code = {"name": "till", "files": {"README.md": "# Till\n\nTakes money.\n"}}
+    brief = client.post("/api/v1/briefs", json={"model": model, "code": code}).json()
+    assert {"technical", "functional", "contextual", "governance"} <= set(brief)
+    found = client.post("/api/v1/lookups", json={"code": code, "query": "money"}).json()["items"]
+    assert found[0]["id"] == "doc:README.md" and "Takes money" in found[0]["text"]
+    assert client.post("/api/v1/briefs", json={}).status_code == 422
+    assert client.post("/api/v1/briefs", json={"code": {"path": "nope"}}).status_code == 404
+    less = {**model, "operations": model["operations"][1:]}
+    assert client.post("/api/v1/changes", json={"before": model, "after": less}).json()["unexplained"]
+    ask = {"model": model, "generator": "site", "options": {"url": "https://acme.test/"}, "code": code}
+    files = {f["path"]: f["content"] for f in client.post("/api/v1/files", json=ask).json()["files"]}
+    assert "documents/README.html" in files and files["assets/plex-sans.woff2"] == ""
+    with zipfile.ZipFile(io.BytesIO(client.post("/api/v1/archives", json=ask).content)) as z:
+        assert z.read("assets/plex-sans.woff2").startswith(b"wOF2") and set(z.namelist()) == set(files)
+    bad = client.post("/api/v1/files", json={**ask, "options": {"url": "javascript:alert(1)"}})
+    assert bad.status_code == 422

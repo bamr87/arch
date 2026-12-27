@@ -30,13 +30,15 @@ docker compose up -d --build --wait && python3 tools/smoke.py       # the image,
 
 - `backend/src/archstudio/model.py`: the model. Everything else depends on it and it depends on nothing.
 - `backend/src/archstudio/extract/`: code to model, one function per kind of source. `extract/django.py` follows Django's URL files and `extract/records.py` reads decision records. `views.py`: what a view shows and where it goes. `checks.py`: rules and threats. `edit.py`: changes to a model, as data. `landscape.py`: the designs inside a landscape. `drift.py`: design against code, and taking the code's side. `generate/`: model to files.
+- `backend/src/archstudio/repository.py`: what a repository says about itself: documents, features, owners. `graph.py`: those and the design as one graph. `changes.py`: change control, a design against its earlier version. `brief.py`: what to know before working on a repository. `publish.py`: brings them together for a site and for an agent. `generate/site.py`: the public site, with `generate/web/` for its style and scripts.
 - `backend/src/archstudio/store.py`: model files, with comments kept and conflicts refused. `library.py`: library pages. `config.py`: `ARCH_*` settings.
 - `backend/src/archstudio/{app,cli,mcp_server}.py`: the three doors.
 - `frontend/src/lib/`: the model in the browser, without components. `studio/`: the editor. `pages/`: model list and library. `ui/`: shared parts. `theme.css`: the colours. `e2e/`: browser tests.
 - `library/`: Markdown pages and reference models ([`library/README.md`](library/README.md)).
 - `models/`: `arch.arch.yml` (this repository), `fleet.arch.yml` (the fleet), and a design of each repository of the fleet, linked from there.
 - `schema/`, `backend/openapi.json`, `frontend/src/lib/api.gen.ts`, `docs/reference.md`, `docs/ARCHITECTURE.md`, `docs/adr/`, `docs/diagrams/`: generated.
-- `tools/`: `check.sh`, `generated.sh`, `smoke.py`.
+- `instance/`: only in a fork for another owner, with their landscape, designs and documents. `tools/instance.sh` writes it, and the studio opens it instead of `models/`. Nothing else in such a fork differs from here.
+- `tools/`: `check.sh`, `generated.sh`, `smoke.py`, `instance.sh`, and `site.sh`, which `action.yml` runs. `.github/workflows/architecture.yml` publishes the site here and is called by other repositories.
 
 ## Conventions
 
@@ -47,8 +49,9 @@ docker compose up -d --build --wait && python3 tools/smoke.py       # the image,
 - **Edits are alike everywhere.** `edit.py` and `frontend/src/lib/model.ts` change a model in the same way, held together by `backend/tests/edit_cases.json`: change both.
 - **Generators are pure and stable:** the same model gives the same bytes. No clock, no random value, no network. A secret is written as a `${NAME}` reference, never as a value.
 - **A rule fires only on what the model states**, names the elements and says how to fix it. When a fact is missing it stays quiet or asks for the fact.
-- **There is one layout engine**, `views.py`. `ends()` in `geometry.ts` and `_curve()` in `diagrams.py` draw lines by the same rule, and the SVG palette equals `theme.css`: change both.
-- **Change the design with the code.** A new module, service or dependency fails `tools/check.sh models` until `models/arch.arch.yml` describes it. A decision that is hard to undo goes into its `decisions`, which become `docs/adr/`.
+- **The public site is for everybody.** It is built from `public(model)` and `read_repository`, never from a model directly, and what is left out is tested in `test_site.py`. Every page works without JavaScript, from disk and in a folder of another site, so links are relative. Nothing comes from another host, except a picture that a document links to.
+- **There is one layout engine**, `views.py`. `ends()` in `geometry.ts` and `_curve()` in `diagrams.py` draw lines by the same rule, and the SVG palette equals `theme.css`, as does the one in `generate/web/site.css`: change all.
+- **Change the design with the code.** A new module, service or dependency fails `tools/check.sh models` until `models/arch.arch.yml` describes it. A decision that is hard to undo goes into its `decisions`, which become `docs/adr/`. `archstudio changes` says which change needs one, and a pull request fails without it.
 - **Generated files are never edited by hand.** Change the source and run `tools/generated.sh`.
 - **No sign-in means loopback only.** Never publish the port on another interface ([SECURITY.md](SECURITY.md)).
 - **Dependencies are always latest:** no pins, no ceilings, no committed lockfile.

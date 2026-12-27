@@ -11,6 +11,7 @@ import os
 import re
 import tempfile
 from collections.abc import Iterable, Iterator
+from contextlib import suppress
 from functools import lru_cache
 from io import StringIO
 from pathlib import Path
@@ -176,6 +177,25 @@ class Workspace:
     def read(self, model_id: str) -> tuple[Model, str]:
         text = self.text(model_id)
         return loads(text), revision(text)
+
+    def landscapes(self) -> list[Model]:
+        """Models whose systems have designs of their own."""
+        out = []
+        for id in self.ids():
+            # Most models link to no design, and a look at the text is much quicker than reading them all.
+            if len(re.findall(r"^\s*(?:- )?design:|[{,]\s*design:", self.text(id), re.M)) < 2:
+                continue
+            with suppress(ModelError):  # a file that cannot be read is reported where it is opened
+                out.append(self.read(id)[0])
+        return out
+
+    def around(self, model_id: str) -> tuple[Model | None, str]:
+        """The landscape that has this design in it, and which of its systems it is."""
+        for model in self.landscapes() if model_id else []:
+            for e in model.elements:
+                if e.design == model_id and not e.external:
+                    return model, e.id
+        return None, ""
 
     def create(self, model_id: str, model: Model) -> str:
         path = self.path(model_id)

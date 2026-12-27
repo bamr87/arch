@@ -18,6 +18,8 @@ dependencies = [
   "ruamel.yaml",
   "python-hcl2",
   "sqlglot",
+  "markdown-it-py[linkify]",
+  "nh3",
   "typer",
   "mcp",
 ]

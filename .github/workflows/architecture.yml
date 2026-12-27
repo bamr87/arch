@@ -1,0 +1,118 @@
+name: Architecture
+
+# The public architecture site of a repository, and what a pull request changes in its design.
+# A repository of the fleet has this in its own .github/workflows/architecture.yml:
+#
+#   on:
+#     push: {branches: [main]}
+#     pull_request:
+#   jobs:
+#     architecture:
+#       uses: bamr87/arch/.github/workflows/architecture.yml@main
+#       permissions: {contents: read, pages: write, id-token: write}
+#
+# One that has a GitHub Pages site already adds the action (action.yml) to that site's build instead.
+#
+# The arch that does the work is always the one this file comes from, at the same commit. So the ref in `uses:`
+# is the version, a fork uses itself, and a change to arch is tried out on its own pull request.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  # In a fork for another owner the site is about their other repositories, which change without a push here.
+  schedule:
+    - cron: "41 5 * * 1"
+  workflow_dispatch:
+  workflow_call:
+    inputs:
+      design:
+        description: The design, when it is not found by itself.
+        type: string
+      documents:
+        description: "`pages` shows every document on the site. `links` lists them and leads to GitHub."
+        type: string
+      require-decisions:
+        description: Fail a pull request with a change that is hard to undo and that no decision explains.
+        type: boolean
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash # it also stops at a failure inside a pipe
+
+jobs:
+  review:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      # The merge of the pull request, and the commit it goes onto.
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          path: .archstudio
+          persist-credentials: false
+      - name: What this changes in the architecture
+        env:
+          STRICT: ${{ github.repository == job.workflow_repository || inputs.require-decisions }}
+        run: |
+          python3 -m venv "$RUNNER_TEMP/archstudio"
+          "$RUNNER_TEMP/archstudio/bin/pip" install --quiet ./.archstudio/backend
+          git worktree add --quiet --detach "$RUNNER_TEMP/base" HEAD^1
+          strict=()
+          [[ "$STRICT" != true ]] || strict=(--require-decisions)
+          "$RUNNER_TEMP/archstudio/bin/archstudio" changes "$RUNNER_TEMP/base" . "${strict[@]}" | tee -a "$GITHUB_STEP_SUMMARY"
+
+  publish:
+    # A schedule only ever runs on the default branch.
+    if: github.event_name == 'schedule' || (github.event_name != 'pull_request' && github.ref_name == github.event.repository.default_branch)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - id: pages
+        uses: actions/configure-pages@v6
+        continue-on-error: true
+      - name: Say when GitHub Pages is off
+        if: steps.pages.outcome != 'success'
+        run: echo "::notice::GitHub Pages is off here, so nothing is published. To switch it on, choose GitHub Actions as the source under Settings, Pages."
+      - uses: actions/checkout@v7
+        if: steps.pages.outcome == 'success'
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          path: .archstudio
+          persist-credentials: false
+      - uses: ./.archstudio
+        if: steps.pages.outcome == 'success'
+        with:
+          url: ${{ steps.pages.outputs.base_url }}/
+          design: ${{ inputs.design }}
+          documents: ${{ inputs.documents || 'pages' }}
+      - uses: actions/upload-pages-artifact@v5
+        if: steps.pages.outcome == 'success'
+        with:
+          path: _site
+      - id: deploy
+        if: steps.pages.outcome == 'success'
+        uses: actions/deploy-pages@v5

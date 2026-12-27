@@ -25,6 +25,10 @@ playwright-report/
 # build outputs
 dist/
 build/
+_site/
+
+# the code that an instance reads (tools/instance.sh)
+instance/code/
 
 # OpenTofu working files
 .terraform/

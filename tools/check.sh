@@ -43,6 +43,8 @@ models() {
   "$python" -m archstudio generate models/arch.arch.yml arc42 -o docs --check
   "$python" -m archstudio generate models/arch.arch.yml svg -o docs/diagrams --check
   "$python" -m archstudio generate models/arch.arch.yml adr -o docs --check
+  # A fork for another owner has their designs too.
+  [[ ! -d instance ]] || tools/instance.sh check
 }
 
 case "${1:-all}" in

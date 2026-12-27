@@ -78,6 +78,9 @@ TOOL_FOR = {
     "POST /api/v1/checks": "check_model",
     "POST /api/v1/files": "generate_files",
     "POST /api/v1/archives": "generate_files",
+    "POST /api/v1/changes": "review_changes",
+    "POST /api/v1/briefs": "brief_repository",
+    "POST /api/v1/lookups": "look_up",
     "GET /api/v1/folders": "list_folders",
     "POST /api/v1/extractions": "extract_model",
     "POST /api/v1/drift": "find_drift",
@@ -116,6 +119,61 @@ def test_a_link_exists_for_every_page_of_the_studio():
     link = good("studio_link", model="shop", page="checks", view="containers", select=["api", "api:writes:db"])
     assert link == "http://127.0.0.1:8121/m/shop/checks?view=containers&select=api,api:writes:db"
     assert "create_model" in bad("studio_link", model="schema: arch-model/v1\nname: T\n")
+
+
+# ---- everything about one repository
+
+
+def test_an_agent_learns_about_a_repository_before_it_changes_one(tmp_path):
+    code = tmp_path / "code"
+    (code / "README.md").write_text("# Shop\n\nSells things.\n\nSee [the guide](docs/guide.md).\n")
+    (code / "docs").mkdir()
+    (code / "docs" / "guide.md").write_text("# Refunds\n\nA refund goes through `compose.yml`.\n")
+    whole = good("brief_repository")  # one source root is the repository that is meant
+    assert whole.startswith("# code") and "Sells things." in whole
+    for side in ("Technical", "Functional", "Contextual", "Governance"):
+        assert f"## {side}" in whole
+    assert "Placing an order" in good("brief_repository", model="shop")
+    found = json.loads(
+        f"[{call('look_up', query='refund', model='shop', path='code')[1].replace(chr(10) + '{', ',{')}]"
+    )
+    assert found[0]["id"] == "doc:docs/guide.md" and "A refund goes through" in found[0]["text"]
+    assert "id: api" in good("look_up", query="part:api", model="shop")["text"]
+    assert "brief_repository" in bad("look_up", query="zebra", model="shop")
+    made = good("generate_files", model="shop", generator="site", path="code", only=["llms.txt", "map.html"])
+    assert set(made) == {"llms.txt", "map.html"} and "docs/guide" in made["map.html"]
+    assert "It makes no nope" in bad("generate_files", model="shop", generator="site", only=["nope"])
+
+
+def test_an_agent_sees_what_a_change_breaks_and_which_decision_is_missing(shop):
+    before = dumps(shop)
+    shop.operations = shop.operations[1:]
+    found = good("review_changes", before=before, after=dumps(shop))
+    assert found["unexplained"] == ["operation:api:GET:/products"] and "breaks" in found["report"].lower()
+    assert good("review_changes", before="shop", after="shop")["unexplained"] == []
+
+
+def test_one_repository_is_enough_to_be_a_server(tmp_path, monkeypatch, shop):
+    from typer.testing import CliRunner
+
+    from archstudio import mcp_server
+    from archstudio.cli import app
+
+    repo = tmp_path / "repo"
+    (repo / "docs").mkdir(parents=True)
+    (repo / "docs" / "shop.arch.yml").write_text(dumps(shop))
+    (repo / "README.md").write_text("# Shop\n\nSells things.\n")
+    seen = {}
+
+    class Fake:
+        def run(self, *args, **kwargs):
+            seen["models"] = good("list_models")["id"]
+            seen["brief"] = good("brief_repository")
+
+    monkeypatch.setattr(mcp_server, "server", Fake())
+    r = CliRunner().invoke(app, ["mcp", "--repo", str(repo)])
+    assert r.exit_code == 0, r.output
+    assert seen["models"] == "shop" and "Placing an order" in seen["brief"]
 
 
 # ---- reading
