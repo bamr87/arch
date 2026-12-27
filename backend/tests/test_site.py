@@ -124,6 +124,15 @@ def test_a_nested_ignore_file_decides_over_the_one_above(tmp_path):
     assert SourceTree(root=tmp_path).glob("*.md") == ["docs/kept.md"]
 
 
+def test_a_repository_says_what_is_no_part_of_its_design(tmp_path):
+    (tmp_path / "docs").mkdir()
+    (tmp_path / ".gitignore").write_text("*.log")  # without a line end
+    (tmp_path / ".archignore").write_text("docs/theirs.md\n")
+    for name in ("a.log", "docs/theirs.md", "docs/ours.md"):
+        (tmp_path / name).write_text("# A\n")
+    assert SourceTree(root=tmp_path).paths() == [".archignore", ".gitignore", "docs/ours.md"]
+
+
 # ---- the graph, and looking something up
 
 

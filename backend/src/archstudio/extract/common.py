@@ -91,6 +91,7 @@ class SourceTree:
 
     A folder is walked without following symlinks, and nothing outside it is ever opened. What git ignores is
     not part of a repository: a laptop then reads the same files as CI, and nobody's notes end up on a site.
+    `.archignore` lists, in the same way, what is in a repository and not a part of its design.
     """
 
     def __init__(self, root: Path | None = None, files: dict[str, str] | None = None):
@@ -115,7 +116,8 @@ class SourceTree:
             here = Path(folder)
             place = "" if here == root else f"{here.relative_to(root).as_posix()}/"
             above = rules.get(place.rstrip("/").rpartition("/")[0], []) if place else []
-            own = Ignore(place, self.read(f"{place}.gitignore")) if ".gitignore" in names else None
+            said = "\n".join(self.read(place + n) for n in (".gitignore", ".archignore") if n in names)
+            own = Ignore(place, said) if said else None
             rules[place.rstrip("/")] = held = [*above, own] if own else above
             # A nested repository is somebody else's code: model it from its own root.
             dirs[:] = sorted(

@@ -36,7 +36,7 @@ When the code is right, `archstudio drift docs/shop.arch.yml . --take` writes it
 
 Decision records count too, once the design has any decisions: a new record is undocumented, a deleted one is missing, and one that was accepted or superseded since is different. A decision made in the design itself is never missed in the code. A design without data, endpoints or the parts of a container isn't told about them by `drift` until it has some, so a picture of the containers alone stays quiet. The designs of a [landscape](#many-systems-at-once) are meant to be whole, and are told about all of it.
 
-If the repository has code the design should not cover, name the sources that matter: `archstudio drift docs/shop.arch.yml . --only compose --only python`.
+If the repository has code the design should not cover, list it in a file `.archignore`, with the patterns that `.gitignore` has. Or name the sources that matter: `archstudio drift docs/shop.arch.yml . --only compose --only python`.
 
 ## Control what changes
 
