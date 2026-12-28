@@ -152,6 +152,9 @@ class SourceTree:
         except (OSError, UnicodeDecodeError):
             return ""
 
+    def is_link(self, path: str) -> bool:
+        return self.root is not None and (self.root / path).is_symlink()
+
     def data(self, path: str, limit: int = MAX_FILE) -> bytes:
         """The bytes of a file, under the same rules. An upload holds text only."""
         if self.root is None:

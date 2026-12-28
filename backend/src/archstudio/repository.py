@@ -90,7 +90,8 @@ class Repository(BaseModel):
 
 
 def designs_in(tree: SourceTree) -> list[str]:
-    return [p for p in tree.glob("*.arch.yml") if not ASIDE.search(p)]
+    """The model files of a repository. A link to one is only another name for it, and is never opened."""
+    return [p for p in tree.glob("*.arch.yml") if not ASIDE.search(p) and not tree.is_link(p)]
 
 
 def design_in(tree: SourceTree, name: str = "") -> str:

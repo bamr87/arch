@@ -17,7 +17,7 @@ from archstudio.generate.site import Setting, site
 from archstudio.graph import build, export
 from archstudio.model import Decision, Element, Model, Operation, Relation
 from archstudio.publish import brief_of, look_up, portfolio, publish, subject
-from archstudio.repository import read_repository
+from archstudio.repository import designs_in, read_repository
 from archstudio.store import dumps, loads
 
 KEY = "ghp_" + "a1B2" * 9
@@ -132,6 +132,17 @@ def test_a_repository_says_what_is_no_part_of_its_design(tmp_path):
     for name in ("a.log", "docs/theirs.md", "docs/ours.md"):
         (tmp_path / name).write_text("# A\n")
     assert SourceTree(root=tmp_path).paths() == [".archignore", ".gitignore", "docs/ours.md"]
+
+
+def test_a_link_to_a_design_is_not_a_second_design(tmp_path, shop):
+    root = tmp_path / "shop"
+    (root / "designs").mkdir(parents=True)
+    (root / "designs" / "shop.arch.yml").write_text(dumps(shop))
+    (root / "catalog").mkdir()
+    (root / "catalog" / "shop.arch.yml").symlink_to("../designs/shop.arch.yml")
+    tree = SourceTree(root=root)
+    assert designs_in(tree) == ["designs/shop.arch.yml"]
+    assert subject(tree, compare=False).model == shop
 
 
 # ---- the graph, and looking something up
