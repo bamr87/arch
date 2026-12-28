@@ -31,6 +31,8 @@ RUN useradd --system --uid 10001 --user-group --no-create-home --shell /usr/sbin
 
 COPY --from=build /opt/venv /opt/venv
 COPY library /app/library
+# The library links to the studio's own design, so every studio can show how it is built.
+COPY models/arch.arch.yml /app/models/arch.arch.yml
 COPY --from=web /web/dist /app/static
 
 ARG ARCH_COMMIT=dev

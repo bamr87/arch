@@ -16,6 +16,24 @@ test('a model starts from a reference design', async ({ page, request }) => {
   expect((await request.get('/api/v1/models/from-a-reference')).status()).toBe(404);
 });
 
+test('the studio shows how it is built, as a model when it is saved here', async ({ page, request }) => {
+  const how = page.getByRole('link', { name: 'How this studio is built' });
+  await page.goto('/');
+  await how.click();
+  await expect(page).toHaveURL(/\/library\/reference\/arch$/);
+  await expect(page.getByRole('img', { name: 'containers.svg of arch' })).toBeVisible();
+
+  const { body } = await (await request.get('/api/v1/library/reference/arch')).json();
+  const model = await (await request.post('/api/v1/parse', { data: { text: body } })).json();
+  expect((await request.post('/api/v1/models', { data: { id: 'arch', model } })).status()).toBe(201);
+  await page.goto('/');
+  await expect(how).toHaveAttribute('href', '/m/arch');
+  await how.click();
+  await page.getByRole('tab', { name: 'Containers' }).click();
+  await expect(box(page, 'Studio server')).toBeVisible();
+  await request.delete('/api/v1/models/arch');
+});
+
 test('a system opens the design that shows its inside', async ({ page, id, request }) => {
   const { model, revision } = await (await request.get(`/api/v1/models/${id}`)).json();
   model.elements.push({ id: 'supplier', kind: 'system', type: 'system', name: 'Supplier', external: true });

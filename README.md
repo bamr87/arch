@@ -15,7 +15,7 @@ A design here is one text file, `<name>.arch.yml`, that sits in git next to the 
 - **A public site.** Everything about a repository on read-only pages for GitHub Pages: drawings, documents, features, decisions, governance, a knowledge graph and a site map, and the same as data for agents.
 - **Change control.** A pull request says what it changes in the design, what that breaks for others, and which change still needs a decision that says why.
 - **Many systems.** A landscape shows every system in it with what its design holds, compares them all with their code at once, and makes the designs that are missing.
-- **A library.** Frameworks, patterns, templates and four reference designs to start from.
+- **A library.** Frameworks, patterns, templates and reference designs to start from, the studio's own among them.
 
 ## Quick start
 
@@ -106,6 +106,8 @@ To have all this for the repositories of an organization, [set it up in a fork](
 ![arch: containers](docs/diagrams/containers.svg)
 
 This picture and [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) come from [`models/arch.arch.yml`](models/arch.arch.yml), the studio's description of itself. CI fails when that file and the code disagree. The reasons behind the design are in [docs/adr/](docs/adr/).
+
+The studio shows it too: **How this studio is built**, on the first page, opens the design with its drawings, API, flows, decisions and checks. A studio with other models, such as a fork's or the image's, opens the same design from its library.
 
 ## Limits
 

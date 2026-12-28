@@ -48,6 +48,8 @@ def main() -> int:
     check("it serves the studio", status == 200 and b'id="root"' in body)
     status, body = call("GET", "/api/v1/library")
     check("the library is there", status == 200 and len(json.loads(body)["items"]) > 30)
+    status, body = call("GET", "/api/v1/library/reference/arch")
+    check("it can show its own design", status == 200 and json.loads(body)["title"] == "arch")
     check("another host name is refused", call("GET", "/api/v1/models", Host="evil.example")[0] == 400)
 
     ask = {"jsonrpc": "2.0", "id": 1, "method": "tools/list", "params": {}}

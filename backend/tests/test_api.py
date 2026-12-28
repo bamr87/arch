@@ -152,6 +152,12 @@ def test_library_search(client):
         assert all(tuple(r.split("/")) in known for r in x["related"]), x["id"]
 
 
+def test_every_studio_can_show_its_own_design(client):
+    assert client.get("/api/v1/models").json()["items"] == []
+    own = client.get("/api/v1/library/reference/arch").json()
+    assert own["body"] == (REPO / "models" / "arch.arch.yml").read_text()
+
+
 def test_committed_contracts_are_current():
     openapi = json.loads((REPO / "backend" / "openapi.json").read_text())
     assert openapi == json.loads(json.dumps(create_app().openapi())), "run tools/generated.sh"

@@ -29,3 +29,5 @@ related: [patterns/event-driven, patterns/saga]
 - Write it in your own words and link to the source.
 
 A reference design is a `*.arch.yml` file that passes `archstudio check --strict`. The tests load every page, follow every `related` link and generate from every reference design.
+
+`reference/arch.arch.yml` is a link to [`models/arch.arch.yml`](../models/arch.arch.yml), the studio's own design. The library goes wherever the studio goes, so a fork and the image can show it too.

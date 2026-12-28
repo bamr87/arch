@@ -13,6 +13,9 @@ import { Busy, Button, Dialog, Empty, IconButton, Labelled, Problem, SelectField
 /** More than this, and finding one by eye takes too long. */
 const MANY = 8;
 
+/** The design of this studio. Every studio has it in its library, and this repository has it as a model too. */
+const OWN = 'arch';
+
 export function Models() {
   useTitle('');
   const [params, setParams] = useSearchParams();
@@ -25,6 +28,7 @@ export function Models() {
     const text = `${m.name} ${m.id} ${m.description}`.toLowerCase();
     return words.every((w) => text.includes(w));
   });
+  const own = models.data?.some((m) => m.id === OWN) ? `/m/${OWN}` : `/library/reference/${OWN}`;
   const close = () => setParams({}, { replace: true });
   const actions = (
     <>
@@ -44,7 +48,10 @@ export function Models() {
           <div className="min-w-64 flex-1">
             <h1 className="text-2xl font-semibold">Models</h1>
             <p className="mt-1 text-dim">
-              One model per system. Draw it, check it, and generate diagrams, code and infrastructure from it.
+              One model per system. Draw it, check it, and generate diagrams, code and infrastructure from it.{' '}
+              <Link to={own} className="whitespace-nowrap text-link underline">
+                How this studio is built
+              </Link>
             </p>
           </div>
           {!!models.data?.length && actions}

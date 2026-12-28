@@ -4,6 +4,7 @@
 !backend/src
 !frontend
 !library
+!models/arch.arch.yml
 frontend/node_modules
 frontend/dist
 frontend/test-results
